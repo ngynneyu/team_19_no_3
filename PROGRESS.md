@@ -103,7 +103,8 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 |---|---|
 | Owner ngynneyu, public, tên team_19_no_3_CRM | Đã xác nhận trong chat |
 | GitHub của thành viên/quyền cộng tác và danh sách đầy đủ | Chờ bổ sung |
-| PHP 8.6.x so với XAMPP 8.2.12; MariaDB so với MySQL | Nhóm xác nhận với giảng viên |
+| Nâng PHP XAMPP từ 8.2.12 lên 8.6.0 | Nhóm đã chốt; chưa có archive chính thức do lỗi kết nối nguồn tải, chưa cài hoặc kiểm thử bản mới |
+| MariaDB so với MySQL | Cần xác nhận với giảng viên |
 | Cơ chế mật khẩu admin, mâu thuẫn mã khách khi sửa, chuyển ngược Lead và mẫu số tỷ lệ chuyển đổi bằng 0 | Chưa chốt; xem analysis.md |
 | SMTP phục vụ email thật ở T4 | Chưa cấu hình |
 | Giờ chốt nộp và giờ/phòng vấn đáp cụ thể | Chưa có trong thông báo đã cung cấp |

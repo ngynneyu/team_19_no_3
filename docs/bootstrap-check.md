@@ -21,7 +21,7 @@ Một lượt audit runtime ban đầu lỗi mạng ECONNRESET; lượt audit đ
 
 ## Giới hạn
 
-- PHP 8.2.12 lint được không chứng minh đáp ứng phiên bản 8.6.x tài liệu yêu cầu. Nhóm đang xác nhận với giảng viên; chưa đổi PHP/XAMPP.
+- PHP 8.2.12 lint được không chứng minh đáp ứng phiên bản 8.6.x tài liệu yêu cầu. Nhóm đã chốt nâng lên 8.6.0; hiện chưa tải được archive chính thức nên chưa đổi PHP/XAMPP hoặc kiểm thử bản mới. Hướng dẫn tải được bổ sung trong README.
 - Chưa tạo SQL/DB, kết nối PDO thực tế, auth, email hoặc CRUD nghiệp vụ; chưa test frontend/backend với DB.
 - HTTP smoke test chỉ xác minh bản frontend giữ chỗ được phục vụ; chưa có kiểm thử trình duyệt end-to-end.
 - Kiểm tra audit chỉ phản ánh advisory hiện có, không phải bằng chứng mọi dependency hoàn toàn an toàn.
