@@ -58,7 +58,7 @@ Tái lập môi trường bằng lockfile/README, SQL và dữ liệu chung khi 
 
 ## Điểm cần làm rõ trước phần code liên quan
 
-1. PHP tài liệu 8.6.x trong khi XAMPP 8.2.12; MariaDB 10.4.32 có được dùng thay MySQL không.
+1. Nhóm đã chọn nâng PHP lên 8.6.x, trước mắt 8.6.0; máy vẫn 8.2.12 do chưa tải được archive chính thức. Cài đặt/kiểm thử còn chờ tệp tải. MariaDB 10.4.32 có được dùng thay MySQL vẫn cần xác nhận.
 2. Bảng admins giữ cơ chế mật khẩu cũ và varchar(64), nhưng starter chưa có auth admin để xác định thuật toán. Đề xuất hỏi giảng viên về password_hash/varchar(255).
 3. No8 bắt buộc mã khi sửa, nhưng bảng UPDATE ghi để trống tự sinh. Đề xuất chỉ tự sinh lúc thêm; chưa triển khai quyết định này.
 4. Chuyển thủ công khách đã có đơn về Lead và converted_at; tỷ lệ chuyển đổi khi khách mới bằng 0, hoặc chuyển đổi thuộc khách cũ. Cần chốt cách nghiệm thu theo công thức đề.
