@@ -14,14 +14,23 @@ Căn cứ chính: [assigne_list.md](docs/requirements/assigne_list.md), phần c
 
 ## Thành viên và vai trò
 
-| Mã thành viên | GitHub | Vai trò |
-|---|---|---|
-| Thành viên 1 | Bổ sung sau | Chưa chốt |
-| Thành viên 2 | Bổ sung sau | Chưa chốt |
+| Họ và tên | MSV | GitHub | Phụ trách thực tế |
+|---|---|---|---|
+| Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | API/backend PHP |
+| Trần Hoàng Quốc Hưng | 23001891 | Bổ sung sau | Database |
+| Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Giao diện/frontend Vue |
 
-Họ tên và MSSV lưu riêng ở TEAM_LOCAL.md trên máy, không đưa vào repository public.
+Đã có họ tên và MSV của ba thành viên. GitHub của Hưng đang chờ bổ sung.
 
-Tài liệu chia ba vai trò A/B/C. Chưa biết danh sách hai người trên đã đầy đủ chưa; chưa tự thêm người thứ ba hoặc tự gộp vai trò. Review theo tài liệu: A review C, B review A, C review B; điều chỉnh nếu nhóm được xác nhận có số người khác.
+Nhóm đã chốt ba phần việc:
+
+- **Uyên (ngynneyu) — API/backend:** sở hữu mã PHP Controller/Model, endpoint, auth/phân quyền, server validation, nghiệp vụ/transaction, email, JSON response và kiểm thử API.
+- **Hưng — Database:** ERD/schema, bảng/khóa/ràng buộc/index, SQL tạo/cập nhật cấu trúc và seed; phối hợp truy vấn/báo cáo và kiểm tra tính nhất quán dữ liệu với API.
+- **Vinh — Giao diện:** màn hình/component Vue, biểu mẫu, responsive, loading/empty/error, service API phía frontend và kiểm thử thao tác.
+
+Ba người thống nhất schema, dữ liệu mẫu và hợp đồng API trước khi tích hợp. Hưng phụ trách script SQL; ngynneyu phụ trách mã PHP/Model dùng PDO và transaction, phối hợp Hưng về truy vấn/ràng buộc. Vinh tích hợp qua URL/JSON đã thống nhất.
+
+Bảng A/B/C dưới đây giữ cách chia mảng và điểm khối lượng trong tài liệu giảng viên để đối chiếu yêu cầu, không phải cách gán người của nhóm. Mỗi mảng được thực hiện đủ phần API, database và giao diện theo phân công trên. Review A → C, B → A, C → B là quy tắc trong nguồn; người review thực tế sẽ được nhóm chốt riêng.
 
 | Vai trò tài liệu | Mảng trọn luồng | BB | NC |
 |---|---|---:|---:|
@@ -48,13 +57,13 @@ Checkpoint cộng dồn. Khối lượng 20%–55%–25% không phải tỷ lệ
 
 ## Việc chung trước tích hợp
 
-- [ ] CH-01: xác nhận đủ thành viên, vai trò A/B/C và username; owner cấp quyền đúng tài khoản — Chưa bắt đầu.
+- [ ] CH-01: bổ sung GitHub của Hưng, chốt người review và quyền cộng tác; đã có họ tên/MSV ba thành viên và đã chốt Uyên API, Hưng database, Vinh giao diện — Đang cập nhật.
 - [ ] CH-02: giải quyết PHP 8.6.x theo tài liệu và xác nhận MySQL/MariaDB; kiểm tra môi trường từng máy — Chưa bắt đầu.
-- [ ] CH-03: thống nhất schema, SQL/dữ liệu giả lập; mỗi người chạy độc lập; không tạo SQL trong lần khởi tạo này — Chưa bắt đầu.
-- [ ] CH-04: A cung cấp auth/lấy user_id từ session sớm; chốt API và chủ sở hữu auth/mail/upload/header/api.js — Chưa bắt đầu.
-- [ ] CH-05: B cung cấp customers và dữ liệu mẫu; C dùng cho chăm sóc/đơn hàng/báo cáo — Chưa bắt đầu.
+- [ ] CH-03 — Hưng chủ trì, cả nhóm thống nhất: schema, SQL/dữ liệu giả lập; mỗi người chạy độc lập; chưa tạo SQL trong bước cập nhật tài liệu — Chưa bắt đầu.
+- [ ] CH-04 — ngynneyu: cung cấp auth/lấy user_id từ session sớm, API/JSON, mail và upload phía server; Vinh làm header/service API phía Vue, phối hợp thống nhất giao tiếp — Chưa bắt đầu.
+- [ ] CH-05 — Hưng và ngynneyu: chuẩn bị customers/dữ liệu mẫu và API khách hàng để Vinh tích hợp; dùng chung cho chăm sóc/đơn hàng/báo cáo — Chưa bắt đầu.
 
-No9: B phụ trách trang thông tin/thẻ số liệu/đơn hàng; C phụ trách khối lịch sử chăm sóc. Nhắc việc nằm trên Home của A nhưng C thực hiện. Tách component theo trách nhiệm để hạn chế cùng sửa một tệp.
+No9 theo nguồn chia phần thông tin/thẻ số liệu/đơn hàng cho mảng B, lịch sử chăm sóc cho mảng C; nhắc việc thuộc C và gắn vào Home của mảng A. Khi triển khai, Hưng chuẩn bị dữ liệu/SQL, ngynneyu viết API cho các khối, Vinh ghép component trên trang. Tách component và controller/model theo trách nhiệm để hạn chế cùng sửa một tệp.
 
 ## A — Tài khoản và phân quyền
 
@@ -102,7 +111,7 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 | Vấn đề | Trạng thái |
 |---|---|
 | Owner ngynneyu, public, tên team_19_no_3_CRM | Đã xác nhận trong chat |
-| GitHub của thành viên/quyền cộng tác và danh sách đầy đủ | Chờ bổ sung |
+| Phân công và thông tin thành viên | Đã có họ tên/MSV ba thành viên; Uyên/ngynneyu API, Hưng database, Vinh/huyvinh005 giao diện; GitHub của Hưng và người review còn chờ bổ sung |
 | Nâng PHP XAMPP từ 8.2.12 lên 8.6.0 | Nhóm đã chốt; chưa có archive chính thức do lỗi kết nối nguồn tải, chưa cài hoặc kiểm thử bản mới |
 | MariaDB so với MySQL | Cần xác nhận với giảng viên |
 | Cơ chế mật khẩu admin, mâu thuẫn mã khách khi sửa, chuyển ngược Lead và mẫu số tỷ lệ chuyển đổi bằng 0 | Chưa chốt; xem analysis.md |

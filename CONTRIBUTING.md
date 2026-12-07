@@ -3,11 +3,15 @@
 ## Nguyên tắc
 
 - `main` là nhánh tích hợp ổn định; mỗi việc dùng `feature/...` hoặc `fix/...`.
-- Một chức năng gồm cả DB → PHP → Vue, theo bảng phân công. Dùng issue để ghi yêu cầu và PR để review trước khi merge.
+- Tích hợp theo chức năng DB → PHP → Vue, theo PROGRESS: ngynneyu phụ trách API/PHP, Hưng phụ trách database/SQL, Vinh phụ trách frontend Vue. Cả nhóm thống nhất schema và hợp đồng API. Dùng issue để ghi yêu cầu và PR để review trước khi merge.
 - Mỗi tệp dùng chung có một người phụ trách. Chốt người trước khi thêm auth, mail, upload, header hoặc service API.
 - Giữ nguyên phần chung được giảng viên phát; thay đổi cấu hình cần thống nhất, không viết lại helper.
 - Chỉ đánh dấu xong khi có kết quả chạy, review và merge. Không dùng dữ liệu viết cứng thay nghiệp vụ.
 - Không commit bí mật, ảnh/dữ liệu khách hàng thật, .env, log, node_modules hoặc dist.
+
+## Duyệt bản nháp trước khi commit với trợ lý
+
+Trợ lý chuẩn bị thay đổi và kiểm tra local, trình bày bản nháp để nhóm duyệt. Chỉ commit/push hoặc cập nhật PR sau khi người dùng đã duyệt nội dung đó. Bản sửa chưa duyệt được giữ ở working tree để xem trước.
 
 ## Clone
 
