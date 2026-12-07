@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Giữ nguyên byte của bộ khung và tài liệu giảng viên khi checkout.
+/final-api/** -text
+/docs/requirements/** -text

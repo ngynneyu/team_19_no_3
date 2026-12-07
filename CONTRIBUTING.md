@@ -1,0 +1,75 @@
+# Làm việc nhóm trên Windows và VS Code
+
+## Nguyên tắc
+
+- `main` là nhánh tích hợp ổn định; mỗi việc dùng `feature/...` hoặc `fix/...`.
+- Một chức năng gồm cả DB → PHP → Vue, theo bảng phân công. Dùng issue để ghi yêu cầu và PR để review trước khi merge.
+- Mỗi tệp dùng chung có một người phụ trách. Chốt người trước khi thêm auth, mail, upload, header hoặc service API.
+- Giữ nguyên phần chung được giảng viên phát; thay đổi cấu hình cần thống nhất, không viết lại helper.
+- Chỉ đánh dấu xong khi có kết quả chạy, review và merge. Không dùng dữ liệu viết cứng thay nghiệp vụ.
+- Không commit bí mật, ảnh/dữ liệu khách hàng thật, .env, log, node_modules hoặc dist.
+
+## Clone
+
+Sau khi owner cấp quyền cho đúng username GitHub, chọn thư mục cha phù hợp. Không clone đè lên thư mục đã có dữ liệu.
+
+```powershell
+Set-Location D:\xampp\htdocs
+git clone https://github.com/ngynneyu/team_19_no_3_CRM.git
+Set-Location team_19_no_3_CRM
+code .
+```
+
+Repository public có thể clone khi chưa có quyền write; quyền write cần để push nhánh. Thành viên tự cấu hình tên/email Git của chính mình nếu chưa có.
+
+## Bắt đầu một việc
+
+Kiểm tra và xử lý các thay đổi đang làm trước khi chuyển nhánh:
+
+```powershell
+git status
+git switch main
+git pull --ff-only origin main
+git switch -c feature/customer-search
+```
+
+## Commit và push
+
+Ví dụ sau khi tự sửa một tài liệu:
+
+```powershell
+git add docs/analysis.md
+git diff --cached --check
+git diff --cached
+git commit -m "docs: clarify customer search requirements"
+git push -u origin feature/customer-search
+```
+
+Chỉ stage các tệp đã kiểm tra. Tên commit ngắn, mô tả đúng thay đổi. Khi thay frontend, chạy build; khi thay PHP, lint và kiểm thử API liên quan với database phù hợp.
+
+## Pull Request và merge
+
+1. Trên GitHub mở Compare & pull request của nhánh vừa push, base là `main`.
+2. Ghi việc đã làm, issue liên quan, cách chạy/kiểm tra, kết quả và giới hạn còn lại.
+3. Một đồng đội review phạm vi, quyền truy cập dữ liệu, validate và kết quả chạy.
+4. Tác giả sửa các vấn đề, cập nhật nhánh và yêu cầu review lại.
+5. Merge khi phần thay đổi đáp ứng yêu cầu; cập nhật PROGRESS với link PR và bằng chứng kiểm tra.
+
+Quy tắc PR hiện là quy ước của nhóm, chưa được GitHub cưỡng chế bằng branch protection. Chưa có CI.
+
+## Lấy thay đổi mới khi đang làm nhánh
+
+Commit hoặc cất riêng phần việc của mình trước:
+
+```powershell
+git fetch origin
+git merge origin/main
+```
+
+Nếu conflict: mở Source Control trong VS Code, đọc cả hai phía và thống nhất với tác giả. Sửa nội dung đúng, bỏ marker conflict, chạy kiểm tra rồi `git add` các tệp đã xử lý và `git commit`. Nếu cần quay về trước lần merge đang dở, dùng `git merge --abort`.
+
+Không xử lý conflict bằng cách chọn toàn bộ một phía khi chưa hiểu thay đổi. Không dùng force push, reset --hard hoặc clean để bỏ qua vấn đề.
+
+## Cập nhật tiến độ
+
+Người phụ trách cập nhật trạng thái chưa bắt đầu / đang làm / hoàn thành, kèm issue hoặc PR. Mục hoàn thành phải có bằng chứng kiểm tra và đã tích hợp. Việc NC chỉ làm sau khi BB của mình xong và đã ghép nhánh chung; ưu tiên ổn định BB cả nhóm.

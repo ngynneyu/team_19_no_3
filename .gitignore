@@ -1,0 +1,32 @@
+# Tài liệu nhận ban đầu được giữ nguyên trên máy.
+/cuoi ky/
+/TEAM_LOCAL.md
+
+# Dependencies và kết quả build.
+node_modules/
+vendor/
+dist/
+.vite/
+coverage/
+
+# Cấu hình máy riêng và bí mật.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+
+# Dữ liệu phát sinh.
+*.log
+*.pid
+/final-api/web/avatar/*
+!/final-api/web/avatar/.gitkeep
+
+# Tệp của hệ điều hành và trình soạn thảo.
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
