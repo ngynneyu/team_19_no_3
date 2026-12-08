@@ -17,10 +17,9 @@ Căn cứ chính: [assigne_list.md](docs/requirements/assigne_list.md), phần c
 | Họ và tên | MSV | GitHub | Phụ trách thực tế |
 |---|---|---|---|
 | Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | API/backend PHP |
-| Trần Hoàng Quốc Hưng | 23001891 | Bổ sung sau | Database |
+| Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Database |
 | Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Giao diện/frontend Vue |
 
-Đã có họ tên và MSV của ba thành viên. GitHub của Hưng đang chờ bổ sung.
 
 Nhóm đã chốt ba phần việc:
 
@@ -43,7 +42,7 @@ Bảng A/B/C dưới đây giữ cách chia mảng và điểm khối lượng t
 
 ## Lịch và yêu cầu nộp
 
-Lịch sơ bộ dùng mốc tham khảo repo nhóm 16 theo yêu cầu của nhóm. Mốc bắt buộc trong tài liệu là cuối tuần 2/4/5; ngày dương lịch bên dưới là kế hoạch nhóm, chưa có giờ chốt nộp được giảng viên xác nhận.
+Lịch sơ bộ dùng mốc tham khảo repo nhóm 16 theo yêu cầu của nhóm. Mốc bắt buộc trong tài liệu là cuối tuần 2/4/5.
 
 | Mốc | Ngày kế hoạch | Đầu ra |
 |---|---|---|
@@ -53,11 +52,11 @@ Lịch sơ bộ dùng mốc tham khảo repo nhóm 16 theo yêu cầu của nhó
 | T5 | 10/01/2027 | Đủ BB; báo cáo/nhắc việc/hồ sơ; kiểm thử và hồ sơ nộp cuối |
 | Vấn đáp dự kiến | Sáng 14/01/2027 | Tại phòng máy, theo thông báo giảng viên nhóm cung cấp |
 
-Checkpoint cộng dồn. Khối lượng 20%–55%–25% không phải tỷ lệ điểm. Checkpoint đầu nộp **https://github.com/ngynneyu/team_19_no_3_CRM** và nhánh **main**; các checkpoint sau dùng cùng link. Nhóm tự gửi link cho giảng viên, chưa ghi nhận đã gửi.
+Checkpoint cộng dồn. Khối lượng 20%–55%–25% không phải tỷ lệ điểm. Checkpoint đầu nộp **https://github.com/ngynneyu/team_19_no_3** và nhánh **main**; các checkpoint sau dùng cùng link. Nhóm tự gửi link cho giảng viên, chưa ghi nhận đã gửi.
 
 ## Việc chung trước tích hợp
 
-- [ ] CH-01: bổ sung GitHub của Hưng, chốt người review và quyền cộng tác; đã có họ tên/MSV ba thành viên và đã chốt Uyên API, Hưng database, Vinh giao diện — Đang cập nhật.
+- [X] CH-01: bổ sung GitHub của Hưng, chốt người review và quyền cộng tác; đã có họ tên/MSV ba thành viên và đã chốt Uyên API, Hưng database, Vinh giao diện — Đã hoàn thành.
 - [ ] CH-02: giải quyết PHP 8.6.x theo tài liệu và xác nhận MySQL/MariaDB; kiểm tra môi trường từng máy — Chưa bắt đầu.
 - [ ] CH-03 — Hưng chủ trì, cả nhóm thống nhất: schema, SQL/dữ liệu giả lập; mỗi người chạy độc lập; chưa tạo SQL trong bước cập nhật tài liệu — Chưa bắt đầu.
 - [ ] CH-04 — ngynneyu: cung cấp auth/lấy user_id từ session sớm, API/JSON, mail và upload phía server; Vinh làm header/service API phía Vue, phối hợp thống nhất giao tiếp — Chưa bắt đầu.
@@ -105,15 +104,3 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 - [ ] T5-01: đủ toàn bộ BB, SQL/dữ liệu giả lập, README/tài khoản demo, checklist BB/NC, kết quả kiểm thử, báo cáo và đóng góp từng người — Chưa bắt đầu.
 - [ ] T5-02: demo khách hàng → đơn hàng → chăm sóc → báo cáo/nhắc việc; hai user đổi ID không truy cập chéo, đối chiếu số tiền với SQL mẫu — Chưa bắt đầu.
 - [ ] T5-03: clone mới chạy được theo README; thành viên giải thích được code của mình và review chéo — Chưa bắt đầu.
-
-## Vướng mắc
-
-| Vấn đề | Trạng thái |
-|---|---|
-| Owner ngynneyu, public, tên team_19_no_3_CRM | Đã xác nhận trong chat |
-| Phân công và thông tin thành viên | Đã có họ tên/MSV ba thành viên; Uyên/ngynneyu API, Hưng database, Vinh/huyvinh005 giao diện; GitHub của Hưng và người review còn chờ bổ sung |
-| Nâng PHP XAMPP từ 8.2.12 lên 8.6.0 | Nhóm đã chốt; chưa có archive chính thức do lỗi kết nối nguồn tải, chưa cài hoặc kiểm thử bản mới |
-| MariaDB so với MySQL | Cần xác nhận với giảng viên |
-| Cơ chế mật khẩu admin, mâu thuẫn mã khách khi sửa, chuyển ngược Lead và mẫu số tỷ lệ chuyển đổi bằng 0 | Chưa chốt; xem analysis.md |
-| SMTP phục vụ email thật ở T4 | Chưa cấu hình |
-| Giờ chốt nộp và giờ/phòng vấn đáp cụ thể | Chưa có trong thông báo đã cung cấp |
