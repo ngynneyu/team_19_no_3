@@ -2,14 +2,14 @@
 
 Đồ án cuối kỳ của **nhóm 19**, xây dựng ứng dụng web giúp người bán hàng và doanh nghiệp nhỏ quản lý khách hàng, lịch sử chăm sóc, đơn hàng và công nợ. Mỗi người dùng có tập dữ liệu riêng để theo dõi hoạt động và xem báo cáo.
 
-Repository: [**ngynneyu/team_19_no_3_CRM**](https://github.com/ngynneyu/team_19_no_3_CRM) · Nhánh chính: **main** · Chế độ: **public**.
+Repository: [**ngynneyu/team_19_no**](https://github.com/ngynneyu/team_19_no_3_CRM) · Nhánh chính: **main** · Chế độ: **public**.
 
 ## 1. Thành viên nhóm 19
 
 | Họ và tên | MSV | GitHub | Phụ trách |
 |---|---|---|---|
 | Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | API/backend PHP |
-| Trần Hoàng Quốc Hưng | 23001891 | Bổ sung sau | Database |
+| Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Database |
 | Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Giao diện/frontend Vue |
 
 - **Uyên — API/backend:** mã PHP Controller/Model, endpoint, đăng nhập/phân quyền, validate phía server, xử lý nghiệp vụ/transaction, JSON response, email và kiểm thử API.
