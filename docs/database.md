@@ -14,7 +14,9 @@ Mỗi bảng có PK `id` tự tăng. Giữ tên cột theo nguồn.
 | customer_activities | id, user_id, customer_id, activity_type, activity_at, content, next_contact_at, created |
 | orders | id, user_id, customer_id, order_code, order_date, product_name, quantity, unit_price, total_amount, payment_status, paid_amount, note, updated, created |
 
-users.password varchar(255) dùng password_hash; admins.password varchar(64) theo nguồn, cơ chế cũ cần xác nhận trước khi code. Phone lưu chuỗi để giữ số 0 đầu. Tiền lưu DECIMAL số nguyên đồng theo đề, không dùng float.
+`users.password varchar(255)` lưu bằng `password_hash()` và kiểm tra bằng `password_verify()`. Giữ nguyên schema bảng `admins`, gồm `password varchar(64)`, theo [quy định về schema và mật khẩu](requirements/lecturer-note.md). Thuật toán xác thực mật khẩu admin cần được xác định từ mã xử lý hoặc SQL mẫu của giảng viên trước khi triển khai API.
+
+Phone lưu chuỗi để giữ số 0 đầu. Tiền lưu DECIMAL số nguyên đồng theo đề, không dùng float.
 
 ## Quan hệ
 
