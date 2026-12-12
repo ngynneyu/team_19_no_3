@@ -6,17 +6,15 @@ Repository: [**ngynneyu/team_19_no**](https://github.com/ngynneyu/team_19_no_3) 
 
 ## 1. Thành viên nhóm 19
 
-| Họ và tên | MSV | GitHub | Phụ trách |
-|---|---|---|---|
-| Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | API/backend PHP |
-| Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Database |
-| Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Giao diện/frontend Vue |
+Mỗi thành viên phụ trách trọn một mảng chức năng, từ thiết kế bảng và dữ liệu mẫu đến API PHP, giao diện Vue và kiểm thử.
 
-- **Uyên — API/backend:** mã PHP Controller/Model, endpoint, đăng nhập/phân quyền, validate phía server, xử lý nghiệp vụ/transaction, JSON response, email và kiểm thử API.
-- **Hưng — Database:** thiết kế ERD/schema, bảng/khóa/ràng buộc/index, script SQL và dữ liệu mẫu; phối hợp truy vấn, báo cáo và đối chiếu tính nhất quán dữ liệu với phần API.
-- **Vinh — Giao diện:** màn hình/component Vue, biểu mẫu, responsive, loading/empty/error, service gọi API phía frontend và kiểm thử thao tác giao diện.
+| Mảng | Họ và tên | MSV | GitHub | Phụ trách | Người review PR của mảng |
+|---|---|---|---|---|---|
+| A | Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Tài khoản, phân quyền và hai trang chủ | Vinh (B) |
+| B | Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Quản lý khách hàng và trang chi tiết | Uyên (C) |
+| C | Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | Chăm sóc, đơn hàng, báo cáo và nhắc việc | Hưng (A) |
 
-Phân công chi tiết và tiến độ được theo dõi tại [PROGRESS.md](PROGRESS.md). Các nhóm chức năng A/B/C trong tài liệu giảng viên dùng để đối chiếu yêu cầu và khối lượng. Nhóm thực hiện mỗi chức năng bằng sự phối hợp của ba phần API, database và giao diện theo phân công trên.
+Ở trang chi tiết khách hàng (No9), Vinh phụ trách thông tin, thẻ số liệu và bảng đơn hàng. Uyên phụ trách lịch sử chăm sóc trên trang này và khối nhắc việc trên trang chủ User của Hưng. Xem [phân công và tiến độ theo checkpoint](PROGRESS.md).
 
 ## 2. Phạm vi dự án
 
@@ -194,7 +192,7 @@ git switch -c feature/customer-interface
 
 Sau khi triển khai, kiểm tra thay đổi, commit và push nhánh, rồi mở PR vào `main`. PR cần nêu phạm vi, cách kiểm tra và phần còn lại. Review trước khi merge; cập nhật tiến độ bằng kết quả thực tế.
 
-Hưng chuẩn bị schema và dữ liệu mẫu; Uyên triển khai API/PHP; Vinh xây dựng giao diện và kết nối API. Cả ba thống nhất cấu trúc dữ liệu, URL, JSON response và quy tắc validation trước khi tích hợp. Mỗi chức năng được kiểm tra đủ luồng Vue → PHP → database; các mảng A/B/C trong nguồn vẫn dùng để đối chiếu phạm vi và khối lượng.
+Cả nhóm thống nhất cấu trúc dữ liệu, URL, định dạng JSON và quy tắc kiểm tra đầu vào. Hưng cung cấp hàm lấy `user_id` từ phiên đăng nhập. Vinh chuẩn bị bảng `customers` và dữ liệu mẫu để Uyên triển khai đơn hàng và chăm sóc. Mỗi người kiểm tra luồng Vue → PHP → DB của mảng mình trước khi gửi PR cho người review ở mục 1.
 
 Xem [CONTRIBUTING.md](CONTRIBUTING.md) để đọc hướng dẫn commit, PR, review, cập nhật nhánh và xử lý conflict.
 

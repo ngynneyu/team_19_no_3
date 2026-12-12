@@ -14,31 +14,16 @@ Căn cứ chính: [assigne_list.md](docs/requirements/assigne_list.md), phần c
 
 ## Thành viên và vai trò
 
-| Họ và tên | MSV | GitHub | Phụ trách thực tế |
-|---|---|---|---|
-| Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | API/backend PHP |
-| Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Database |
-| Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Giao diện/frontend Vue |
+Mỗi người phụ trách trọn mảng **DB → PHP → Vue**, gồm SQL, dữ liệu mẫu, API, giao diện và kiểm thử. Nhóm thống nhất cấu trúc bảng và hợp đồng API trước khi tích hợp.
 
+| Mảng | Thành viên | MSV | GitHub | Phạm vi | Người review PR của mảng | BB | NC |
+|---|---|---|---|---|---|---:|---:|
+| A | Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Tài khoản, phân quyền và hai trang chủ | Vinh (B) | 10 | 1 |
+| B | Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Khách hàng và trang chi tiết | Uyên (C) | 8 | 4 |
+| C | Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | Chăm sóc, đơn hàng, báo cáo và nhắc việc | Hưng (A) | 10 | 2 |
+| Tổng | | | | No.3 | | 28 | 7 |
 
-Nhóm đã chốt ba phần việc:
-
-- **Uyên (ngynneyu) — API/backend:** sở hữu mã PHP Controller/Model, endpoint, auth/phân quyền, server validation, nghiệp vụ/transaction, email, JSON response và kiểm thử API.
-- **Hưng — Database:** ERD/schema, bảng/khóa/ràng buộc/index, SQL tạo/cập nhật cấu trúc và seed; phối hợp truy vấn/báo cáo và kiểm tra tính nhất quán dữ liệu với API.
-- **Vinh — Giao diện:** màn hình/component Vue, biểu mẫu, responsive, loading/empty/error, service API phía frontend và kiểm thử thao tác.
-
-Ba người thống nhất schema, dữ liệu mẫu và hợp đồng API trước khi tích hợp. Hưng phụ trách script SQL; ngynneyu phụ trách mã PHP/Model dùng PDO và transaction, phối hợp Hưng về truy vấn/ràng buộc. Vinh tích hợp qua URL/JSON đã thống nhất.
-
-Bảng A/B/C dưới đây giữ cách chia mảng và điểm khối lượng trong tài liệu giảng viên để đối chiếu yêu cầu, không phải cách gán người của nhóm. Mỗi mảng được thực hiện đủ phần API, database và giao diện theo phân công trên. Review A → C, B → A, C → B là quy tắc trong nguồn; người review thực tế sẽ được nhóm chốt riêng.
-
-| Vai trò tài liệu | Mảng trọn luồng | BB | NC |
-|---|---|---:|---:|
-| A | Tài khoản và phân quyền | 10 | 1 |
-| B | Khách hàng | 8 | 4 |
-| C | Chăm sóc, đơn hàng, báo cáo và nhắc việc | 10 | 2 |
-| Tổng | No.3 | 28 | 7 |
-
-Điểm là khối lượng theo bảng phân công, không phải điểm thi hoặc tỷ lệ hoàn thành.
+BB và NC là điểm khối lượng bắt buộc và nâng cao theo [phân công No.3](docs/requirements/assigne_list.md). Các số này chỉ dùng để so sánh khối lượng giữa các mảng.
 
 ## Lịch và yêu cầu nộp
 
@@ -56,15 +41,20 @@ Checkpoint cộng dồn. Khối lượng 20%–55%–25% không phải tỷ lệ
 
 ## Việc chung trước tích hợp
 
-- [X] CH-01: bổ sung GitHub của Hưng, chốt người review và quyền cộng tác; đã có họ tên/MSV ba thành viên và đã chốt Uyên API, Hưng database, Vinh giao diện — Đã hoàn thành.
-- [ ] CH-02: giải quyết PHP 8.6.x theo tài liệu và xác nhận MySQL/MariaDB; kiểm tra môi trường từng máy — Chưa bắt đầu.
-- [ ] CH-03 — Hưng chủ trì, cả nhóm thống nhất: schema, SQL/dữ liệu giả lập; mỗi người chạy độc lập; chưa tạo SQL trong bước cập nhật tài liệu — Chưa bắt đầu.
-- [ ] CH-04 — ngynneyu: cung cấp auth/lấy user_id từ session sớm, API/JSON, mail và upload phía server; Vinh làm header/service API phía Vue, phối hợp thống nhất giao tiếp — Chưa bắt đầu.
-- [ ] CH-05 — Hưng và ngynneyu: chuẩn bị customers/dữ liệu mẫu và API khách hàng để Vinh tích hợp; dùng chung cho chăm sóc/đơn hàng/báo cáo — Chưa bắt đầu.
+- [X] CH-01 — Đã chốt thông tin thành viên, phân công Hưng (A), Vinh (B), Uyên (C) và vòng review theo bảng trên.
+- [ ] CH-02 — Hưng phối hợp với cả nhóm kiểm tra quyền cộng tác và môi trường từng máy, gồm PHP 8.6.x và MySQL/MariaDB — Chưa bắt đầu.
+- [ ] CH-03 — Hưng chuẩn bị `admins` và `users`, Vinh chuẩn bị `customers`, Uyên chuẩn bị `customer_activities` và `orders`. Uyên ghép SQL và dữ liệu mẫu của ba mảng để mỗi người chạy độc lập — Chưa bắt đầu.
+- [ ] CH-04 — Hưng phụ trách `auth.php`, `mail.php`, upload avatar và header Vue. Ưu tiên hàm lấy `user_id` từ session ở T2. Vinh phụ trách `src/services/api.js` và thống nhất cách gọi API với cả nhóm — Chưa bắt đầu.
+- [ ] CH-05 — Vinh cung cấp bảng và dữ liệu mẫu khách hàng trước để Uyên kiểm tra tìm kiếm đơn ở T2, sau đó tích hợp chăm sóc và báo cáo — Chưa bắt đầu.
 
-No9 theo nguồn chia phần thông tin/thẻ số liệu/đơn hàng cho mảng B, lịch sử chăm sóc cho mảng C; nhắc việc thuộc C và gắn vào Home của mảng A. Khi triển khai, Hưng chuẩn bị dữ liệu/SQL, ngynneyu viết API cho các khối, Vinh ghép component trên trang. Tách component và controller/model theo trách nhiệm để hạn chế cùng sửa một tệp.
+**Hai phần cần phối hợp**
+
+- **No9, T4** — Vinh làm trang chi tiết, thông tin khách, thẻ số liệu và bảng đơn hàng. Uyên làm lịch sử chăm sóc, thêm/xóa và cập nhật hẹn. Hai người thống nhất tên component và vị trí ghép trước khi triển khai.
+- **Home User, T5** — Uyên làm khối nhắc việc cho khách cần chăm sóc và đơn còn nợ. Hưng ghép khối này vào trang chủ User.
 
 ## A — Tài khoản và phân quyền
+
+**Hưng** phụ trách. **Vinh** review.
 
 No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo thời điểm dưới đây để theo dõi, không cộng điểm hai lần.
 
@@ -78,6 +68,8 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 
 ## B — Khách hàng
 
+**Vinh** phụ trách. **Uyên** review.
+
 - [ ] B-BB-01 — No6 (2): T2 danh sách/tìm kiếm cơ bản; T4 đủ lọc lead/chăm sóc/ngày, phân trang 10/20, số đơn/doanh thu và xóa có ràng buộc — Chưa bắt đầu.
 - [ ] B-BB-02 — No7, T4 (2): thêm ba bước, mã theo user, ít nhất một liên hệ, chuẩn hóa và kiểm tra trùng — Chưa bắt đầu.
 - [ ] B-BB-03 — No8, T4 (2): sửa ba bước, kiểm tra chủ sở hữu và trùng trừ chính bản ghi — Chưa bắt đầu.
@@ -85,7 +77,9 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 - [ ] B-NC-01 — No6, T5 tùy chọn (1): export CSV toàn bộ kết quả theo lọc, BOM và chống CSV injection — Chưa bắt đầu.
 - [ ] B-NC-02 — No10, T5 tùy chọn (3): preview import, kiểm tra từng dòng/trùng tệp/trùng DB của user, transaction và thống kê kết quả — Chưa bắt đầu.
 
-## C — Chăm sóc, đơn hàng và báo cáo
+## C — Chăm sóc, đơn hàng, báo cáo và nhắc việc
+
+**Uyên** phụ trách. **Hưng** review.
 
 - [ ] C-BB-01 — No9, T4 (1): thêm/xóa lịch sử, kiểm tra thời gian, cập nhật hẹn theo lần mới nhất; route Vue riêng khi chưa làm NC popup — Chưa bắt đầu.
 - [ ] C-BB-02 — No11 (2): T2 danh sách/tìm kiếm cơ bản; T4 đủ lọc/phân trang, dòng tổng doanh thu/đã thu/công nợ toàn kết quả, xóa đúng chủ — Chưa bắt đầu.
@@ -97,6 +91,8 @@ No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo t
 - [ ] C-NC-02 — No14, T5 tùy chọn (1): bốn biểu đồ Chart.js theo đặc tả — Chưa bắt đầu.
 
 ## Checklist hồ sơ checkpoint
+
+Hưng tổng hợp hồ sơ từng mốc. Vinh phụ trách hướng dẫn cài đặt, tổng hợp kết quả kiểm thử và chạy thử từ bản clone mới. Uyên ghép SQL mẫu và đối chiếu số liệu. Mỗi người cung cấp bằng chứng chạy và demo mảng mình phụ trách.
 
 - [ ] T2-01: các chức năng T2 chạy thật Vue → PHP → DB, quyền server; nộp mã, SQL mẫu, bảng phân công và demo — Chưa bắt đầu.
 - [ ] T2-02: nhóm gửi link repo và nhánh main cho giảng viên, lưu bằng chứng đã gửi — Chưa bắt đầu.

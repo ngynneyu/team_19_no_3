@@ -3,8 +3,9 @@
 ## Nguyên tắc
 
 - `main` là nhánh tích hợp ổn định; mỗi việc dùng `feature/...` hoặc `fix/...`.
-- Tích hợp theo chức năng DB → PHP → Vue, theo PROGRESS: ngynneyu phụ trách API/PHP, Hưng phụ trách database/SQL, Vinh phụ trách frontend Vue. Cả nhóm thống nhất schema và hợp đồng API. Dùng issue để ghi yêu cầu và PR để review trước khi merge.
-- Mỗi tệp dùng chung có một người phụ trách. Chốt người trước khi thêm auth, mail, upload, header hoặc service API.
+- Theo [phân công của nhóm](PROGRESS.md), Hưng (A) phụ trách tài khoản và phân quyền, Vinh (B) phụ trách khách hàng, Uyên (C) phụ trách chăm sóc, đơn hàng, báo cáo và nhắc việc. Mỗi người triển khai và kiểm thử trọn luồng DB → PHP → Vue của mảng mình.
+- Cả nhóm thống nhất schema và hợp đồng API. Hưng phụ trách auth, mail, upload avatar và header Vue. Vinh phụ trách `src/services/api.js` và trang No9. Uyên ghép SQL của ba mảng và phối hợp với Vinh ở No9, với Hưng ở Home User.
+- Gán issue theo mảng chức năng. Nếu một trang có nhiều người tham gia, ghi rõ phần mỗi người phụ trách và vị trí ghép component.
 - Giữ nguyên phần chung được giảng viên phát; thay đổi cấu hình cần thống nhất, không viết lại helper.
 - Chỉ đánh dấu xong khi có kết quả chạy, review và merge. Không dùng dữ liệu viết cứng thay nghiệp vụ.
 - Không commit bí mật, ảnh/dữ liệu khách hàng thật, .env, log, node_modules hoặc dist.
@@ -55,7 +56,7 @@ Chỉ stage các tệp đã kiểm tra. Tên commit ngắn, mô tả đúng thay
 
 1. Trên GitHub mở Compare & pull request của nhánh vừa push, base là `main`.
 2. Ghi việc đã làm, issue liên quan, cách chạy/kiểm tra, kết quả và giới hạn còn lại.
-3. Một đồng đội review phạm vi, quyền truy cập dữ liệu, validate và kết quả chạy.
+3. **Vinh review PR của Hưng (A), Uyên review PR của Vinh (B), Hưng review PR của Uyên (C).** Người review kiểm tra phạm vi, phân quyền, dữ liệu đầu vào và kết quả chạy. Với dữ liệu CRM, dùng tài khoản thứ hai đổi ID trong URL hoặc request để kiểm tra quyền sở hữu.
 4. Tác giả sửa các vấn đề, cập nhật nhánh và yêu cầu review lại.
 5. Merge khi phần thay đổi đáp ứng yêu cầu; cập nhật PROGRESS với link PR và bằng chứng kiểm tra.
 
