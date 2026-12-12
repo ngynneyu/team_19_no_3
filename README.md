@@ -2,7 +2,7 @@
 
 Đồ án cuối kỳ của **nhóm 19**, xây dựng ứng dụng web giúp người bán hàng và doanh nghiệp nhỏ quản lý khách hàng, lịch sử chăm sóc, đơn hàng và công nợ. Mỗi người dùng có tập dữ liệu riêng để theo dõi hoạt động và xem báo cáo.
 
-Repository: [**ngynneyu/team_19_no**](https://github.com/ngynneyu/team_19_no_3_CRM) · Nhánh chính: **main** · Chế độ: **public**.
+Repository: [**ngynneyu/team_19_no**](https://github.com/ngynneyu/team_19_no_3) · Nhánh chính: **main** · Chế độ: **public**.
 
 ## 1. Thành viên nhóm 19
 
@@ -114,8 +114,8 @@ Lấy mã nguồn vào thư mục mới trên Windows:
 
 ```powershell
 Set-Location D:\xampp\htdocs
-git clone https://github.com/ngynneyu/team_19_no_3_CRM.git
-Set-Location team_19_no_3_CRM
+git clone https://github.com/ngynneyu/team_19_no_3.git
+Set-Location team_19_no_3
 code .
 ```
 
@@ -164,7 +164,7 @@ Với XAMPP, bật Apache. Nếu checkout nằm tại `D:\xampp\htdocs\final_prj
 
 [http://localhost/final_prj/final-api/app/controller/announcement.php](http://localhost/final_prj/final-api/app/controller/announcement.php)
 
-Nếu thư mục checkout là `team_19_no_3_CRM`, thay phần `final_prj` trong URL theo tên đó. Có thể chạy PHP development server từ terminal khác tại gốc repo, sau khi có PHP đúng bản:
+Nếu thư mục checkout là `team_19_no_3`, thay phần `final_prj` trong URL theo tên đó. Có thể chạy PHP development server từ terminal khác tại gốc repo, sau khi có PHP đúng bản:
 
 ```powershell
 & 'D:\xampp\php\php.exe' -S 127.0.0.1:8000 -t final-api
@@ -215,7 +215,7 @@ Thông tin gửi ở checkpoint đầu:
 
 ```text
 Nhóm 19 — No.3 Quản lý khách hàng
-Repository: https://github.com/ngynneyu/team_19_no_3_CRM
+Repository: https://github.com/ngynneyu/team_19_no_3
 Nhánh chính: main
 ```
 
