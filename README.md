@@ -232,6 +232,7 @@ Luồng nghiệm thu: **khách hàng → đơn hàng → chăm sóc → báo cá
 | [Thông báo giảng viên](docs/requirements/lecturer-note.md) | Quy định nộp link/nhánh chính và thời gian vấn đáp dự kiến |
 | [HTML tham khảo](docs/requirements/No3_quan_ly_khach_hang_crm.html) | Minh họa yêu cầu và giao diện; được dựng giao diện khác |
 | [PROGRESS.md](PROGRESS.md) | Phân công thực tế, checklist và tiến độ |
+| [Kế hoạch checkpoint](docs/checkpoint-plan.md) | Issue T2 đã giao, phụ thuộc và kế hoạch chi tiết T4/T5 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Quy trình Git, PR và phối hợp trong nhóm |
 | [Phân tích yêu cầu](docs/analysis.md) | Phạm vi, quy tắc và các điểm cần làm rõ |
 | [Dữ liệu sơ bộ](docs/database.md) | Các bảng, quan hệ và ràng buộc dự kiến |
