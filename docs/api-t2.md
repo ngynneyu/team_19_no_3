@@ -1,0 +1,99 @@
+# Hợp đồng API T2 và lớp gọi từ Vue
+
+Bàn giao phần Vue của CH-04 trong [CV-T2-03](https://github.com/ngynneyu/team_19_no_3/issues/5). Vinh phụ trách `api.js`. Hưng và Uyên cần xác nhận đường dẫn, tham số, kiểu dữ liệu và ví dụ trước khi tích hợp các controller.
+
+## Endpoint đề xuất
+
+Các đường dẫn dưới đây tính từ địa chỉ gốc API, mặc định là `http://localhost:8000/app/controller/` khi Vue chạy tại `http://localhost:5173`.
+
+| Chức năng | Phương thức và endpoint | Quyền | Đầu vào | `data` khi HTTP 200 |
+| --- | --- | --- | --- | --- |
+| Đăng nhập No1 | `POST login.php` | Khách | JSON `{ identifier, password }`. Định danh là email hoặc login ID, tối thiểu 4 ký tự. Mật khẩu tối thiểu 6 ký tự. | Thông tin tài khoản cho Home và header, cùng cấu trúc với phiên hiện tại |
+| Phiên hiện tại No1 | `GET session.php` | Admin hoặc User có phiên hợp lệ | Cookie phiên | Admin có `role: "admin"`, `login_id`, `last_login`. User có `role: "user"`, `name`, `avatar_url` dạng chuỗi hoặc `null`, `last_login`. Giờ hiển thị theo dạng `Y-m-d H:i`. |
+| Đăng xuất No1 | `POST logout.php` | Admin hoặc User có phiên hợp lệ | Cookie phiên. Gửi `X-CSRF-Token` nếu backend yêu cầu. | `null` sau khi PHP hủy phiên |
+| Danh sách và tìm khách No6 | `GET customers.php` | User đang hoạt động | `q` tùy chọn, tìm gần đúng theo mã, tên, email hoặc số điện thoại. Từ khóa trống lấy danh sách của user. | `{ items, total }`. Sắp ID giảm dần. Mỗi dòng có `id`, `code`, `name`, `customer_type`, `email`, `phone`. |
+| Danh sách và tìm đơn No11 | `GET orders.php` | User đang hoạt động | `customer` tùy chọn tìm mã hoặc tên khách. `product` tùy chọn tìm tên sản phẩm. Bỏ qua ô trống và kết hợp hai ô bằng AND. | `{ items, total }`. Sắp ngày đơn giảm dần rồi ID giảm dần. Mỗi dòng có `id`, `order_code`, `customer_code`, `customer_name`, `order_date`, `product_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `paid_amount`. |
+
+Từ khóa là chuỗi UTF-8, tối đa 100 ký tự mỗi ô theo giới hạn của [helper tìm kiếm](../final-api/app/controller/common.php). `total` là số dòng khớp trong phạm vi user hiện tại. Số điện thoại là chuỗi để giữ số 0 đầu; email và số điện thoại thiếu có thể là `null`. Các trường tiền trong danh sách đơn dùng chuỗi số nguyên đồng để giữ độ chính xác. Phân trang của No6 và No11 thuộc T4.
+
+PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên và áp dụng quyền cho cả đơn lẫn khách trong phép nối. Các phương thức T2 chỉ gửi những trường đã khai báo. Vai trò trả về dùng để điều hướng giao diện. Kiểm tra quyền truy cập vẫn diễn ra tại PHP.
+
+Đối chiếu phạm vi với [đăng nhập và phiên](https://github.com/ngynneyu/team_19_no_3/issues/6), [đăng xuất](https://github.com/ngynneyu/team_19_no_3/issues/7), [tìm khách](https://github.com/ngynneyu/team_19_no_3/issues/8) và [tìm đơn](https://github.com/ngynneyu/team_19_no_3/issues/9).
+
+## Phản hồi và xử lý lỗi
+
+[Helper JSON hiện có](../final-api/app/common/api.php) trả `success`, `code`, `message`, `data`, `errors`. Các ví dụ dưới đây dùng dữ liệu minh họa.
+
+| Tình huống | HTTP | Ví dụ phản hồi |
+| --- | --- | --- |
+| Đăng nhập hoặc đọc phiên User thành công | 200 | `{"success":true,"code":200,"message":"OK","data":{"role":"user","name":"User mẫu","avatar_url":null,"last_login":"2026-12-12 09:30"},"errors":{}}` |
+| Đăng xuất thành công | 200 | `{"success":true,"code":200,"message":"Đã đăng xuất.","data":null,"errors":{}}` |
+| Tìm khách có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":1,"code":"KH01","name":"Khách mẫu","customer_type":1,"email":null,"phone":null}],"total":1},"errors":{}}` |
+| Tìm đơn có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":3,"order_code":"DH03","customer_code":"KH01","customer_name":"Khách mẫu","order_date":"2026-12-10","product_name":"Cà phê","quantity":2,"unit_price":"50000","total_amount":"100000","payment_status":1,"paid_amount":"0"}],"total":1},"errors":{}}` |
+| Tìm khách hoặc tìm đơn rỗng | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[],"total":0},"errors":{}}` |
+| Thiếu phiên hoặc phiên hết hạn | 401 | `{"success":false,"code":401,"message":"Vui lòng đăng nhập lại.","data":null,"errors":{}}` |
+| Sai vai trò | 403 | `{"success":false,"code":403,"message":"Bạn không có quyền truy cập.","data":null,"errors":{}}` |
+| Lỗi kiểm tra dữ liệu | 422 | `{"success":false,"code":422,"message":"Vui lòng kiểm tra dữ liệu.","data":null,"errors":{"identifier":"Nhập ít nhất 4 ký tự."}}` |
+| Lỗi máy chủ | 500 | `{"success":false,"code":500,"message":"Máy chủ gặp lỗi.","data":null,"errors":{}}` |
+
+Đăng nhập sai thông tin trả HTTP 401 với thông báo chung. Form đăng nhập hiển thị thông báo đó tại chỗ. Với các thao tác cần phiên, HTTP 401 yêu cầu quay về màn hình đăng nhập. HTTP 403 báo thiếu quyền. HTTP 422 cho phép gắn `error.errors[tên_trường]` vào ô tương ứng. Lỗi 5xx hiển thị thông báo chung. Lỗi mạng hoặc CORS có `kind: 'network'` và `status: null`. HTML hoặc JSON sai cấu trúc có `kind: 'invalid-response'` và giữ mã HTTP nếu trình duyệt nhận được. Lỗi hủy request được truyền lại để màn hình có thể bỏ qua.
+
+Khi thành công, client trả cấu trúc JSON kèm `status` của HTTP. Khi thất bại, `ApiError` giữ `status`, `code`, `message`, `data` và `errors`. HTTP 204 có `data: null` và không cần đọc JSON.
+
+## Cấu hình và ví dụ từ Vue
+
+Chạy Vue và PHP cùng hostname. Mặc định client dùng hostname của trang Vue với cổng PHP `8000`. Khi PHP chạy dưới XAMPP, đặt địa chỉ gốc trước khi khởi động Vite hoặc build. Có thể đặt biến này trong `final-frontend/.env.local` hoặc trong shell.
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://localhost/team_19_no_3/final-api/app/controller/'
+npm.cmd run dev
+```
+
+Client tự gửi cookie với `credentials: 'include'`. Client gửi JSON với `Content-Type: application/json` và mã hóa tham số GET bằng `URLSearchParams`. Khi Hưng bàn giao cơ chế CSRF, truyền token theo cơ chế đó vào tùy chọn `csrfToken`. Giữ mật khẩu, cookie và token ngoài ảnh, log và dữ liệu bàn giao.
+
+```js
+import { ApiError, api } from './services/api.js'
+
+// GET tìm khách. Kết quả rỗng có items = [] và total = 0.
+const { data } = await api.searchCustomers({ q: 'Nguyễn An & Cà phê+' })
+
+// GET tìm đơn.
+const orders = await api.searchOrders({ customer: 'KH01', product: 'Cà phê' })
+
+// POST JSON từ form đăng nhập.
+async function submitLogin(identifier, password) {
+  try {
+    const { data: account } = await api.login({ identifier, password })
+    return { account }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    return { status: error.status, message: error.message, fieldErrors: error.errors }
+  }
+}
+```
+
+`api.getSession()` dùng khi tải Home hoặc header. `api.logout()` gọi PHP hủy phiên trước khi Vue xóa trạng thái đăng nhập. Sau đăng xuất, tải lại trang hoặc gọi lại API bảo vệ phải báo thiếu phiên.
+
+## Cách nghiệm thu
+
+Từ `final-frontend`, dùng Node 26.14.0 và chạy:
+
+```powershell
+npm.cmd ci
+node --test tests/api.test.js
+npm.cmd run build
+npm.cmd run dev
+```
+
+Chạy PHP theo [README](../README.md#53-backend-và-database), với PDO kết nối được `final_course`. Mở [trang kiểm tra ở cổng 5173](http://localhost:5173/tests/api-browser.html). Trang chạy Vue và dùng chính `api.js` để gửi OPTIONS, GET và POST tới `announcement.php`. Các request chỉ kiểm tra CORS và lỗi đầu vào, không ghi dữ liệu.
+
+### Kết quả ngày 12/12/2026
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Cài và build từ bản sao sạch | Node 26.14.0, npm 11.21.3. `npm.cmd ci` cài 36 gói. `npm.cmd run build` thành công. |
+| `node --test tests/api.test.js` | 11/11 đạt với phản hồi giả lập. Có ca thành công, danh sách rỗng, mã hóa query, cookie, JSON POST, 401, 403, 422, 500, HTML/JSON lỗi, HTTP 204, lỗi mạng và hủy request. |
+| Vue qua Chromium đến PHP thật | Vite trên `127.0.0.1:5173`, Apache 2.4.58 và PHP 8.6.0 trên `127.0.0.1:8000`. OPTIONS trả 204, GET trả 422 tại trường `id`, POST JSON trả 422 tại trường `title`. CORS cho phép origin của Vue, gửi credentials và dùng header JSON. |
+| Phiên và dữ liệu CRM thật | Cần kiểm tra cùng các controller và dữ liệu mẫu của T2 khi tích hợp. |
+
+Khi tích hợp các controller T2, kiểm tra lại bằng phiên Admin và hai User thật: đăng nhập, tải lại trang, hết phiên, sai vai trò, logout và gọi lại API. Đối chiếu kết quả tìm khách/đơn có dữ liệu và rỗng với SQL mẫu, nhất là từ khóa trùng giữa hai User. Hưng và Uyên xác nhận có thể dùng ví dụ trong tài liệu này. Uyên review PR trước khi ghép `main`.

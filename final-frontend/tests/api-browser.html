@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kiểm tra Vue → PHP · CV-T2-03</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { createApp, h, ref } from 'vue'
+      import { ApiError, api } from '../src/services/api.js'
+
+      const result = ref('Đang kiểm tra API mẫu…')
+      const outcome = ref('pending')
+      createApp({
+        render: () => h('main', { 'data-outcome': outcome.value }, [
+          h('h1', 'Kiểm tra Vue → PHP · CV-T2-03'),
+          h('pre', result.value),
+        ]),
+      }).mount('#app')
+
+      async function expectFieldError(options, field) {
+        try {
+          await api.request('announcement.php', options)
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 422 && error.code === 422
+            && typeof error.errors[field] === 'string') {
+            return `${options.method ?? 'GET'} · HTTP 422 · lỗi trường ${field}`
+          }
+          throw error
+        }
+        throw new Error('API chưa trả lỗi kiểm tra dữ liệu như mong đợi.')
+      }
+
+      try {
+        const preflight = await api.request('announcement.php', { method: 'OPTIONS' })
+        if (preflight.status !== 204 || !preflight.success) {
+          throw new Error('API mẫu chưa trả HTTP 204 cho OPTIONS.')
+        }
+        const get = await expectFieldError({ query: { id: 0 } }, 'id')
+        const post = await expectFieldError({ method: 'POST', json: {} }, 'title')
+        result.value = ['Đạt', 'OPTIONS · HTTP 204', get, post].join('\n')
+        outcome.value = 'passed'
+      } catch (error) {
+        result.value = `Chưa đạt · ${error.message}`
+        outcome.value = 'failed'
+      }
+    </script>
+  </body>
+</html>
