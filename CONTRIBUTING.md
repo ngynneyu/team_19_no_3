@@ -19,8 +19,8 @@ Sau khi owner cấp quyền cho đúng username GitHub, chọn thư mục cha ph
 
 ```powershell
 Set-Location D:\xampp\htdocs
-git clone https://github.com/ngynneyu/team_19_no_3_CRM.git
-Set-Location team_19_no_3_CRM
+git clone https://github.com/ngynneyu/team_19_no_3.git
+Set-Location team_19_no_3
 code .
 ```
 
