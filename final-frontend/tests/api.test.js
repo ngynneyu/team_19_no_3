@@ -95,7 +95,40 @@ test('giữ lỗi theo trường từ PHP và giữ riêng mã HTTP với code c
   await assert.rejects(getSession(), { kind: 'http', status: 500, code: 200 })
 })
 
-for (const [status, label] of [[401, 'phiên hết hạn'], [403, 'sai quyền'], [500, 'lỗi máy chủ']]) {
+for (const [label, status, message] of [
+  ['sai thông tin đăng nhập', 401, 'Tài khoản hoặc mật khẩu không đúng.'],
+  ['User chưa kích hoạt', 403, 'Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email.'],
+  ['User bị khóa', 403, 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'],
+]) {
+  test(`No1 giữ HTTP ${status} và thông báo tại form khi ${label}`, async () => {
+    const { login } = createApiClient({
+      fetcher(url, { method }) {
+        assert.equal(url.pathname, '/app/controller/login.php')
+        assert.equal(method, 'POST')
+        return respond({ success: false, code: status, message }, status)
+      },
+    })
+    await assert.rejects(login({ identifier: 'fixture@example.test', password: 'fixture-only' }), {
+      name: 'ApiError', kind: 'http', status, code: status, message, data: null, errors: {},
+    })
+  })
+}
+
+test('No1 đọc phiên thiếu hoặc hết hạn giữ HTTP 401 và lời nhắc đăng nhập lại', async () => {
+  const message = 'Vui lòng đăng nhập lại.'
+  const { getSession } = createApiClient({
+    fetcher(url, { method }) {
+      assert.equal(url.pathname, '/app/controller/session.php')
+      assert.equal(method, 'GET')
+      return respond({ success: false, code: 401, message }, 401)
+    },
+  })
+  await assert.rejects(getSession(), {
+    name: 'ApiError', kind: 'http', status: 401, code: 401, message, data: null, errors: {},
+  })
+})
+
+for (const [status, label] of [[403, 'sai quyền'], [500, 'lỗi máy chủ']]) {
   test(`phân biệt ${label} qua HTTP ${status}`, async () => {
     const { getSession } = createApiClient({
       fetcher: () => respond({ success: false, code: status, message: label }, status),

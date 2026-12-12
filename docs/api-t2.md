@@ -31,13 +31,18 @@ PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên v
 | Tìm khách có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":1,"code":"KH01","name":"Khách mẫu","customer_type":1,"email":null,"phone":null}],"total":1},"errors":{}}` |
 | Tìm đơn có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":3,"order_code":"DH03","customer_code":"KH01","customer_name":"Khách mẫu","order_date":"2026-12-10","product_name":"Cà phê","quantity":2,"unit_price":"50000","total_amount":"100000","payment_status":1,"paid_amount":"0"}],"total":1},"errors":{}}` |
 | Tìm khách hoặc tìm đơn rỗng | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[],"total":0},"errors":{}}` |
-| Đăng nhập sai hoặc endpoint phiên của No1 thiếu phiên | 401 | `{"success":false,"code":401,"message":"Vui lòng đăng nhập lại.","data":null,"errors":{}}` |
+| `POST login.php` sai thông tin đăng nhập | 401 | `{"success":false,"code":401,"message":"Tài khoản hoặc mật khẩu không đúng.","data":null,"errors":{}}` |
+| `POST login.php` đúng mật khẩu, User chưa kích hoạt (`status = 0`) | 403 đề xuất | `{"success":false,"code":403,"message":"Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email.","data":null,"errors":{}}` |
+| `POST login.php` đúng mật khẩu, User bị khóa (`status = 2`) | 403 đề xuất | `{"success":false,"code":403,"message":"Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.","data":null,"errors":{}}` |
+| `GET session.php` thiếu hoặc hết phiên | 401 | `{"success":false,"code":401,"message":"Vui lòng đăng nhập lại.","data":null,"errors":{}}` |
 | No6/No11 thiếu phiên hợp lệ, gồm hết hạn hoặc đã logout | 403 | `{"success":false,"code":403,"message":"Vui lòng đăng nhập lại.","data":null,"errors":{"reason":"session_required"}}` |
 | No6/No11 có phiên Admin, sai vai trò | 403 | `{"success":false,"code":403,"message":"Vui lòng đăng nhập bằng tài khoản User.","data":null,"errors":{"reason":"wrong_role"}}` |
 | Lỗi kiểm tra dữ liệu | 422 | `{"success":false,"code":422,"message":"Vui lòng kiểm tra dữ liệu.","data":null,"errors":{"identifier":"Nhập ít nhất 4 ký tự."}}` |
 | Lỗi máy chủ | 500 | `{"success":false,"code":500,"message":"Máy chủ gặp lỗi.","data":null,"errors":{}}` |
 
-Đăng nhập sai thông tin trả HTTP 401 với thông báo chung và form hiển thị lỗi tại chỗ. Khi đọc phiên No1, HTTP 401 đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](requirements/No3_quan_ly_khach_hang_crm.md#L1055).
+Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nhập, chưa kích hoạt hoặc bị khóa. PHP chỉ xét trạng thái User sau khi xác thực đúng mật khẩu, theo [đặc tả No1](requirements/No3_quan_ly_khach_hang_crm.md#L201-L207). Sai mật khẩu luôn dùng thông báo chung. Đề xuất Hưng xác nhận HTTP 403 cho hai trạng thái tài khoản vì mật khẩu đã đúng nhưng tài khoản chưa được cấp phiên.
+
+HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](requirements/No3_quan_ly_khach_hang_crm.md#L1055).
 
 Đề xuất để Hưng và Uyên xác nhận khi review là dùng `errors.reason` với hai giá trị trong bảng. PHP có thể truyền giá trị này qua `ApiException` hiện có. Vue chọn thông báo từ `error.errors.reason`, còn quyết định điều hướng dựa vào `error.status === 403` của hai API này. Nếu thiếu lý do hoặc gặp giá trị chưa biết, Vue vẫn đưa về đăng nhập với thông báo chung.
 
@@ -65,7 +70,7 @@ const { data } = await api.searchCustomers({ q: 'Nguyễn An & Cà phê+' })
 // GET tìm đơn.
 const orders = await api.searchOrders({ customer: 'KH01', product: 'Cà phê' })
 
-// POST JSON từ form đăng nhập.
+// POST JSON từ form đăng nhập. Form hiển thị message cùng lỗi từng trường nếu có.
 async function submitLogin(identifier, password) {
   try {
     const { data: account } = await api.login({ identifier, password })
@@ -73,6 +78,20 @@ async function submitLogin(identifier, password) {
   } catch (error) {
     if (!(error instanceof ApiError)) throw error
     return { status: error.status, message: error.message, fieldErrors: error.errors }
+  }
+}
+
+// GET phiên trên Home hoặc header. goToLogin(message) điều hướng và hiển thị lời nhắc.
+async function loadCurrentSession(goToLogin) {
+  try {
+    const { data: account } = await api.getSession()
+    return account
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.kind !== 'http' || error.status !== 401) {
+      throw error
+    }
+    goToLogin(error.message)
+    return null
   }
 }
 ```
@@ -118,9 +137,12 @@ Chạy PHP theo [README](../README.md#53-backend-và-database), với PDO kết 
 | Kiểm tra | Kết quả |
 | --- | --- |
 | Cài và build từ bản sao sạch | Node 26.14.0, npm 11.21.3. `npm.cmd ci` cài 36 gói. `npm.cmd run build` thành công. |
-| `node --test tests/api.test.js` | 17/17 đạt sau review. Bốn ca No6/No11 giữ HTTP 403 và lý do từ phản hồi giả lập. Ca ngắt kết nối dùng HTTP server cục bộ gửi header 200 và một phần JSON trước khi đóng socket. Các ca lỗi mạng trước header, HTML, JSON sai cấu trúc và hủy request vẫn đạt. |
+| `node --test tests/api.test.js` | 20/20 đạt sau khi bổ sung hợp đồng No1. Phản hồi giả lập xác nhận mã HTTP và thông báo của ba lỗi đăng nhập và ca thiếu phiên. Bốn ca No6/No11 giữ HTTP 403 và lý do. Ca ngắt kết nối dùng HTTP server cục bộ gửi header 200 và một phần JSON trước khi đóng socket. Các ca lỗi mạng trước header, HTML, JSON sai cấu trúc và hủy request vẫn đạt. |
+| Ví dụ xử lý lỗi No1 | Ba lỗi từ `POST login.php` trả thông báo về form. HTTP 401 từ `GET session.php` gọi hàm điều hướng về đăng nhập, theo kiểm tra với phản hồi giả lập. |
 | Ví dụ điều hướng khi HTTP 403 | Đã chạy ví dụ với phản hồi giả lập cho cả No6 và No11. Thiếu phiên và sai vai trò hiển thị thông báo tương ứng. Khi thiếu lý do, ví dụ vẫn gọi hàm điều hướng với lời nhắc đăng nhập chung. |
-| Vue qua Chromium đến PHP thật | Vite trên `127.0.0.1:5173`, Apache 2.4.58 và PHP 8.6.0 trên `127.0.0.1:8000`. OPTIONS trả 204, GET trả 422 tại trường `id`, POST JSON trả 422 tại trường `title`. CORS cho phép origin của Vue, gửi credentials và dùng header JSON. |
+| Vue qua Chromium đến PHP thật | Vòng nghiệm thu trước dùng Vite trên `127.0.0.1:5173`, Apache 2.4.58 và PHP 8.6.0 trên `127.0.0.1:8000`. OPTIONS trả 204, GET trả 422 tại trường `id`, POST JSON trả 422 tại trường `title`. CORS cho phép origin của Vue, gửi credentials và dùng header JSON. |
 | Phiên và dữ liệu CRM thật | Cần kiểm tra cùng các controller và dữ liệu mẫu của T2 khi tích hợp. |
 
-Khi tích hợp các controller T2, gọi No6 và No11 sau logout, sau khi phiên hết hạn và bằng phiên Admin. Kiểm tra HTTP 403, `errors.reason`, thông báo và điều hướng về đăng nhập trong từng ca. Với hai User thật, đối chiếu danh sách có dữ liệu và rỗng với SQL mẫu, nhất là từ khóa trùng giữa hai User. Hưng và Uyên xác nhận cách dùng `errors.reason` và các ví dụ trong tài liệu này trước khi triển khai controller. Uyên review PR trước khi ghép `main`.
+Khi tích hợp No1, kiểm tra thông báo trên form khi sai thông tin, khi mật khẩu đúng nhưng User chưa kích hoạt hoặc bị khóa, và điều hướng khi đọc phiên đã hết hạn. Hưng xác nhận mã HTTP cho hai trạng thái tài khoản trước khi triển khai.
+
+Khi tích hợp No6 và No11, gọi API sau logout, sau khi phiên hết hạn và bằng phiên Admin. Kiểm tra HTTP 403, `errors.reason`, thông báo và điều hướng về đăng nhập trong từng ca. Với hai User thật, đối chiếu danh sách có dữ liệu và rỗng với SQL mẫu, nhất là từ khóa trùng giữa hai User. Hưng và Uyên xác nhận cách dùng `errors.reason` và các ví dụ trong tài liệu này trước khi triển khai controller. Uyên review PR trước khi ghép `main`.
