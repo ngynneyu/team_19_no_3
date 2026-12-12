@@ -1,0 +1,254 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import test from 'node:test'
+import { ApiError, createApiClient } from '../src/services/api.js'
+
+function envelope(overrides = {}) {
+  return { success: true, code: 200, message: 'OK', data: null, errors: {}, ...overrides }
+}
+
+function respond(payload, status = 200) {
+  return Response.json(envelope(payload), { status })
+}
+
+test('GET mã hóa tiếng Việt và ký tự đặc biệt, gửi cookie phiên, trả dữ liệu', async () => {
+  const q = 'Nguyễn An & Cà phê+ #50% / ?'
+  const data = { items: [{ code: 'KH01', name: 'Nguyễn An' }], total: 1 }
+  const { searchCustomers } = createApiClient({
+    baseUrl: '/crm/final-api/app/controller',
+    fetcher(url, { method, headers, credentials, body }) {
+      assert.equal(url.origin, 'http://localhost:5173')
+      assert.equal(url.pathname, '/crm/final-api/app/controller/customers.php')
+      assert.deepEqual([...url.searchParams], [['q', q]])
+      assert.match(url.search, /%26/)
+      assert.match(url.search, /%2B/)
+      assert.equal(method, 'GET')
+      assert.equal(credentials, 'include')
+      assert.equal(headers.get('Accept'), 'application/json')
+      assert.equal(headers.has('Content-Type'), false)
+      assert.equal(body, undefined)
+      return respond({ data })
+    },
+  })
+  assert.deepEqual(await searchCustomers({ q, user_id: 10 }), { ...envelope({ data }), status: 200 })
+})
+
+test('tìm đơn theo hai ô hoặc bỏ qua ô không có giá trị, giữ danh sách rỗng', async () => {
+  const queries = []
+  const data = { items: [], total: 0 }
+  const { searchOrders } = createApiClient({
+    fetcher(url) {
+      assert.equal(url.href.split('?')[0], 'http://localhost:8000/app/controller/orders.php')
+      queries.push([...url.searchParams])
+      return respond({ data })
+    },
+  })
+  assert.deepEqual((await searchOrders({ customer: 'KH 01', product: 'Cà phê & trà', user_id: 9 })).data, data)
+  assert.deepEqual((await searchOrders({ customer: null })).data, data)
+  assert.deepEqual(queries, [[['customer', 'KH 01'], ['product', 'Cà phê & trà']], []])
+})
+
+test('POST JSON đăng nhập, GET phiên và POST đăng xuất theo hợp đồng', async () => {
+  const calls = []
+  const user = { role: 'user', name: 'Tài khoản thử' }
+  const client = createApiClient({
+    fetcher(url, { method, headers, body, credentials }) {
+      assert.equal(credentials, 'include')
+      assert.equal(url.search, '')
+      calls.push([url.pathname, method, headers.get('Content-Type'), headers.get('X-CSRF-Token'), body])
+      return respond({ data: method === 'POST' && body === undefined ? null : user })
+    },
+  })
+  assert.deepEqual((await client.login({
+    identifier: 'fixture@example.test', password: 'fixture-only', role: 'admin', user_id: 9,
+  })).data, user)
+  assert.deepEqual((await client.getSession()).data, user)
+  assert.equal((await client.logout({ csrfToken: 'test-only' })).data, null)
+  assert.deepEqual(calls, [
+    ['/app/controller/login.php', 'POST', 'application/json', null, '{"identifier":"fixture@example.test","password":"fixture-only"}'],
+    ['/app/controller/session.php', 'GET', null, null, undefined],
+    ['/app/controller/logout.php', 'POST', null, 'test-only', undefined],
+  ])
+})
+
+test('giữ lỗi theo trường từ PHP và giữ riêng mã HTTP với code của phản hồi', async () => {
+  const errors = { identifier: 'Hãy nhập định danh.', password: 'Mật khẩu quá ngắn.' }
+  const { login } = createApiClient({
+    fetcher: () => respond({ success: false, code: 422, message: 'Dữ liệu chưa hợp lệ.', errors }, 422),
+  })
+  await assert.rejects(login({ identifier: '', password: '' }), (error) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.kind, 'http')
+    assert.equal(error.success, false)
+    assert.equal(error.status, 422)
+    assert.equal(error.code, 422)
+    assert.equal(error.message, 'Dữ liệu chưa hợp lệ.')
+    assert.equal(error.data, null)
+    assert.deepEqual(error.errors, errors)
+    return true
+  })
+
+  const { getSession } = createApiClient({
+    fetcher: () => respond({ success: true, code: 200 }, 500),
+  })
+  await assert.rejects(getSession(), { kind: 'http', status: 500, code: 200 })
+})
+
+for (const [label, status, message] of [
+  ['sai thông tin đăng nhập', 401, 'Tài khoản hoặc mật khẩu không đúng.'],
+  ['User chưa kích hoạt', 403, 'Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email.'],
+  ['User bị khóa', 403, 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'],
+]) {
+  test(`No1 giữ HTTP ${status} và thông báo tại form khi ${label}`, async () => {
+    const { login } = createApiClient({
+      fetcher(url, { method }) {
+        assert.equal(url.pathname, '/app/controller/login.php')
+        assert.equal(method, 'POST')
+        return respond({ success: false, code: status, message }, status)
+      },
+    })
+    await assert.rejects(login({ identifier: 'fixture@example.test', password: 'fixture-only' }), {
+      name: 'ApiError', kind: 'http', status, code: status, message, data: null, errors: {},
+    })
+  })
+}
+
+test('No1 đọc phiên thiếu hoặc hết hạn giữ HTTP 401 và lời nhắc đăng nhập lại', async () => {
+  const message = 'Vui lòng đăng nhập lại.'
+  const { getSession } = createApiClient({
+    fetcher(url, { method }) {
+      assert.equal(url.pathname, '/app/controller/session.php')
+      assert.equal(method, 'GET')
+      return respond({ success: false, code: 401, message }, 401)
+    },
+  })
+  await assert.rejects(getSession(), {
+    name: 'ApiError', kind: 'http', status: 401, code: 401, message, data: null, errors: {},
+  })
+})
+
+for (const [status, label] of [[403, 'sai quyền'], [500, 'lỗi máy chủ']]) {
+  test(`phân biệt ${label} qua HTTP ${status}`, async () => {
+    const { getSession } = createApiClient({
+      fetcher: () => respond({ success: false, code: status, message: label }, status),
+    })
+    await assert.rejects(getSession(), { kind: 'http', status, code: status, message: label })
+  })
+}
+
+for (const [feature, method, path] of [
+  ['No6', 'searchCustomers', 'customers.php'],
+  ['No11', 'searchOrders', 'orders.php'],
+]) {
+  for (const [reason, message] of [
+    ['session_required', 'Vui lòng đăng nhập lại.'],
+    ['wrong_role', 'Vui lòng đăng nhập bằng tài khoản User.'],
+  ]) {
+    test(`${feature} giữ HTTP 403 và lý do ${reason} cho màn hình đăng nhập`, async () => {
+      const client = createApiClient({
+        fetcher(url) {
+          assert.equal(url.pathname, `/app/controller/${path}`)
+          return respond({ success: false, code: 403, message, errors: { reason } }, 403)
+        },
+      })
+      await assert.rejects(client[method](), {
+        name: 'ApiError', kind: 'http', status: 403, code: 403, message, errors: { reason },
+      })
+    })
+  }
+}
+
+test('giữ HTTP status khi máy chủ trả HTML hoặc JSON sai định dạng', async () => {
+  const { getSession: html } = createApiClient({
+    fetcher: () => new Response('<h1>Bad Gateway</h1>', { status: 502 }),
+  })
+  const { getSession: wrongJson } = createApiClient({
+    fetcher: () => Response.json({ success: true, data: [] }),
+  })
+  await assert.rejects(html(), (error) => {
+    assert.equal(error.kind, 'invalid-response')
+    assert.equal(error.status, 502)
+    assert.equal(error.code, null)
+    assert.ok(error.cause instanceof SyntaxError)
+    return true
+  })
+  await assert.rejects(wrongJson(), { kind: 'invalid-response', status: 200 })
+})
+
+test('phân biệt lỗi mạng và giữ nguyên thao tác hủy request', async () => {
+  const networkError = new TypeError('Failed to fetch')
+  const { getSession: offline } = createApiClient({ fetcher: () => Promise.reject(networkError) })
+  await assert.rejects(offline(), { kind: 'network', status: null, cause: networkError })
+
+  const controller = new AbortController()
+  controller.abort()
+  const { getSession } = createApiClient({
+    fetcher(url, { signal }) {
+      assert.equal(signal, controller.signal)
+      signal.throwIfAborted()
+    },
+  })
+  await assert.rejects(getSession({ signal: controller.signal }), { name: 'AbortError' })
+})
+
+test('giữ HTTP status và cause khi kết nối bị ngắt sau header', { timeout: 5000 }, async (context) => {
+  let serverSocket
+  const server = createServer((request, response) => {
+    serverSocket = request.socket
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': 50 })
+    response.write('{"success":')
+  })
+  context.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()))
+    server.closeAllConnections()
+  }))
+  const listening = once(server, 'listening')
+  server.listen(0, 'localhost')
+  await listening
+
+  const { getSession } = createApiClient({
+    baseUrl: `http://localhost:${server.address().port}/app/controller/`,
+    async fetcher(url, options) {
+      const response = await fetch(url, options)
+      assert.equal(response.status, 200)
+      serverSocket.destroy()
+      return response
+    },
+  })
+  await assert.rejects(getSession(), (error) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.kind, 'network')
+    assert.equal(error.status, 200)
+    assert.equal(error.code, null)
+    assert.ok(error.cause instanceof Error)
+    return true
+  })
+})
+
+test('truyền lại AbortError gốc khi hủy trong lúc đọc nội dung', async () => {
+  const abort = new DOMException('Đã hủy đọc nội dung.', 'AbortError')
+  const { getSession } = createApiClient({
+    fetcher: () => new Response(new ReadableStream({
+      start(stream) {
+        stream.error(abort)
+      },
+    })),
+  })
+  await assert.rejects(getSession(), (error) => error === abort)
+})
+
+test('HTTP 204 thành công và không đọc JSON', async () => {
+  const { request } = createApiClient({ fetcher: () => new Response(null, { status: 204 }) })
+  assert.deepEqual(await request('announcement.php', { method: 'OPTIONS' }), {
+    ...envelope({ code: 204, message: '' }),
+    status: 204,
+  })
+})
+
+test('chặn cấu hình khác hostname và endpoint đi ra ngoài thư mục API', async () => {
+  assert.throws(() => createApiClient({ baseUrl: 'http://127.0.0.1:8000/' }), TypeError)
+  const { request } = createApiClient({ fetcher: () => assert.fail('Không được gửi request') })
+  await assert.rejects(request('https://example.test/'), TypeError)
+  await assert.rejects(request('../common/db.php'), TypeError)
+})

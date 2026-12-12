@@ -1,0 +1,123 @@
+export class ApiError extends Error {
+  constructor(kind, { status = null, code = null, message, data = null, errors = {} }, options) {
+    super(message, options)
+    this.name = 'ApiError'
+    this.kind = kind
+    this.status = status
+    this.success = false
+    this.code = code
+    this.data = data
+    this.errors = errors
+  }
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isApiResponse(payload) {
+  return isObject(payload)
+    && typeof payload.success === 'boolean'
+    && Number.isInteger(payload.code)
+    && typeof payload.message === 'string'
+    && Object.hasOwn(payload, 'data')
+    && isObject(payload.errors)
+}
+
+export function createApiClient({
+  baseUrl = import.meta.env?.VITE_API_BASE_URL,
+  fetcher = globalThis.fetch.bind(globalThis),
+} = {}) {
+  const frontendUrl = new URL(globalThis.location?.href ?? 'http://localhost:5173/')
+  const localApi = new URL('/app/controller/', frontendUrl)
+  localApi.port = '8000'
+  const root = new URL(baseUrl?.trim() || localApi, frontendUrl.origin)
+  if (root.hostname !== frontendUrl.hostname || !['http:', 'https:'].includes(root.protocol)
+    || root.username || root.password || root.search || root.hash) {
+    throw new TypeError('Địa chỉ gốc API phải dùng HTTP(S), cùng hostname với Vue và chỉ chứa đường dẫn.')
+  }
+  if (!root.pathname.endsWith('/')) {
+    root.pathname += '/'
+  }
+
+  async function request(endpoint, { method = 'GET', query = {}, json, signal, csrfToken } = {}) {
+    const url = new URL(endpoint, root)
+    if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)
+      || url.username || url.password) {
+      throw new TypeError('Endpoint phải nằm trong địa chỉ gốc API.')
+    }
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null) {
+        url.searchParams.set(key, value)
+      }
+    }
+
+    const headers = new Headers({ Accept: 'application/json' })
+    let body
+    if (json !== undefined) {
+      headers.set('Content-Type', 'application/json')
+      body = JSON.stringify(json)
+    }
+    if (csrfToken) {
+      headers.set('X-CSRF-Token', csrfToken)
+    }
+
+    let response
+    let content
+    try {
+      response = await fetcher(url, { method, headers, body, signal, credentials: 'include' })
+      if (response.status !== 204) {
+        content = await response.text()
+      }
+    } catch (cause) {
+      if (signal?.aborted || cause?.name === 'AbortError') {
+        throw cause
+      }
+      throw new ApiError('network', {
+        status: response?.status,
+        message: 'Không thể nhận dữ liệu từ API. Vui lòng thử lại.',
+      }, { cause })
+    }
+
+    const status = response.status
+    if (status === 204) {
+      return { success: true, code: status, message: '', data: null, errors: {}, status }
+    }
+
+    const invalidResponse = { status, message: 'Máy chủ trả về phản hồi API không hợp lệ.' }
+    let payload
+    try {
+      payload = JSON.parse(content)
+    } catch (cause) {
+      throw new ApiError('invalid-response', invalidResponse, { cause })
+    }
+    if (!isApiResponse(payload)) {
+      throw new ApiError('invalid-response', invalidResponse)
+    }
+    if (!response.ok || !payload.success) {
+      throw new ApiError('http', { ...payload, status })
+    }
+    return { ...payload, status }
+  }
+
+  return {
+    request,
+    login({ identifier, password }, { signal, csrfToken } = {}) {
+      return request('login.php', { method: 'POST', json: { identifier, password }, signal, csrfToken })
+    },
+    getSession({ signal } = {}) {
+      return request('session.php', { signal })
+    },
+    logout({ signal, csrfToken } = {}) {
+      return request('logout.php', { method: 'POST', signal, csrfToken })
+    },
+    searchCustomers({ q, signal } = {}) {
+      return request('customers.php', { query: { q }, signal })
+    },
+    searchOrders({ customer, product, signal } = {}) {
+      return request('orders.php', { query: { customer, product }, signal })
+    },
+  }
+}
+
+export const api = createApiClient()
