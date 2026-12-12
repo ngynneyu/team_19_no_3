@@ -48,3 +48,5 @@ admins độc lập, chỉ quản lý tài khoản. Không thêm bảng công ty
 - Sinh mã, tạo đơn/chuyển đổi và cập nhật lịch sử/hẹn dùng transaction; UNIQUE là lớp bảo vệ cuối khi xử lý đồng thời. Không coi MAX + 1 trong transaction đơn thuần là đủ chống tranh chấp.
 
 Seed khi triển khai nên có ít nhất hai user để thử tách dữ liệu, khách/đơn đủ trạng thái, lịch sử chăm sóc đến/quá hạn và đơn trải trên 12 tháng theo gợi ý của bảng phân công. Chỉ dùng dữ liệu giả lập.
+
+Phần SQL của Hưng được theo dõi tại [#11](https://github.com/ngynneyu/team_19_no_3/issues/11), của Vinh tại [#12](https://github.com/ngynneyu/team_19_no_3/issues/12), của Uyên tại [#13](https://github.com/ngynneyu/team_19_no_3/issues/13). Uyên tổng hợp và đối chiếu các quan hệ ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Xem [thứ tự bàn giao và import](../database/README.md).

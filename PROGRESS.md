@@ -47,8 +47,8 @@ Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn 
 ### Việc chung trước khi ghép chức năng
 
 - [x] **CH-01 · Cả nhóm** — Chốt danh sách, mảng A/B/C và người review. [Bản phân công trên main](https://github.com/ngynneyu/team_19_no_3/commit/d8e0e0d6ea67ac59c117f60c39d3adafb55e36de).
-- [ ] **CH-02 · Hưng điều phối** — Xác nhận quyền làm việc trên repo và môi trường từng máy. Mốc yêu cầu PHP 8.6.x (8.6.0), Vue 3.5.x (3.5.47), Node 26.x (26.14.0). Kiểm tra PHP chạy API, PDO và kết nối MySQL. Còn vướng kết nối DB trên máy đã kiểm tra.
-- [ ] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users`. Vinh chuẩn bị `customers`. Uyên chuẩn bị `customer_activities`, `orders` và ghép các tệp. Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/database.md).
+- [ ] **CH-02 · Hưng điều phối** — Xác nhận quyền làm việc trên repo và môi trường từng máy. Mốc yêu cầu PHP 8.6.x (8.6.0), Vue 3.5.x (3.5.47), Node 26.x (26.14.0). Kiểm tra PHP chạy API, PDO và kết nối MySQL. Uyên đã xác nhận kết nối DB và môi trường trong [comment #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chờ kết quả Hưng và Vinh.
+- [ ] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/database.md).
 - [ ] **CH-04 · Hưng và Vinh** — Chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Bàn giao phần dùng chung theo bảng dưới, ưu tiên đăng nhập và gọi API ở T2.
 - [ ] **CH-05 · Vinh bàn giao cho Uyên** — Chuẩn bị khách mẫu của từng user trước khi tạo đơn. Thử hai user có cùng mã khách để kiểm tra quan hệ giữa khách, đơn và lịch sử chăm sóc.
 
@@ -169,41 +169,58 @@ Chỉ cân nhắc tại T5 khi phần BB của người phụ trách đã ghép 
 
 ## 8. Công việc và hồ sơ từng checkpoint
 
-Bảng dưới là **dự kiến chia issue**, chưa gán số hay liên kết GitHub. Xem [danh sách issue thực tế](https://github.com/ngynneyu/team_19_no_3/issues). Tiền tố `CV-` phân biệt công việc dự kiến với mã checklist nộp bài. Ngày ở mỗi dòng là hạn nội bộ để ghép và kiểm tra. Điều kiện ở cột cuối áp dụng khi nghiệm thu.
+T2 đã có 11 issue trong [milestone T2](https://github.com/ngynneyu/team_19_no_3/milestone/1). Mỗi người có 3 issue riêng và cùng nhận 2 issue ALL (#3, #10). T4/T5 vẫn là kế hoạch. Ngày trong bảng là hạn nội bộ, mã CV dùng để liên kết với checklist.
 
 ### T2 · 20/12/2026
 
 T2 chỉ cần tài khoản mẫu, phân quyền, khung hai Home và hai danh sách tìm cơ bản. Đăng ký, kích hoạt, quên/reset và email thật đến hạn T4. Hồ sơ và nhắc việc đến hạn T5.
 
-| Mã | Việc dự kiến | Chủ trì | Hạn | Trạng thái và phụ thuộc |
+| Issue · Mã | Công việc | Người nhận | Hạn | Phụ thuộc để nghiệm thu |
 |---|---|---|---|---|
-| CV-T2-01 | CH-01/02 · Xác nhận nhóm và môi trường | Hưng | 13/12 | Đang kiểm tra · Còn quyền cộng tác, DB và kết quả từng máy |
-| CV-T2-02 | CH-03/05 · SQL và dữ liệu mẫu | Uyên | 14/12 | Sẵn sàng chuẩn bị · Cần bảng của Hưng, Vinh và DB chạy được để thử import |
-| CV-T2-03 | CH-04 · Thống nhất API và lớp gọi từ Vue | Vinh | 13/12 | Sẵn sàng · Chốt URL, phiên đăng nhập, JSON, lỗi và phân trang với Hưng, Uyên |
-| CV-T2-04 | A-BB-01 · Đăng nhập và quyền | Hưng | 15/12 | Chờ SQL, cách gọi API và xác minh mật khẩu admin |
-| CV-T2-05 | A-BB-01 · Hai Home và logout | Hưng | 16/12 | Chờ phiên đăng nhập và vai trò từ CV-T2-04 |
-| CV-T2-06 | B-BB-01 · Tìm khách | Vinh | 16/12 | Chờ khách mẫu, API và phiên user |
-| CV-T2-07 | C-BB-02 · Tìm đơn | Uyên | 17/12 | Chờ khách, đơn mẫu, API và phiên user |
-| CV-T2-08 | Ghép, demo và nộp T2 | Hưng cùng nhóm | 20/12 | Chờ kết quả 01–07 và kiểm thử trên bản ghép |
+| [#3](https://github.com/ngynneyu/team_19_no_3/issues/3) · CV-T2-01 | Môi trường và quyền | ALL · Hưng chủ trì | 13/12 | Uyên đã có minh chứng, chờ Hưng/Vinh và tổng hợp |
+| [#11](https://github.com/ngynneyu/team_19_no_3/issues/11) · CV-T2-09 | SQL admins, users và dữ liệu tài khoản | Hưng (A) | 13/12 | Xác minh cơ chế mật khẩu admin |
+| [#12](https://github.com/ngynneyu/team_19_no_3/issues/12) · CV-T2-10 | SQL customers và dữ liệu khách | Vinh (B) | 13/12 | [#11](https://github.com/ngynneyu/team_19_no_3/issues/11) |
+| [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) · CV-T2-11 | SQL orders, customer_activities và dữ liệu mẫu | Uyên (C) | 14/12 | [#12](https://github.com/ngynneyu/team_19_no_3/issues/12) |
+| [#4](https://github.com/ngynneyu/team_19_no_3/issues/4) · CV-T2-02 | Tổng hợp SQL, kiểm tra ràng buộc và hướng dẫn import | Uyên (C) | 14/12 | [#3](https://github.com/ngynneyu/team_19_no_3/issues/3), [#11](https://github.com/ngynneyu/team_19_no_3/issues/11), [#12](https://github.com/ngynneyu/team_19_no_3/issues/12), [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) |
+| [#5](https://github.com/ngynneyu/team_19_no_3/issues/5) · CV-T2-03 | Hợp đồng API và lớp gọi từ Vue | Vinh (B) | 13/12 | Sẵn sàng |
+| [#6](https://github.com/ngynneyu/team_19_no_3/issues/6) · CV-T2-04 | Đăng nhập và quyền | Hưng (A) | 15/12 | [#4](https://github.com/ngynneyu/team_19_no_3/issues/4), [#5](https://github.com/ngynneyu/team_19_no_3/issues/5) |
+| [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) · CV-T2-05 | Hai Home và logout | Hưng (A) | 16/12 | [#6](https://github.com/ngynneyu/team_19_no_3/issues/6) |
+| [#8](https://github.com/ngynneyu/team_19_no_3/issues/8) · CV-T2-06 | Tìm khách | Vinh (B) | 16/12 | [#4](https://github.com/ngynneyu/team_19_no_3/issues/4), [#5](https://github.com/ngynneyu/team_19_no_3/issues/5), [#6](https://github.com/ngynneyu/team_19_no_3/issues/6) |
+| [#9](https://github.com/ngynneyu/team_19_no_3/issues/9) · CV-T2-07 | Tìm đơn | Uyên (C) | 17/12 | [#4](https://github.com/ngynneyu/team_19_no_3/issues/4), [#5](https://github.com/ngynneyu/team_19_no_3/issues/5), [#6](https://github.com/ngynneyu/team_19_no_3/issues/6) |
+| [#10](https://github.com/ngynneyu/team_19_no_3/issues/10) · CV-T2-08 | Ghép, kiểm thử, demo và nộp T2 | ALL · Hưng chủ trì | 20/12 | Toàn bộ 10 issue trên |
 
 #### Phụ thuộc khi ghép T2
 
 ```mermaid
 flowchart TD
-    ENV["01 · Môi trường và quyền"] --> SQL["02 · Nạp SQL mẫu"]
-    KH["Vinh · Khách mẫu"] --> SQL
-    SQL --> AUTH["04 · Đăng nhập và quyền"]
-    API["03 · Lớp gọi API Vue"] --> AUTH
-    ADM["Hưng · Xác minh mật khẩu admin"] --> AUTH
-    AUTH --> HOME["05 · Hai Home và logout"]
-    AUTH --> USERS["06 · Tìm khách"]
-    AUTH --> ORDERS["07 · Tìm đơn"]
-    SQL --> USERS
-    SQL --> ORDERS
-    HOME --> DEMO["08 · Demo và nộp T2"]
-    USERS --> DEMO
-    ORDERS --> DEMO
+    A["#11 · Hưng · SQL tài khoản"] --> B["#12 · Vinh · SQL khách"]
+    B --> C["#13 · Uyên · SQL đơn và chăm sóc"]
+    A --> SQL["#4 · Uyên · Tổng hợp SQL"]
+    B --> SQL
+    C --> SQL
+    ENV["#3 · ALL · Môi trường"] --> SQL
+    SQL --> AUTH["#6 · Hưng · Đăng nhập và quyền"]
+    API["#5 · Vinh · Lớp gọi API"] --> AUTH
+    AUTH --> HOME["#7 · Hưng · Hai Home"]
+    AUTH --> KH["#8 · Vinh · Tìm khách"]
+    AUTH --> DH["#9 · Uyên · Tìm đơn"]
+    SQL --> KH
+    API --> KH
+    SQL --> DH
+    API --> DH
+    ENV --> DEMO["#10 · ALL · Nghiệm thu"]
+    A --> DEMO
+    B --> DEMO
+    C --> DEMO
+    SQL --> DEMO
+    API --> DEMO
+    AUTH --> DEMO
+    HOME --> DEMO
+    KH --> DEMO
+    DH --> DEMO
 ```
+
+Quan hệ “Blocked by” đã thiết lập trên GitHub. Có thể chuẩn bị phần độc lập song song theo cấu trúc đã thống nhất. Nghiệm thu sau khi có dữ liệu và kết quả của các việc tiên quyết.
 
 **Nghiệm thu và nộp lần đầu**
 
@@ -287,7 +304,7 @@ No6 và No9 phải hiện 2 đơn tính doanh thu. No11 khi chưa lọc vẫn li
 | Việc cần xác minh | Phụ trách | Mốc | Cách xác nhận |
 |---|---|---|---|
 | Quyền cộng tác và phiên bản từng máy | Hưng cùng nhóm | T2 | Kiểm tra quyền GitHub và ghi phiên bản PHP phục vụ API, Node, Vue, DB của từng người. [Biên bản khởi tạo](docs/bootstrap-check.md) phản ánh lần kiểm tra ngày 07/12 |
-| PDO báo lỗi 2002 trên máy kiểm tra ngày 12/12 | Hưng và Uyên | T2 | Đã kiểm tra PHP CLI 8.6.0, Node 26.14.0, Vue 3.5.47 trên một máy. Kiểm tra dịch vụ MySQL, cổng 3306 và cấu hình [db.php](final-api/app/common/db.php), sau đó thử nạp SQL và đọc dữ liệu qua PHP |
+| Kết nối DB trên máy Uyên | Uyên, Hưng tổng hợp | T2 | Đã xử lý lỗi 2002, PDO SELECT 1 trả 1 trên MariaDB 10.4.32. PHP CLI và Apache 8.6.0, npm ci/build/dev đã kiểm tra. [Minh chứng ở #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chưa nghiệm thu SQL mẫu |
 | Xác thực admin | Hưng | Trước khi thử đăng nhập T2 | Đã xác nhận giữ nguyên `admins.password VARCHAR(64)`. Cần mã xử lý hoặc SQL mẫu để đối chiếu cơ chế cũ. User dùng `VARCHAR(255)`, `password_hash()` và `password_verify()` |
 | Quy tắc có nhiều cách hiểu | Vinh và Uyên | Trước phần liên quan ở T4/T5 | Đối chiếu [các điểm cần làm rõ](docs/analysis.md) về mã khách khi sửa, thay đổi phân loại, hai lần chăm sóc trùng thời gian và tỷ lệ chuyển đổi khi không có khách mới. Ghi nhận câu trả lời của giảng viên |
 | Giờ chốt và phòng vấn đáp | Cả nhóm | Trước từng mốc | Kiểm tra thông báo mới, cập nhật lịch nếu thay đổi và lưu xác nhận gửi link T2 |

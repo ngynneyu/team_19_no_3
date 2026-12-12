@@ -6,6 +6,8 @@
 - Theo [phân công của nhóm](PROGRESS.md), Hưng (A) phụ trách tài khoản và phân quyền, Vinh (B) phụ trách khách hàng, Uyên (C) phụ trách chăm sóc, đơn hàng, báo cáo và nhắc việc. Mỗi người triển khai và kiểm thử trọn luồng DB → PHP → Vue của mảng mình.
 - Cả nhóm thống nhất schema và hợp đồng API. Hưng phụ trách auth, mail, upload avatar và header Vue. Vinh phụ trách `src/services/api.js` và trang No9. Uyên ghép SQL của ba mảng và phối hợp với Vinh ở No9, với Hưng ở Home User.
 - Gán issue theo mảng chức năng. Nếu một trang có nhiều người tham gia, ghi rõ phần mỗi người phụ trách và vị trí ghép component.
+- T2 có 11 issue, mỗi người được gán 3 việc riêng và 2 việc chung. Hưng bàn giao SQL tài khoản (#11), Vinh bàn giao SQL khách (#12), Uyên bàn giao SQL đơn/chăm sóc (#13) và tổng hợp ở #4. Mỗi người mở PR cho phần mình và để người review theo vòng đã chốt kiểm tra trước khi ghép.
+- Nhãn `member-A`, `member-B`, `member-C` chỉ mảng phụ trách. Nhãn `ALL` là việc chung được gán cả ba người. `blocked` đi cùng quan hệ “Blocked by” để thể hiện phần đang chờ bàn giao. Có thể chuẩn bị phần độc lập song song, nghiệm thu khi các điều kiện đã đủ. Khi việc tiên quyết hoàn thành, kiểm tra lại các phụ thuộc còn lại trước khi gỡ `blocked`.
 - Giữ nguyên phần chung được giảng viên phát; thay đổi cấu hình cần thống nhất, không viết lại helper.
 - Chỉ đánh dấu xong khi có kết quả chạy, review và merge. Không dùng dữ liệu viết cứng thay nghiệp vụ.
 - Không commit bí mật, ảnh/dữ liệu khách hàng thật, .env, log, node_modules hoặc dist.

@@ -16,6 +16,8 @@ Mỗi thành viên phụ trách trọn một mảng chức năng, từ thiết k
 
 Ở trang chi tiết khách hàng (No9), Vinh phụ trách thông tin, thẻ số liệu và bảng đơn hàng. Uyên phụ trách lịch sử chăm sóc trên trang này và khối nhắc việc trên trang chủ User của Hưng. Xem [phân công và tiến độ theo checkpoint](PROGRESS.md).
 
+T2 được chia thành **11 issue**, mỗi người có **3 issue riêng và 2 issue chung**. Hưng bàn giao SQL tài khoản ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11), Vinh bàn giao SQL khách ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12), Uyên bàn giao SQL đơn và chăm sóc ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13). Uyên tổng hợp và kiểm tra bộ SQL ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Theo dõi hạn và phụ thuộc tại [milestone T2](https://github.com/ngynneyu/team_19_no_3/milestone/1).
+
 ## 2. Phạm vi dự án
 
 ### Đối tượng sử dụng
