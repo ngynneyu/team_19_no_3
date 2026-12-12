@@ -1,102 +1,295 @@
-# Tiến độ — Nhóm 19, No.3 CRM
+# Tiến độ nhóm 19 · Đề No.3 — Quản lý khách hàng (CRM)
 
-## Nguồn và cách ghi trạng thái
+**Cập nhật ngày 12/12/2026** · [Repository](https://github.com/ngynneyu/team_19_no_3) · Nhánh `main` · [Hướng dẫn chạy](README.md) · [Quy trình làm việc](CONTRIBUTING.md)
 
-Căn cứ chính: [assigne_list.md](docs/requirements/assigne_list.md), phần chung và No.3; [thông báo giảng viên](docs/requirements/lecturer-note.md); [đặc tả CRM](docs/requirements/No3_quan_ly_khach_hang_crm.md). HTML chỉ minh họa, được dựng giao diện khác. Nếu HTML/đặc tả có CSV, popup, biểu đồ nhưng phân công xếp NC thì giữ mức NC.
+**Mốc gần nhất là T2, dự kiến 20/12/2026.** Nhóm đã chốt phân công và có bộ khung PHP/Vue. Chưa có SQL mẫu hay luồng CRM nào đủ điều kiện demo. Ba việc cần làm trước là kiểm tra kết nối DB, chuẩn bị tài khoản và dữ liệu mẫu, thống nhất cách Vue gọi API có phiên đăng nhập.
 
-Đây là kế hoạch nghiệp vụ, tất cả checkbox khởi tạo chưa chọn. Tạo thư mục, bộ khung hoặc repo không phải hoàn thành chức năng/checkpoint.
+[Phân công](#2-phân-công-và-việc-chung) · [Lịch 5 tuần](#3-lịch-5-tuần) · [Hưng](#4-hưng--tài-khoản-và-phân-quyền) · [Vinh](#5-vinh--khách-hàng) · [Uyên](#6-uyên--chăm-sóc-đơn-hàng-báo-cáo-và-nhắc-việc) · [Nâng cao](#7-phần-nâng-cao) · [Checkpoint](#8-công-việc-và-hồ-sơ-từng-checkpoint) · [Kiểm thử](#9-sổ-kiểm-thử) · [Vướng mắc](#10-vướng-mắc-cần-theo-dõi)
 
-| Trạng thái | Điều kiện |
-|---|---|
-| Chưa bắt đầu | Chưa có triển khai/bằng chứng |
-| Đang làm | Chưa chọn checkbox; thêm issue/PR và người thực hiện |
-| Hoàn thành | Chạy đúng Vue → PHP → DB, kiểm tra quyền/validate/lỗi, được review và merge; thêm bằng chứng |
+## 1. Hiện trạng và cách cập nhật
 
-## Thành viên và vai trò
-
-Mỗi người phụ trách trọn mảng **DB → PHP → Vue**, gồm SQL, dữ liệu mẫu, API, giao diện và kiểm thử. Nhóm thống nhất cấu trúc bảng và hợp đồng API trước khi tích hợp.
-
-| Mảng | Thành viên | MSV | GitHub | Phạm vi | Người review PR của mảng | BB | NC |
-|---|---|---|---|---|---|---:|---:|
-| A | Trần Hoàng Quốc Hưng | 23001891 | [thqhpla15](https://github.com/thqhpla15) | Tài khoản, phân quyền và hai trang chủ | Vinh (B) | 10 | 1 |
-| B | Vũ Khắc Huy Vinh | 23001956 | [huyvinh005](https://github.com/huyvinh005) | Khách hàng và trang chi tiết | Uyên (C) | 8 | 4 |
-| C | Nguyễn Tố Uyên | 23001952 | [ngynneyu](https://github.com/ngynneyu) | Chăm sóc, đơn hàng, báo cáo và nhắc việc | Hưng (A) | 10 | 2 |
-| Tổng | | | | No.3 | | 28 | 7 |
-
-BB và NC là điểm khối lượng bắt buộc và nâng cao theo [phân công No.3](docs/requirements/assigne_list.md). Các số này chỉ dùng để so sánh khối lượng giữa các mảng.
-
-## Lịch và yêu cầu nộp
-
-Lịch sơ bộ dùng mốc tham khảo repo nhóm 16 theo yêu cầu của nhóm. Mốc bắt buộc trong tài liệu là cuối tuần 2/4/5.
-
-| Mốc | Ngày kế hoạch | Đầu ra |
+| Mốc | Kết quả cần chứng minh | Trạng thái ngày 12/12 |
 |---|---|---|
-| Bắt đầu | 07/12/2026 | Chốt người, môi trường, SQL/API và tệp dùng chung |
-| T2 | 20/12/2026 | Login/logout/quyền/Home; khách hàng và đơn hàng tìm kiếm cơ bản; SQL mẫu; phân công; demo |
-| T4 | 03/01/2027 | Nghiệp vụ chính đã ghép; quản lý tài khoản/email thật; SQL; checklist; lỗi còn lại |
-| T5 | 10/01/2027 | Đủ BB; báo cáo/nhắc việc/hồ sơ; kiểm thử và hồ sơ nộp cuối |
-| Vấn đáp dự kiến | Sáng 14/01/2027 | Tại phòng máy, theo thông báo giảng viên nhóm cung cấp |
+| [T2 · 20/12/2026](#t2--20122026) | Đăng nhập, đăng xuất, quyền, hai trang chủ và tìm kiếm khách hàng, đơn hàng bằng dữ liệu mẫu | Đang chuẩn bị môi trường. Chưa demo, chưa ghi nhận đã gửi link |
+| [T4 · 03/01/2027](#t4--03012027) | Nghiệp vụ tài khoản và email thật, quản lý khách hàng, chăm sóc và đơn hàng đã tích hợp | Chưa bắt đầu |
+| [T5 · 10/01/2027](#t5--10012027) | Hồ sơ, báo cáo, nhắc việc, kiểm thử toàn bộ phần bắt buộc và hồ sơ cuối kỳ | Chưa bắt đầu |
 
-Checkpoint cộng dồn. Khối lượng 20%–55%–25% không phải tỷ lệ điểm. Checkpoint đầu nộp **https://github.com/ngynneyu/team_19_no_3** và nhánh **main**; các checkpoint sau dùng cùng link. Nhóm tự gửi link cho giảng viên, chưa ghi nhận đã gửi.
+### Căn cứ nghiệm thu
 
-## Việc chung trước tích hợp
+- [Phân công chung và bảng No.3](docs/requirements/assigne_list.md) quy định phần bắt buộc (BB), nâng cao (NC), khối lượng, mốc nộp và review chéo. Xem phần chung ở dòng 1–54 và No.3 ở dòng 133–163.
+- [Đặc tả CRM](docs/requirements/No3_quan_ly_khach_hang_crm.md) quy định dữ liệu, màn hình No1–No14, cách kiểm tra đầu vào và xử lý lỗi. [HTML](docs/requirements/No3_quan_ly_khach_hang_crm.html) minh họa giao diện. Các mục NC xuất hiện trong mẫu vẫn là tùy chọn.
+- [Ghi chú giảng viên](docs/requirements/lecturer-note.md) bổ sung cách nộp, lịch vấn đáp dự kiến và yêu cầu mật khẩu. Ba mốc bắt buộc là **cuối tuần 2, 4 và 5**. Ngày trong bảng là lịch nhóm dự kiến theo giờ Việt Nam. Chưa có giờ nộp chính thức.
 
-- [X] CH-01 — Đã chốt thông tin thành viên, phân công Hưng (A), Vinh (B), Uyên (C) và vòng review theo bảng trên.
-- [ ] CH-02 — Hưng phối hợp với cả nhóm kiểm tra quyền cộng tác và môi trường từng máy, gồm PHP 8.6.x và MySQL/MariaDB — Chưa bắt đầu.
-- [ ] CH-03 — Hưng chuẩn bị `admins` và `users`, Vinh chuẩn bị `customers`, Uyên chuẩn bị `customer_activities` và `orders`. Uyên ghép SQL và dữ liệu mẫu của ba mảng để mỗi người chạy độc lập — Chưa bắt đầu.
-- [ ] CH-04 — Hưng phụ trách `auth.php`, `mail.php`, upload avatar và header Vue. Ưu tiên hàm lấy `user_id` từ session ở T2. Vinh phụ trách `src/services/api.js` và thống nhất cách gọi API với cả nhóm — Chưa bắt đầu.
-- [ ] CH-05 — Vinh cung cấp bảng và dữ liệu mẫu khách hàng trước để Uyên kiểm tra tìm kiếm đơn ở T2, sau đó tích hợp chăm sóc và báo cáo — Chưa bắt đầu.
+### Ghi nhận tiến độ
 
-**Hai phần cần phối hợp**
+| Trạng thái | Khi nào dùng | Cách cập nhật |
+|---|---|---|
+| Sẵn sàng | Có thể bắt đầu phần việc đã xác định | Để ô trống và ghi người phụ trách |
+| Chờ | Thiếu dữ liệu, quyết định hoặc phần tích hợp | Ghi rõ đang chờ ai, chờ gì và mốc cần có. Các phần độc lập vẫn làm song song |
+| Đang làm | Đã bắt đầu triển khai hoặc kiểm tra | Đính kèm nhánh, issue hoặc PR nếu có và kết quả chạy gần nhất |
+| Hoàn thành | Đã có bằng chứng đáp ứng điều kiện của mục đó | Đánh dấu `[x]`, ghi ngày, người kiểm tra và liên kết bằng chứng |
 
-- **No9, T4** — Vinh làm trang chi tiết, thông tin khách, thẻ số liệu và bảng đơn hàng. Uyên làm lịch sử chăm sóc, thêm/xóa và cập nhật hẹn. Hai người thống nhất tên component và vị trí ghép trước khi triển khai.
-- **Home User, T5** — Uyên làm khối nhắc việc cho khách cần chăm sóc và đơn còn nợ. Hưng ghép khối này vào trang chủ User.
+Mỗi chức năng BB phải chạy **Vue → PHP → DB**, kiểm tra quyền và dữ liệu đầu vào ở PHP, xử lý lỗi, được review và ghép vào `main`. Mỗi API nghiệp vụ lấy `user_id` từ session và kiểm tra chủ sở hữu khi đọc, ghi hoặc tổng hợp dữ liệu. Dữ liệu viết cứng trên Vue, kết quả build hoặc PR mới mở chưa chứng minh chức năng chạy đúng. Mục nộp bài cần bằng chứng đã nộp riêng.
 
-## A — Tài khoản và phân quyền
+## 2. Phân công và việc chung
 
-**Hưng** phụ trách. **Vinh** review.
+Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn bị SQL mẫu đến kiểm thử giao diện và API. Cột cuối cho biết **ai kiểm tra PR của người phụ trách**.
 
-No1 có tổng 3 điểm BB cho cả Login/Home/quên mật khẩu; tách theo thời điểm dưới đây để theo dõi, không cộng điểm hai lần.
+| Mảng | Thành viên · MSV | GitHub | Phạm vi | BB | NC | Người review |
+|---|---|---|---|---:|---:|---|
+| A | Trần Hoàng Quốc Hưng · 23001891 | [thqhpla15](https://github.com/thqhpla15) | No1–No5, hai trang chủ và batch tùy chọn | 10 | 1 | Vinh (B) |
+| B | Vũ Khắc Huy Vinh · 23001956 | [huyvinh005](https://github.com/huyvinh005) | No6–No8, trang No9 và CSV tùy chọn ở No6, No10 | 8 | 4 | Uyên (C) |
+| C | Nguyễn Tố Uyên · 23001952 | [ngynneyu](https://github.com/ngynneyu) | Chăm sóc ở No9, No11–No14 và nhắc việc trên Home User | 10 | 2 | Hưng (A) |
+| **Tổng** | **3 thành viên** | | **No.3 CRM** | **28** | **7** | |
 
-- [ ] A-BB-01 — No1, T2: login/logout chung Admin/User, quyền phía server, kiểm tra user bị khóa và khung hai Home bằng tài khoản mẫu — Chưa bắt đầu.
-- [ ] A-BB-02 — No1, T4: quên mật khẩu ghi cờ yêu cầu, thông báo không lộ tài khoản, giới hạn gửi theo đề — Chưa bắt đầu.
-- [ ] A-BB-03 — No2, T4 (2): tìm/lọc/phân trang user, khóa/mở khóa/xóa theo ràng buộc, admin reset và gửi email thật; rollback khi gửi lỗi — Chưa bắt đầu.
-- [ ] A-BB-04 — No3, T4 (2): đăng ký ba bước, validate/avatar, gửi email kích hoạt thật, xử lý email trùng/hết hạn và lỗi gửi — Chưa bắt đầu.
-- [ ] A-BB-05 — No4, T4 (1): token kích hoạt một lần, hạn 24 giờ, xử lý sai/đã dùng/hết hạn — Chưa bắt đầu.
-- [ ] A-BB-06 — No5, T5 (2): hồ sơ chính user, tên/avatar/đổi mật khẩu; email không đổi — Chưa bắt đầu.
-- [ ] A-NC-01 — Batch, T5 tùy chọn (1): CLI/Task Scheduler xóa user chưa kích hoạt quá một ngày, avatar và log theo đề — Chưa bắt đầu.
+Đây là điểm khối lượng. No1, No6 và No11 được chia theo mốc để nghiệm thu từng phần, mỗi chức năng chỉ tính điểm một lần. Mỗi người review theo vòng **Hưng → Uyên, Vinh → Hưng, Uyên → Vinh**.
 
-## B — Khách hàng
+### Việc chung trước khi ghép chức năng
 
-**Vinh** phụ trách. **Uyên** review.
+- [x] **CH-01 · Cả nhóm** — Chốt danh sách, mảng A/B/C và người review. [Bản phân công trên main](https://github.com/ngynneyu/team_19_no_3/commit/d8e0e0d6ea67ac59c117f60c39d3adafb55e36de).
+- [ ] **CH-02 · Hưng điều phối** — Xác nhận quyền làm việc trên repo và môi trường từng máy. Mốc yêu cầu PHP 8.6.x (8.6.0), Vue 3.5.x (3.5.47), Node 26.x (26.14.0). Kiểm tra PHP chạy API, PDO và kết nối MySQL. Còn vướng kết nối DB trên máy đã kiểm tra.
+- [ ] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users`. Vinh chuẩn bị `customers`. Uyên chuẩn bị `customer_activities`, `orders` và ghép các tệp. Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/database.md).
+- [ ] **CH-04 · Hưng và Vinh** — Chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Bàn giao phần dùng chung theo bảng dưới, ưu tiên đăng nhập và gọi API ở T2.
+- [ ] **CH-05 · Vinh bàn giao cho Uyên** — Chuẩn bị khách mẫu của từng user trước khi tạo đơn. Thử hai user có cùng mã khách để kiểm tra quan hệ giữa khách, đơn và lịch sử chăm sóc.
 
-- [ ] B-BB-01 — No6 (2): T2 danh sách/tìm kiếm cơ bản; T4 đủ lọc lead/chăm sóc/ngày, phân trang 10/20, số đơn/doanh thu và xóa có ràng buộc — Chưa bắt đầu.
-- [ ] B-BB-02 — No7, T4 (2): thêm ba bước, mã theo user, ít nhất một liên hệ, chuẩn hóa và kiểm tra trùng — Chưa bắt đầu.
-- [ ] B-BB-03 — No8, T4 (2): sửa ba bước, kiểm tra chủ sở hữu và trùng trừ chính bản ghi — Chưa bắt đầu.
-- [ ] B-BB-04 — No9, T4 (2): thông tin khách, thẻ số liệu, bảng đơn hàng; tích hợp khối chăm sóc của C — Chưa bắt đầu.
-- [ ] B-NC-01 — No6, T5 tùy chọn (1): export CSV toàn bộ kết quả theo lọc, BOM và chống CSV injection — Chưa bắt đầu.
-- [ ] B-NC-02 — No10, T5 tùy chọn (3): preview import, kiểm tra từng dòng/trùng tệp/trùng DB của user, transaction và thống kê kết quả — Chưa bắt đầu.
+**Dữ liệu mẫu đề xuất theo đề** gồm một admin, ít nhất hai user hoạt động, mỗi user vài chục khách và đơn trải trên 12 tháng. Bổ sung ca chưa kích hoạt, bị khóa, Lead chưa có đơn, đơn đủ bốn trạng thái và hẹn hôm nay/quá hạn để có dữ liệu thử. Chỉ dùng thông tin giả lập.
 
-## C — Chăm sóc, đơn hàng, báo cáo và nhắc việc
+### Tệp và vị trí ghép chung
 
-**Uyên** phụ trách. **Hưng** review.
+| Phần | Người phụ trách | Bàn giao |
+|---|---|---|
+| `auth.php` | Hưng | T2 · Kiểm tra vai trò, trạng thái và trả `user_id` từ session cho B/C |
+| Header Vue và hai Home | Hưng | T2 · Tên, avatar, giờ đăng nhập, menu và logout theo vai trò. T5 · Ghép hồ sơ và nhắc việc |
+| `src/services/api.js` | Vinh | T2 · Gửi phiên đăng nhập, đọc JSON và chuyển lỗi từ API về biểu mẫu |
+| `mail.php` và upload avatar | Hưng | T4 · Gửi email kích hoạt/reset và kiểm tra ảnh. T5 · Dùng lại upload cho hồ sơ |
+| No9 · Chi tiết khách | Vinh làm trang, Uyên làm lịch sử | T4 · Chốt tên tệp và vị trí component. Sau thêm/xóa chăm sóc, làm mới lịch sử, lần gần nhất và hẹn tiếp theo |
+| Home User · Nhắc việc | Uyên làm khối, Hưng ghép trang | T5 · Mở đúng khách, đơn hoặc danh sách đã lọc khi bấm liên kết |
 
-- [ ] C-BB-01 — No9, T4 (1): thêm/xóa lịch sử, kiểm tra thời gian, cập nhật hẹn theo lần mới nhất; route Vue riêng khi chưa làm NC popup — Chưa bắt đầu.
-- [ ] C-BB-02 — No11 (2): T2 danh sách/tìm kiếm cơ bản; T4 đủ lọc/phân trang, dòng tổng doanh thu/đã thu/công nợ toàn kết quả, xóa đúng chủ — Chưa bắt đầu.
-- [ ] C-BB-03 — No12, T4 (2): thêm đơn ba bước, một sản phẩm/đơn, server tính tiền, trạng thái/paid_amount, sinh mã và chuyển Lead trong transaction — Chưa bắt đầu.
-- [ ] C-BB-04 — No13, T4 (2): sửa đơn, giữ mã, tính lại tiền và chuyển Lead theo đề — Chưa bắt đầu.
-- [ ] C-BB-05 — No14, T5 (2): API JSON, KPI, bảng số liệu tháng đủ tháng bằng 0 và top 5 khách, lọc tối đa 24 tháng — Chưa bắt đầu.
-- [ ] C-BB-06 — Home User, T5 (1): khách đến/quá hạn chăm sóc và đơn còn nợ, ghép vào Home của A — Chưa bắt đầu.
-- [ ] C-NC-01 — No9, T5 tùy chọn (1): popup chăm sóc, cập nhật giao diện sau thao tác — Chưa bắt đầu.
-- [ ] C-NC-02 — No14, T5 tùy chọn (1): bốn biểu đồ Chart.js theo đặc tả — Chưa bắt đầu.
+Dùng lại bộ khung giảng viên gồm [PDO](final-api/app/common/db.php), [JSON và CORS](final-api/app/common/api.php), [kiểm tra đầu vào và phân trang](final-api/app/controller/common.php) cùng [Controller](final-api/app/controller/announcement.php) và [Model mẫu](final-api/app/model/announcement.php). Giữ nguyên các phần này. `announcement` chỉ minh họa cách tổ chức API.
 
-## Checklist hồ sơ checkpoint
+## 3. Lịch 5 tuần
 
-Hưng tổng hợp hồ sơ từng mốc. Vinh phụ trách hướng dẫn cài đặt, tổng hợp kết quả kiểm thử và chạy thử từ bản clone mới. Uyên ghép SQL mẫu và đối chiếu số liệu. Mỗi người cung cấp bằng chứng chạy và demo mảng mình phụ trách.
+Các mốc cộng dồn. T2 chiếm khoảng 20% khối lượng, T4 thêm 55% và T5 hoàn tất 25% còn lại. Mỗi lần tích hợp đều chạy lại các chức năng đã đến hạn.
 
-- [ ] T2-01: các chức năng T2 chạy thật Vue → PHP → DB, quyền server; nộp mã, SQL mẫu, bảng phân công và demo — Chưa bắt đầu.
-- [ ] T2-02: nhóm gửi link repo và nhánh main cho giảng viên, lưu bằng chứng đã gửi — Chưa bắt đầu.
-- [ ] T4-01: các chức năng T4 tích hợp, email thật; nộp SQL cập nhật, checklist và danh sách lỗi còn lại — Chưa bắt đầu.
-- [ ] T5-01: đủ toàn bộ BB, SQL/dữ liệu giả lập, README/tài khoản demo, checklist BB/NC, kết quả kiểm thử, báo cáo và đóng góp từng người — Chưa bắt đầu.
-- [ ] T5-02: demo khách hàng → đơn hàng → chăm sóc → báo cáo/nhắc việc; hai user đổi ID không truy cập chéo, đối chiếu số tiền với SQL mẫu — Chưa bắt đầu.
-- [ ] T5-03: clone mới chạy được theo README; thành viên giải thích được code của mình và review chéo — Chưa bắt đầu.
+| Tuần | Hưng · A | Vinh · B | Uyên · C | Đầu ra dự kiến |
+|---|---|---|---|---|
+| 1 · 07–13/12 | Kiểm tra môi trường, thống nhất dữ liệu đăng nhập | Chốt cách gọi API và bảng khách | Thống nhất quan hệ khách, đơn và chăm sóc | Phân công, cấu trúc dữ liệu, cách ghép các mảng |
+| 2 · 14–20/12 | Đăng nhập, quyền, hai Home, logout | Tìm khách cơ bản | Ghép SQL, tìm đơn cơ bản | 18/12 ghép, 19/12 demo thử, **20/12 nộp T2** |
+| 3 · 21–27/12 | Đăng ký, kích hoạt, yêu cầu quên mật khẩu | Thêm và sửa khách | Lịch sử chăm sóc, tạo đơn và chuyển Lead | Chạy thử email, trùng dữ liệu và giao dịch |
+| 4 · 28/12–03/01 | Quản lý user, reset và gửi mail thật | Bộ lọc, số liệu, xóa và chi tiết khách | Sửa, lọc, xóa đơn và dòng tổng | 01/01 ghép, 02/01 kiểm tra, **03/01 nộp T4** |
+| 5 · 04–10/01 | Hồ sơ, ghép Home và tổng hợp hồ sơ nộp | Kiểm thử, README và chạy từ bản clone mới | Báo cáo, nhắc việc và đối chiếu SQL | 08/01 kiểm thử, 09/01 diễn tập, **10/01 nộp T5** |
+
+Dự kiến vấn đáp **sáng 14/01/2027 tại phòng máy**. Mỗi người chuẩn bị giải thích đường đi của dữ liệu, quy tắc nghiệp vụ và kết quả review mảng mình phụ trách. Giờ và phòng cụ thể chờ giảng viên thông báo.
+
+## 4. Hưng — Tài khoản và phân quyền
+
+**A · 10 BB · Vinh review.** No1 có tổng 3 điểm cho cả T2 và T4. No2, No3, No4, No5 lần lượt có 2, 2, 1, 2 điểm.
+
+### T2 · No1 với tài khoản mẫu
+
+- [ ] **A-BB-01 · Đăng nhập, quyền và đăng xuất** — Hoàn tất cả ba kiểm tra dưới đây.
+  - [ ] Tra `users.email` trước. Chỉ tra `admins.login_id` đang hoạt động khi không tìm thấy user. Sai mật khẩu user thì dừng. Phân biệt tài khoản chưa kích hoạt, đang hoạt động và bị khóa sau khi mật khẩu đúng.
+  - [ ] Tách session admin/user, đổi ID phiên khi đăng nhập và cập nhật `last_login` của user. Mỗi request kiểm tra lại trạng thái user. Khóa giữa phiên thì lần gọi tiếp theo phải mất quyền.
+  - [ ] Hiện đúng hai trang chủ, menu và thông tin đăng nhập. Admin chỉ quản lý user. Sau logout, mở lại URL hoặc gọi API cần đăng nhập phải bị chặn.
+
+### T4 · Tài khoản và email thật
+
+- [ ] **A-BB-02 · No1 · Quên mật khẩu** — Chỉ ghi `reset_requested` và thời điểm cho user hoạt động. Yêu cầu lặp vẫn chỉ có một cờ. Trả cùng thông báo cho email tồn tại và không tồn tại. Chặn quá 5 lần trong 10 phút trên cùng phiên. Chưa gửi thư ở bước này.
+- [ ] **A-BB-03 · No2 · Quản lý user** — Tìm theo email hoặc tên, trạng thái và cờ reset. Phân trang 10/20. Khóa hoặc mở đúng trạng thái. Chặn xóa user đã có khách. Nếu được xóa thì dọn avatar.
+  - [ ] Admin chỉ reset khi còn yêu cầu. Tạo mật khẩu ngẫu nhiên 10 ký tự gồm chữ hoa, chữ thường và số. Gửi thư thật, lưu mật khẩu đã băm và xóa cờ khi thành công. Thử xử lý trùng và lỗi gửi để kiểm tra rollback.
+- [ ] **A-BB-04 · No3 · Đăng ký** — Nhập → xác nhận → hoàn tất. Kiểm email, tên, mật khẩu 8–32 ký tự có chữ và số, xác nhận mật khẩu và avatar tùy chọn. Kiểm cả đuôi lẫn MIME của JPG/JPEG/PNG/GIF, tối đa 2 MB.
+  - [ ] Email trùng phải báo lỗi, trừ tài khoản chưa kích hoạt quá một ngày được dọn cùng ảnh cũ để đăng ký lại. Gửi email kích hoạt thật. Nếu gửi lỗi, xóa bản ghi vừa tạo, ghi log và báo lỗi phù hợp.
+- [ ] **A-BB-05 · No4 · Kích hoạt** — Dùng liên kết trong thư, kiểm hạn 24 giờ. Thành công thì đổi trạng thái, xóa token và hạn dùng. Thử token sai, đã dùng và hết hạn.
+
+### T5 · Hồ sơ
+
+- [ ] **A-BB-06 · No5** — Chỉ sửa tài khoản trong phiên, giữ nguyên email. Đổi tên và avatar, giữ ảnh cũ nếu không chọn ảnh, cập nhật header. Khi đổi mật khẩu phải kiểm mật khẩu hiện tại, mật khẩu mới khác mật khẩu cũ, xác nhận trùng và đổi ID phiên sau thành công.
+
+## 5. Vinh — Khách hàng
+
+**B · 8 BB · Uyên review.** Mỗi màn hình No6–No9 của B có 2 điểm. No6 có hai lần nghiệm thu. Chỉ đánh dấu xong toàn bộ B-BB-01 khi đạt cả hai.
+
+- [ ] **B-BB-01 · No6 · Tìm kiếm và quản lý danh sách**
+  - [ ] **T2** — Danh sách đọc từ DB theo user. Tìm gần đúng bằng mã, tên, email hoặc điện thoại. Thử từ khóa rỗng, không có kết quả và mã giống nhau ở hai tài khoản.
+  - [ ] **T4** — Lọc nhiều phân loại, khoảng ngày tạo, hẹn đến cuối hôm nay. Phân trang 10/20, hiển thị số đơn và doanh thu bỏ đơn hủy.
+  - [ ] **T4** — Xác nhận trước khi xóa. Chặn nếu có bất kỳ đơn nào, kể cả đơn hủy. Khi được phép, xóa khách và lịch sử chăm sóc trong cùng giao dịch.
+- [ ] **B-BB-02 · No7 · T4 · Thêm khách** — Kiểm tên, phân loại và ít nhất một liên hệ. Chuẩn hóa email về chữ thường, điện thoại còn 10–11 chữ số bắt đầu bằng 0, kiểm URL Facebook. Liên hệ trống lưu `NULL`.
+  - [ ] Nếu để trống mã, sinh `KH` + 5 chữ số theo user trong giao dịch. Kiểm tra trùng mã, email và điện thoại trong phạm vi user. Thử hai yêu cầu tạo đồng thời và hai user dùng cùng mã.
+- [ ] **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.
+- [ ] **B-BB-04 · No9 · T4 · Chi tiết khách** — Hiện thông tin và sáu thẻ gồm số đơn, doanh thu, đã thu, còn phải thu, lần chăm sóc gần nhất, hẹn tiếp theo. Bảng đơn xếp theo ngày đặt giảm dần. Cho sửa khách, mở đơn và tạo đơn với khách đã chọn.
+  - [ ] Ghép lịch sử do Uyên làm. Đối chiếu tiền với No11 và cập nhật hai thẻ chăm sóc sau khi thêm hoặc xóa lịch sử. ID của user khác xử lý như không tìm thấy.
+
+No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay lại sửa, giữ dữ liệu. PHP kiểm tra ở bước xác nhận và kiểm lại các điều kiện trước khi lưu.
+
+## 6. Uyên — Chăm sóc, đơn hàng, báo cáo và nhắc việc
+
+**C · 10 BB · Hưng review.** Cần `user_id` từ Hưng và khách mẫu từ Vinh. No11 tính 2 điểm cho cả T2 và T4. Các mục còn lại gồm No9 (1), No12 (2), No13 (2), No14 (2) và nhắc việc (1).
+
+### T2 và T4 · Danh sách đơn hàng
+
+- [ ] **C-BB-02 · No11 · Tìm kiếm, tổng tiền và xóa**
+  - [ ] **T2** — Ghép đơn với đúng khách của user hiện tại. Tìm theo mã hoặc tên khách và tên sản phẩm. Kiểm tra danh sách trống và dữ liệu của hai user.
+  - [ ] **T4** — Bổ sung nhiều trạng thái thanh toán, ngày đặt từ/đến và phân trang 10/20. Tính doanh thu, đã thu, còn phải thu trên **toàn bộ kết quả sau lọc**, kể cả các trang chưa mở. Loại đơn hủy khỏi doanh thu.
+  - [ ] **T4** — Xác nhận trước khi xóa, kiểm tra đúng chủ tại PHP và tải lại tổng tiền. Xóa hoặc hủy đơn không tự đổi khách về Lead.
+
+### T4 · Chăm sóc, tạo và sửa đơn
+
+- [ ] **C-BB-01 · No9 · Lịch sử chăm sóc** — Hiện lịch sử mới nhất trước. Thêm bằng trang Vue riêng, chọn một trong năm hình thức, nhập nội dung tối đa 1.000 ký tự. Thời gian chăm sóc không ở tương lai. Hẹn tiếp theo có thể trống, nếu có phải sau thời gian chăm sóc.
+  - [ ] Thêm/xóa và cập nhật `customers.next_contact_at` trong cùng giao dịch. Chỉ lần có `activity_at` mới nhất quyết định hẹn. Thử thêm lùi ngày, bỏ trống hẹn, xóa lần mới nhất và xóa lần cuối cùng.
+- [ ] **C-BB-03 · No12 · Tạo đơn** — Kiểm khách thuộc user, ngày đặt không sau hôm nay, mỗi đơn một sản phẩm hoặc dịch vụ nhập tự do. Số lượng nguyên từ 1 đến 100.000, đơn giá nguyên từ 0 đến 1.000.000.000 đồng. PHP tính lại thành tiền.
+  - [ ] Sinh mã `DH` + 6 chữ số theo user. Nếu khách là Lead và đơn không hủy, chuyển thành khách hàng và ghi `converted_at` trong cùng giao dịch với đơn.
+- [ ] **C-BB-04 · No13 · Sửa đơn** — Giữ mã, kiểm lại chủ đơn và khách, tính lại thành tiền và đã thu. Thử chuyển đơn hủy sang đơn hợp lệ của Lead, đổi số lượng và chuyển trạng thái thanh toán.
+
+Cả No12 và No13 đi qua nhập → xác nhận → hoàn tất. PHP kiểm tra lại khi lưu theo bảng dưới. Số tiền dùng đơn vị đồng.
+
+| Trạng thái | Giá trị `paid_amount` | Còn phải thu |
+|---|---|---|
+| 1 · Chưa thanh toán | 0 | Toàn bộ thành tiền |
+| 2 · Thanh toán một phần | Số nguyên lớn hơn 0 và nhỏ hơn thành tiền | Thành tiền trừ đã thu |
+| 3 · Đã thanh toán | Bằng thành tiền | 0 |
+| 4 · Đã hủy | 0 | 0, loại khỏi doanh thu và danh sách nợ |
+
+### T5 · Báo cáo và nhắc việc
+
+- [ ] **C-BB-05 · No14 · Báo cáo** — `GET report.php?from=Y-m&to=Y-m` trả JSON theo user. Mặc định 12 tháng tính cả tháng hiện tại. Chặn khoảng ngược, tháng tương lai và khoảng trên 24 tháng ở Vue và PHP.
+  - [ ] Đủ bảy thẻ gồm tổng khách, khách mới, tỷ lệ chuyển đổi, doanh thu, số đơn, giá trị đơn trung bình và còn phải thu. Dùng `order_date` cho doanh thu và số đơn. Nợ tính đến hiện tại cho trạng thái 1/2. So sánh đúng kỳ, hiển thị “—” khi kỳ gốc bằng 0 hoặc không có đơn để tính trung bình.
+  - [ ] Bảng theo tháng có đủ tháng, kể cả tháng không phát sinh. Giữ đúng tổng khách lũy kế. Top 5 khách theo doanh thu trong kỳ có liên kết chi tiết, số đơn, doanh thu và tỷ trọng.
+- [ ] **C-BB-06 · Home User · Nhắc việc** — Tóm tắt số khách cần chăm sóc, số quá hạn, số đơn nợ và tổng nợ. Lấy ngày theo giờ server `Asia/Ho_Chi_Minh`.
+  - [ ] Khách có hẹn đến cuối hôm nay xếp theo hẹn tăng dần. Đơn trạng thái 1/2 xếp theo ngày đặt tăng dần. Mỗi bảng tối đa 10 dòng, có thông báo rỗng, liên kết đến bản ghi và “Xem tất cả” mở đúng bộ lọc No6/No11.
+
+## 7. Phần nâng cao
+
+Chỉ cân nhắc tại T5 khi phần BB của người phụ trách đã ghép vào `main` và BB của nhóm ổn định. Nếu bỏ qua, ghi “Không thực hiện” trong hồ sơ cuối. Tổng tối đa 7 điểm khối lượng NC.
+
+- [ ] **A-NC-01 · Hưng · 1 điểm** — Batch PHP CLI chạy mỗi giờ, dọn user chưa kích hoạt quá một ngày, xóa avatar và ghi log. BB vẫn phải xử lý đăng ký lại khi tài khoản cũ đã quá hạn.
+- [ ] **B-NC-01 · Vinh · 1 điểm** — No6 xuất CSV toàn bộ kết quả đúng bộ lọc, thứ tự và chủ sở hữu. UTF-8 có BOM, xử lý ô có nguy cơ CSV injection.
+- [ ] **B-NC-02 · Vinh · 3 điểm** — No10 nhập CSV tối đa 2 MB và 1.000 dòng dữ liệu. Xem trước, báo lỗi theo dòng, phát hiện trùng trong tệp và DB của user, chọn bỏ qua/cập nhật. Ghi trong một giao dịch, rollback khi lỗi và thống kê kết quả.
+- [ ] **C-NC-01 · Uyên · 1 điểm** — No9 thêm chăm sóc bằng popup, hiển thị lỗi theo trường và cập nhật tại chỗ. Phần BB dùng route Vue riêng.
+- [ ] **C-NC-02 · Uyên · 1 điểm** — No14 vẽ bốn biểu đồ Chart.js 4 từ cùng dữ liệu báo cáo. Phần BB đã phải có thẻ, bảng tháng và top 5.
+
+## 8. Công việc và hồ sơ từng checkpoint
+
+Bảng dưới là **dự kiến chia issue**, chưa gán số hay liên kết GitHub. Xem [danh sách issue thực tế](https://github.com/ngynneyu/team_19_no_3/issues). Tiền tố `CV-` phân biệt công việc dự kiến với mã checklist nộp bài. Ngày ở mỗi dòng là hạn nội bộ để ghép và kiểm tra. Điều kiện ở cột cuối áp dụng khi nghiệm thu.
+
+### T2 · 20/12/2026
+
+T2 chỉ cần tài khoản mẫu, phân quyền, khung hai Home và hai danh sách tìm cơ bản. Đăng ký, kích hoạt, quên/reset và email thật đến hạn T4. Hồ sơ và nhắc việc đến hạn T5.
+
+| Mã | Việc dự kiến | Chủ trì | Hạn | Trạng thái và phụ thuộc |
+|---|---|---|---|---|
+| CV-T2-01 | CH-01/02 · Xác nhận nhóm và môi trường | Hưng | 13/12 | Đang kiểm tra · Còn quyền cộng tác, DB và kết quả từng máy |
+| CV-T2-02 | CH-03/05 · SQL và dữ liệu mẫu | Uyên | 14/12 | Sẵn sàng chuẩn bị · Cần bảng của Hưng, Vinh và DB chạy được để thử import |
+| CV-T2-03 | CH-04 · Thống nhất API và lớp gọi từ Vue | Vinh | 13/12 | Sẵn sàng · Chốt URL, phiên đăng nhập, JSON, lỗi và phân trang với Hưng, Uyên |
+| CV-T2-04 | A-BB-01 · Đăng nhập và quyền | Hưng | 15/12 | Chờ SQL, cách gọi API và xác minh mật khẩu admin |
+| CV-T2-05 | A-BB-01 · Hai Home và logout | Hưng | 16/12 | Chờ phiên đăng nhập và vai trò từ CV-T2-04 |
+| CV-T2-06 | B-BB-01 · Tìm khách | Vinh | 16/12 | Chờ khách mẫu, API và phiên user |
+| CV-T2-07 | C-BB-02 · Tìm đơn | Uyên | 17/12 | Chờ khách, đơn mẫu, API và phiên user |
+| CV-T2-08 | Ghép, demo và nộp T2 | Hưng cùng nhóm | 20/12 | Chờ kết quả 01–07 và kiểm thử trên bản ghép |
+
+#### Phụ thuộc khi ghép T2
+
+```mermaid
+flowchart TD
+    ENV["01 · Môi trường và quyền"] --> SQL["02 · Nạp SQL mẫu"]
+    KH["Vinh · Khách mẫu"] --> SQL
+    SQL --> AUTH["04 · Đăng nhập và quyền"]
+    API["03 · Lớp gọi API Vue"] --> AUTH
+    ADM["Hưng · Xác minh mật khẩu admin"] --> AUTH
+    AUTH --> HOME["05 · Hai Home và logout"]
+    AUTH --> USERS["06 · Tìm khách"]
+    AUTH --> ORDERS["07 · Tìm đơn"]
+    SQL --> USERS
+    SQL --> ORDERS
+    HOME --> DEMO["08 · Demo và nộp T2"]
+    USERS --> DEMO
+    ORDERS --> DEMO
+```
+
+**Nghiệm thu và nộp lần đầu**
+
+- [ ] **T2-01 · Bản chạy và hồ sơ** — Nộp mã PHP + Vue, SQL tạo bảng và dữ liệu mẫu, bảng phân công. Hưng demo đăng nhập, quyền, hai Home và logout. Vinh tìm khách. Uyên nạp SQL và tìm đơn. Chạy lại với user thứ hai để kiểm tra danh sách riêng.
+- [ ] **T2-02 · Gửi cho giảng viên** — Nhóm gửi [https://github.com/ngynneyu/team_19_no_3](https://github.com/ngynneyu/team_19_no_3) và nhánh **`main`**, kiểm tra đường dẫn mở được và lưu bằng chứng đã gửi. Giữ nguyên link cho T4 và T5.
+
+### T4 · 03/01/2027
+
+Giữ các luồng T2 hoạt động. Hoàn tất phần nghiệp vụ khó trước khi chuyển sang hồ sơ, báo cáo và nhắc việc.
+
+| Mã | Việc dự kiến | Chủ trì | Hạn | Điều kiện cần kiểm tra |
+|---|---|---|---|---|
+| CV-T4-01 | A-BB-04 · Đăng ký | Hưng | 24/12 | Hộp thư thử nhận được thư thật, xử lý email trùng và lỗi gửi |
+| CV-T4-02 | A-BB-05 · Kích hoạt | Hưng | 25/12 | Link của 01 dùng được đúng một lần trong hạn |
+| CV-T4-03 | A-BB-02 · Quên mật khẩu | Hưng | 26/12 | Chỉ ghi yêu cầu, thử giới hạn gửi |
+| CV-T4-04 | A-BB-03 · Quản lý user và reset | Hưng | 30/12 | Có yêu cầu từ 03 và mail từ 01, kiểm tra rollback |
+| CV-T4-05 | B-BB-02 · Thêm khách | Vinh | 23/12 | Sinh mã, kiểm liên hệ và trùng trong cùng user |
+| CV-T4-06 | B-BB-03 · Sửa khách | Vinh | 25/12 | Dùng khách từ 05, kiểm trùng trừ chính bản ghi |
+| CV-T4-07 | B-BB-01 · Lọc, thống kê và xóa | Vinh | 28/12 | Thử khách chưa có đơn và khách chỉ có đơn hủy |
+| CV-T4-08 | B-BB-04 · Chi tiết khách | Vinh | 30/12 | Ghép khách từ 05, lịch sử từ 09 và đơn từ 10 |
+| CV-T4-09 | C-BB-01 · Lịch sử và hẹn | Uyên | 24/12 | Có khách mẫu, kiểm hẹn sau khi thêm lùi ngày và xóa |
+| CV-T4-10 | C-BB-03 · Tạo đơn | Uyên | 27/12 | Mã riêng từng user, tiền và chuyển Lead trong giao dịch |
+| CV-T4-11 | C-BB-04 · Sửa đơn | Uyên | 29/12 | Sửa đơn từ 10, giữ mã và tính lại tiền |
+| CV-T4-12 | C-BB-02 · Lọc, tổng và xóa | Uyên | 31/12 | Kiểm kết quả của 10–11 trên nhiều trang, đủ bốn trạng thái |
+| CV-T4-13 | Tích hợp và nộp T4 | Hưng cùng nhóm | 03/01 | Chạy lại T2, kiểm tra 01–12 và tổng hợp lỗi |
+
+**Nghiệm thu và nộp tại cùng repo**
+
+- [ ] **T4-01 · Bản tích hợp** — PHP + Vue trên `main` chạy với SQL cập nhật. Kiểm tra lại quyền sau khi khóa user và đổi ID.
+  - [ ] Hưng trình bày hai thư đã nhận, kích hoạt một lần và kết quả khi gửi email thất bại. Che mật khẩu, token và thông tin SMTP trong minh chứng.
+  - [ ] Vinh và Uyên demo tạo khách → tạo/sửa đơn → ghi chăm sóc → xem lại No9. Kiểm tra Lead, hẹn, tiền, điều kiện xóa và kết quả lọc.
+  - [ ] Nộp checklist A/B/C và danh sách lỗi còn lại. Mỗi lỗi có bước tái hiện, ảnh hưởng, người xử lý và hạn sửa.
+
+### T5 · 10/01/2027
+
+| Mã | Việc dự kiến | Chủ trì | Hạn | Điều kiện cần kiểm tra |
+|---|---|---|---|---|
+| CV-T5-01 | A-BB-06 · Hồ sơ | Hưng | 05/01 | Tài khoản đã kích hoạt, avatar, header và mật khẩu |
+| CV-T5-02 | C-BB-05 · Báo cáo | Uyên | 06/01 | Đối chiếu khách và đơn T4, tháng trống, top 5 và nợ hiện tại |
+| CV-T5-03 | C-BB-06 · Nhắc việc | Uyên | 07/01 | Ghép Home với hẹn và đơn nợ, kiểm liên kết lọc |
+| CV-T5-04 | Kiểm thử toàn hệ thống | Vinh cùng nhóm | 08/01 | Chạy lại T2/T4 và 01–03 bằng hai user |
+| CV-T5-05 | SQL cuối và đối soát | Uyên | 08/01 | Import mới, đối chiếu báo cáo và Home với dữ liệu mẫu |
+| CV-T5-06 | Hướng dẫn và diễn tập | Vinh | 09/01 | Clone mới, chạy đúng README và tái hiện kết quả 04–05 |
+| CV-T5-07 | Báo cáo và nộp cuối | Hưng cùng nhóm | 10/01 | Đủ minh chứng từng người, bản demo và hồ sơ |
+
+**Nghiệm thu và hồ sơ cuối**
+
+- [ ] **T5-01 · Hồ sơ nộp** — Đủ 28 điểm khối lượng BB. Nộp mã nguồn cuối, SQL và dữ liệu mẫu, README cài/chạy cùng tài khoản demo, checklist BB/NC, kết quả kiểm thử, báo cáo cuối kỳ và đóng góp từng người kèm liên kết PR/commit.
+- [ ] **T5-02 · Demo** — Tạo Lead → lập đơn thanh toán một phần → thêm chăm sóc có hẹn → xem báo cáo và nhắc việc. Đổi sang user thứ hai, thử truy cập chéo và đối chiếu số tiền theo ví dụ ở mục 9.
+- [ ] **T5-03 · Chạy độc lập và review** — Từ bản clone mới, nạp SQL, chạy PHP/Vue theo README. Mỗi thành viên giải thích phần mình, trình bày một ca kiểm thử và kết quả review chéo.
+
+## 9. Sổ kiểm thử
+
+Các ca dưới đây là **kết quả mong đợi**, chưa chạy trên ứng dụng CRM. Khi kiểm tra, ghi ngày, dữ liệu thử, kết quả thực tế, người review và liên kết bằng chứng cạnh mã KT. Xem thêm [kế hoạch kiểm thử](docs/testing.md).
+
+- [ ] **KT-01 · T2 trở đi · Hưng** — Mở URL và gọi API khi chưa đăng nhập, dùng sai vai trò hoặc vừa logout. Từ T4, khóa user đang hoạt động ở phiên khác. Yêu cầu tiếp theo phải bị chặn.
+- [ ] **KT-02 · T2/T4/T5 · Cả nhóm** — Tạo hai user có khách cùng mã. Đăng nhập user thứ hai, thay ID trên URL và trong request xem/sửa/xóa khách, đơn và lịch sử chăm sóc của user thứ nhất. Thử cả API báo cáo. Kiểm tra dữ liệu trước và sau. Không được lộ hoặc thay đổi dữ liệu chéo.
+- [ ] **KT-03 · T4 · Hưng** — Kiểm tra link hết hạn, link đã dùng, yêu cầu reset lặp và lỗi gửi thư. Nếu gửi thư kích hoạt thất bại, hệ thống phải dọn bản ghi mới. Reset gửi lỗi phải giữ mật khẩu cũ và cờ yêu cầu.
+- [ ] **KT-04 · T4 · Vinh** — Nhập cùng số điện thoại ở hai định dạng. Trong cùng user phải phát hiện trùng, khác user được phép. Thử xóa user có khách, khách có đơn hủy và khách chỉ có lịch sử chăm sóc.
+- [ ] **KT-05 · T4 · Vinh và Uyên** — Tạo đồng thời hai khách hoặc hai đơn cho cùng user. Kiểm mã không trùng. Thử thay thành tiền trên request, thanh toán một phần bằng 0 hoặc bằng tổng, đơn hủy và chuyển Lead.
+- [ ] **KT-06 · T4/T5 · Uyên** — Tạo hai lần chăm sóc có hẹn khác nhau rồi thêm một lần lùi ngày. Hẹn hiện tại không đổi. Xóa lần mới nhất phải khôi phục hẹn của lần kế tiếp. Xóa hết thì hẹn trống.
+- [ ] **KT-07 · T4/T5 · Uyên** — Thử hơn 10 đơn, đổi kích thước trang và đối chiếu dòng tổng. Kiểm doanh thu theo ngày đặt, tháng không có giao dịch, top 5, bộ lọc 24/25 tháng và công nợ hiện tại.
+- [ ] **KT-08 · T5 · Hưng và Uyên** — Kiểm hẹn hôm qua, cuối hôm nay và ngày mai. Mở “Xem tất cả” từ cả hai bảng. Kiểm đúng điều kiện lọc, số tổng, trạng thái rỗng và giới hạn 10 dòng mỗi bảng.
+- [ ] **KT-09 · T5 · Vinh** — Chạy lại demo từ bản clone sạch, kiểm hướng dẫn, dữ liệu mẫu, tài khoản, phiên đăng nhập và lỗi biểu mẫu. Tổng hợp kết quả của cả ba người.
+
+### Ví dụ đối soát tiền
+
+Dùng một user thử chỉ có một khách và ba đơn sau, cùng nằm trong kỳ báo cáo. User thứ hai có dữ liệu riêng. Các giá trị tính bằng đồng.
+
+| Đơn | Phép tính | Trạng thái | Doanh thu | Đã thu | Còn nợ |
+|---|---|---|---:|---:|---:|
+| DH000001 | 2 × 100.000 | Một phần | 200.000 | 50.000 | 150.000 |
+| DH000002 | 1 × 300.000 | Đã thanh toán | 300.000 | 300.000 | 0 |
+| DH000003 | 1 × 90.000 | Đã hủy | 0 | 0 | 0 |
+| **Tổng** | | **2 đơn tính doanh thu** | **500.000** | **350.000** | **150.000** |
+
+No6 và No9 phải hiện 2 đơn tính doanh thu. No11 khi chưa lọc vẫn liệt kê cả 3 đơn. No14 có giá trị đơn trung bình 250.000 đồng. Home User chỉ nhắc DH000001 với 150.000 đồng còn nợ. Sau khi thu đủ đơn này, kiểm tra doanh thu giữ nguyên, đã thu tăng lên 500.000 đồng và danh sách nợ trống.
+
+## 10. Vướng mắc cần theo dõi
+
+| Việc cần xác minh | Phụ trách | Mốc | Cách xác nhận |
+|---|---|---|---|
+| Quyền cộng tác và phiên bản từng máy | Hưng cùng nhóm | T2 | Kiểm tra quyền GitHub và ghi phiên bản PHP phục vụ API, Node, Vue, DB của từng người. [Biên bản khởi tạo](docs/bootstrap-check.md) phản ánh lần kiểm tra ngày 07/12 |
+| PDO báo lỗi 2002 trên máy kiểm tra ngày 12/12 | Hưng và Uyên | T2 | Đã kiểm tra PHP CLI 8.6.0, Node 26.14.0, Vue 3.5.47 trên một máy. Kiểm tra dịch vụ MySQL, cổng 3306 và cấu hình [db.php](final-api/app/common/db.php), sau đó thử nạp SQL và đọc dữ liệu qua PHP |
+| Xác thực admin | Hưng | Trước khi thử đăng nhập T2 | Đã xác nhận giữ nguyên `admins.password VARCHAR(64)`. Cần mã xử lý hoặc SQL mẫu để đối chiếu cơ chế cũ. User dùng `VARCHAR(255)`, `password_hash()` và `password_verify()` |
+| Quy tắc có nhiều cách hiểu | Vinh và Uyên | Trước phần liên quan ở T4/T5 | Đối chiếu [các điểm cần làm rõ](docs/analysis.md) về mã khách khi sửa, thay đổi phân loại, hai lần chăm sóc trùng thời gian và tỷ lệ chuyển đổi khi không có khách mới. Ghi nhận câu trả lời của giảng viên |
+| Giờ chốt và phòng vấn đáp | Cả nhóm | Trước từng mốc | Kiểm tra thông báo mới, cập nhật lịch nếu thay đổi và lưu xác nhận gửi link T2 |
+
+Khi phát sinh lỗi, ghi mã công việc, bước tái hiện, kết quả mong đợi và thực tế, người phụ trách, hạn xử lý và PR sửa lỗi. Chỉ đóng lỗi sau khi chạy lại ca tương ứng.
