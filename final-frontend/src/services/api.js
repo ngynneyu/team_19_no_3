@@ -63,13 +63,20 @@ export function createApiClient({
     }
 
     let response
+    let content
     try {
       response = await fetcher(url, { method, headers, body, signal, credentials: 'include' })
+      if (response.status !== 204) {
+        content = await response.text()
+      }
     } catch (cause) {
       if (signal?.aborted || cause?.name === 'AbortError') {
         throw cause
       }
-      throw new ApiError('network', { message: 'Không thể kết nối đến API. Vui lòng thử lại.' }, { cause })
+      throw new ApiError('network', {
+        status: response?.status,
+        message: 'Không thể nhận dữ liệu từ API. Vui lòng thử lại.',
+      }, { cause })
     }
 
     const status = response.status
@@ -80,11 +87,8 @@ export function createApiClient({
     const invalidResponse = { status, message: 'Máy chủ trả về phản hồi API không hợp lệ.' }
     let payload
     try {
-      payload = await response.json()
+      payload = JSON.parse(content)
     } catch (cause) {
-      if (signal?.aborted || cause?.name === 'AbortError') {
-        throw cause
-      }
       throw new ApiError('invalid-response', invalidResponse, { cause })
     }
     if (!isApiResponse(payload)) {

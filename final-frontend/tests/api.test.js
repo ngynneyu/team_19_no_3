@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/services/api.js'
 
@@ -102,6 +104,28 @@ for (const [status, label] of [[401, 'phiên hết hạn'], [403, 'sai quyền']
   })
 }
 
+for (const [feature, method, path] of [
+  ['No6', 'searchCustomers', 'customers.php'],
+  ['No11', 'searchOrders', 'orders.php'],
+]) {
+  for (const [reason, message] of [
+    ['session_required', 'Vui lòng đăng nhập lại.'],
+    ['wrong_role', 'Vui lòng đăng nhập bằng tài khoản User.'],
+  ]) {
+    test(`${feature} giữ HTTP 403 và lý do ${reason} cho màn hình đăng nhập`, async () => {
+      const client = createApiClient({
+        fetcher(url) {
+          assert.equal(url.pathname, `/app/controller/${path}`)
+          return respond({ success: false, code: 403, message, errors: { reason } }, 403)
+        },
+      })
+      await assert.rejects(client[method](), {
+        name: 'ApiError', kind: 'http', status: 403, code: 403, message, errors: { reason },
+      })
+    })
+  }
+}
+
 test('giữ HTTP status khi máy chủ trả HTML hoặc JSON sai định dạng', async () => {
   const { getSession: html } = createApiClient({
     fetcher: () => new Response('<h1>Bad Gateway</h1>', { status: 502 }),
@@ -109,7 +133,13 @@ test('giữ HTTP status khi máy chủ trả HTML hoặc JSON sai định dạng
   const { getSession: wrongJson } = createApiClient({
     fetcher: () => Response.json({ success: true, data: [] }),
   })
-  await assert.rejects(html(), { kind: 'invalid-response', status: 502, code: null })
+  await assert.rejects(html(), (error) => {
+    assert.equal(error.kind, 'invalid-response')
+    assert.equal(error.status, 502)
+    assert.equal(error.code, null)
+    assert.ok(error.cause instanceof SyntaxError)
+    return true
+  })
   await assert.rejects(wrongJson(), { kind: 'invalid-response', status: 200 })
 })
 
@@ -127,6 +157,52 @@ test('phân biệt lỗi mạng và giữ nguyên thao tác hủy request', asyn
     },
   })
   await assert.rejects(getSession({ signal: controller.signal }), { name: 'AbortError' })
+})
+
+test('giữ HTTP status và cause khi kết nối bị ngắt sau header', { timeout: 5000 }, async (context) => {
+  let serverSocket
+  const server = createServer((request, response) => {
+    serverSocket = request.socket
+    response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': 50 })
+    response.write('{"success":')
+  })
+  context.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()))
+    server.closeAllConnections()
+  }))
+  const listening = once(server, 'listening')
+  server.listen(0, 'localhost')
+  await listening
+
+  const { getSession } = createApiClient({
+    baseUrl: `http://localhost:${server.address().port}/app/controller/`,
+    async fetcher(url, options) {
+      const response = await fetch(url, options)
+      assert.equal(response.status, 200)
+      serverSocket.destroy()
+      return response
+    },
+  })
+  await assert.rejects(getSession(), (error) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.kind, 'network')
+    assert.equal(error.status, 200)
+    assert.equal(error.code, null)
+    assert.ok(error.cause instanceof Error)
+    return true
+  })
+})
+
+test('truyền lại AbortError gốc khi hủy trong lúc đọc nội dung', async () => {
+  const abort = new DOMException('Đã hủy đọc nội dung.', 'AbortError')
+  const { getSession } = createApiClient({
+    fetcher: () => new Response(new ReadableStream({
+      start(stream) {
+        stream.error(abort)
+      },
+    })),
+  })
+  await assert.rejects(getSession(), (error) => error === abort)
 })
 
 test('HTTP 204 thành công và không đọc JSON', async () => {
