@@ -1,0 +1,88 @@
+name: CRM CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crm-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  frontend:
+    name: Vue / API client and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: final-frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: final-frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: final-frontend/package-lock.json
+      - run: npm ci
+      - name: Check the API test file is present
+        run: test -s tests/api.test.js
+      - name: Run frontend tests
+        run: node --test --test-forbid-only "tests/**/*.test.js"
+      - run: npm run build
+
+  backend:
+    name: PHP / syntax, helpers and HTTP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.6'
+          extensions: mbstring, pdo_mysql, fileinfo, openssl, session
+          coverage: none
+      - name: Check PHP syntax
+        run: find final-api tests/php -type f -name '*.php' -exec php -l {} +
+      - name: Test input validation and pagination
+        run: php tests/php/helpers.php
+      - name: Test CORS and validation before any database connection
+        run: |
+          php -S 127.0.0.1:18080 -t final-api &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:18080/app/controller/announcement.php
+          origin=http://localhost:5173
+          status=$(curl -sS --retry 5 --retry-connrefused --retry-delay 1 --max-time 5 \
+            -X OPTIONS -H "Origin: $origin" -H 'Access-Control-Request-Method: GET' \
+            -D "$RUNNER_TEMP/cors.headers" -o /dev/null -w '%{http_code}' "$url")
+          kill -0 "$pid"
+          echo "OPTIONS returned $status, expected 204"
+          test "$status" = 204
+          tr -d '\r' < "$RUNNER_TEMP/cors.headers" | grep -Fxi "Access-Control-Allow-Origin: $origin"
+          tr -d '\r' < "$RUNNER_TEMP/cors.headers" | grep -Fxi 'Access-Control-Allow-Credentials: true'
+
+          status=$(curl -sS --max-time 5 -H "Origin: $origin" -o "$RUNNER_TEMP/error.json" \
+            -w '%{http_code}' "$url?id=0")
+          echo "GET with id=0 returned $status, expected 422"
+          test "$status" = 422
+          php -r '
+            $body = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+            if (($body["success"] ?? null) !== false || ($body["code"] ?? null) !== 422
+                || !is_string($body["errors"]["id"] ?? null)) {
+                throw new RuntimeException("Expected a JSON validation error for id.");
+            }
+          ' "$RUNNER_TEMP/error.json"
