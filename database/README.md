@@ -13,4 +13,6 @@ Khi bắt đầu triển khai theo checkpoint, thống nhất [thiết kế dữ
 
 Thứ tự import là tài khoản → khách → đơn và chăm sóc. Mỗi phần bàn giao gồm SQL, số dòng mẫu mong đợi và kết quả kiểm tra. Cả nhóm thống nhất ID mẫu trước, có thể soạn SQL song song. #4 nghiệm thu sau khi nhận đủ ba phần và môi trường DB được xác nhận ở #3. Khi có SQL thật, bổ sung tên tệp và lệnh chạy tại đây.
 
+Phần khách hàng dùng [02_customers.sql](02_customers.sql) sau [01_admins_users.sql](01_admins_users.sql). Xem [lệnh import, nghiệm thu và danh sách ID/mã bàn giao](02_customers.md) trước khi ghép SQL đơn hàng và chăm sóc.
+
 Không dùng database thật hoặc thông tin khách hàng thật làm dữ liệu demo. Không đưa mật khẩu DB/SMTP hoặc bản backup chứa dữ liệu riêng vào repository public.
