@@ -10,6 +10,11 @@ FROM customers
 GROUP BY user_id
 ORDER BY user_id;
 
+-- Expected: 0 customers without any contact.
+SELECT COUNT(*) AS customers_without_contact
+FROM customers
+WHERE email IS NULL AND phone IS NULL AND facebook_url IS NULL;
+
 -- Expected: 0 orphans and 3 existing pairs sharing code, email and phone across users.
 SELECT COUNT(*) AS orphans
 FROM customers AS customer
@@ -48,6 +53,13 @@ BEGIN
 
     START TRANSACTION;
 
+    IF EXISTS (
+        SELECT 1 FROM customers
+        WHERE email IS NULL AND phone IS NULL AND facebook_url IS NULL
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seed has a customer without any contact';
+    END IF;
+
     IF (SELECT COUNT(*) FROM customers) <> 48
         OR (SELECT COUNT(*) FROM customers WHERE user_id IN (1, 2)) <> 48
         OR EXISTS (
@@ -57,7 +69,7 @@ BEGIN
                 OR COUNT(DISTINCT DATE_FORMAT(converted_at, '%Y-%m')) <> 12
                 OR COUNT(DISTINCT DATE_FORMAT(next_contact_at, '%Y-%m')) <> 12
                 OR PERIOD_DIFF(EXTRACT(YEAR_MONTH FROM MAX(created)), EXTRACT(YEAR_MONTH FROM MIN(created))) <> 11
-                OR SUM(email IS NULL) <> 4 OR SUM(phone IS NULL) <> 6
+                OR SUM(email IS NULL) <> 3 OR SUM(phone IS NULL) <> 6
         ) OR EXISTS (
             SELECT user_id, DATE_FORMAT(created, '%Y-%m') FROM customers
             GROUP BY user_id, DATE_FORMAT(created, '%Y-%m') HAVING COUNT(*) <> 2

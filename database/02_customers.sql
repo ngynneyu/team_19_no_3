@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS customers (
 
 -- DML: synthetic names and contacts, two customers per user per calendar month.
 -- Odd row_no values are Customers reserved for order samples, even values are Leads.
+-- Leave email blank only on rows that have a phone number.
 SET @cv_t2_10_month = CAST(DATE_FORMAT(CURRENT_DATE, '%Y-%m-01') AS DATE);
 
 INSERT INTO customers (
@@ -46,7 +47,8 @@ SELECT
     fixture.code,
     fixture.name,
     IF(MOD(fixture.row_no, 2) = 1, 2, 1),
-    IF(MOD(fixture.row_no, 5) = 0, NULL, CONCAT('customer', LPAD(fixture.contact_no, 3, '0'), '@example.test')),
+    IF(MOD(fixture.row_no, 5) = 0 AND MOD(fixture.row_no, 4) <> 0,
+        NULL, CONCAT('customer', LPAD(fixture.contact_no, 3, '0'), '@example.test')),
     IF(MOD(fixture.row_no, 4) = 0, NULL, CONCAT('090', LPAD(fixture.contact_no, 7, '0'))),
     IF(MOD(fixture.row_no, 4) = 2, NULL, DATE_ADD(fixture.month_start, INTERVAL 14 DAY)),
     IF(MOD(fixture.row_no, 2) = 1, LEAST(CURRENT_TIMESTAMP, DATE_ADD(fixture.month_start, INTERVAL 1 DAY)), NULL),

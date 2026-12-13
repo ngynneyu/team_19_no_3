@@ -53,7 +53,7 @@ ORDER BY c.user_id, c.id;
 | Phép thử | Kết quả |
 | --- | --- |
 | Số khách và khoảng ngày | 24 khách mỗi user, gồm 12 Lead và 12 Khách hàng. Hai dòng mỗi tháng trong 12 tháng liên tiếp. |
-| Liên hệ trống | Mỗi user có 4 email NULL và 6 số điện thoại NULL. Email còn lại viết thường, số điện thoại có 10 chữ số. |
+| Liên hệ | Mỗi khách có ít nhất một liên hệ theo [đặc tả No3](../docs/requirements/No3_quan_ly_khach_hang_crm.md#L731). Mỗi user có 3 email NULL và 6 số điện thoại NULL. Email còn lại viết thường, số điện thoại có 10 chữ số. |
 | Quan hệ chủ dữ liệu | 0 khách mồ côi. Thử thêm khách với chủ không tồn tại bị từ chối bằng mã 1452. |
 | Trùng trong cùng user | Ba lần chèn thử riêng cho mã, email và số điện thoại đều bị từ chối bằng mã 1062 (`Duplicate entry`). |
 | Trùng chéo | Có sẵn ba cặp ID 1/25, 2/26, 3/27 dùng chung mã, email và số điện thoại. Hai lần chèn thử ở hai user với cùng bộ liên hệ đều được chấp nhận trước rollback. |
@@ -64,5 +64,7 @@ ORDER BY c.user_id, c.id;
 ## Kết quả thực tế ngày 13/12/2026
 
 Import `01_admins_users.sql` rồi `02_customers.sql` trên MySQL **8.4.13** trong database thử mới. Toàn bộ kết quả trong bảng trên đều đạt. Chạy lại tệp khách hàng sau khi sửa thử ghi chú của một khách giữ nguyên đủ 48 dòng và giữ ghi chú đã sửa.
+
+Sau [review của Uyên](https://github.com/ngynneyu/team_19_no_3/pull/17#issuecomment-7670216027), ca kiểm thử mới phát hiện đúng hai khách ID 20 và 44 thiếu liên hệ khi chạy với seed cũ. Khi import seed đã sửa, cả hai có email và số khách thiếu cả ba kênh liên hệ là **0**. Kết quả mỗi user là 3 email NULL và 6 số điện thoại NULL. Dùng database thử trống để kiểm tra phiên bản seed mới vì lần chạy lặp giữ các bản ghi đã import.
 
 Đã đối chiếu cả 48 cặp ID/mã và chủ dữ liệu giữa bảng bàn giao với MySQL. Thử `LEFT JOIN` với bảng đơn tạm trong cùng phiên trả đúng **12 có đơn và 12 không có đơn cho mỗi user**. Kiểm tra với tệp `orders` của #13 sẽ chạy khi Uyên ghép dữ liệu.
