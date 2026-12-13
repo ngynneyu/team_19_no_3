@@ -15,4 +15,6 @@ Thứ tự import là tài khoản → khách → đơn và chăm sóc. Mỗi ph
 
 Phần khách hàng dùng [02_customers.sql](02_customers.sql) sau [01_admins_users.sql](01_admins_users.sql). Xem [lệnh import, nghiệm thu và danh sách ID/mã bàn giao](02_customers.md) trước khi ghép SQL đơn hàng và chăm sóc.
 
+Sau phần khách hàng, chạy [03_orders_activities.sql](03_orders_activities.sql) và [test #13](tests/03_orders_activities.test.sql). Xem [hướng dẫn import, kết quả kiểm thử và từ khóa cho #9](03_orders_activities.md).
+
 Không dùng database thật hoặc thông tin khách hàng thật làm dữ liệu demo. Không đưa mật khẩu DB/SMTP hoặc bản backup chứa dữ liệu riêng vào repository public.
