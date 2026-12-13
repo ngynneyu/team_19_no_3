@@ -4,6 +4,7 @@ DROP PROCEDURE IF EXISTS cv13_verify;
 DELIMITER $$
 CREATE PROCEDURE cv13_verify()
 BEGIN
+    DECLARE search_cases INT;
     DECLARE fk_errors, duplicates, bad_checks, blocked_delete INT DEFAULT 0;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
 
@@ -19,8 +20,8 @@ BEGIN
         LEFT JOIN customers c ON c.user_id = o.user_id AND c.id = o.customer_id
         WHERE u.id IS NULL OR c.id IS NULL OR c.customer_type <> 2
            OR o.order_date <> DATE(c.converted_at) OR o.order_date > CURRENT_DATE
-           OR NOT REGEXP_LIKE(o.order_code, '^DH[0-9]{6}$', 'c')
-           OR o.total_amount <> o.quantity * o.unit_price
+           OR o.order_code COLLATE utf8mb4_bin NOT REGEXP '^DH[0-9]{6}$'
+           OR o.total_amount <> o.quantity * o.unit_price OR o.total_amount > 999999999999
            OR (o.payment_status IN (1,4) AND o.paid_amount <> 0)
            OR (o.payment_status = 2 AND NOT (o.paid_amount > 0 AND o.paid_amount < o.total_amount))
            OR (o.payment_status = 3 AND o.paid_amount <> o.total_amount)
@@ -55,33 +56,40 @@ BEGIN
     END IF;
 
     -- No11: compare the complete ordered ID list for each search, including empty results.
-    IF EXISTS (
-        WITH searches AS (
-            SELECT '' AS customer, '' AS product, 0 AS scenario
-            UNION ALL SELECT 'KH00001','',1
-            UNION ALL SELECT 'Nguyễn Văn An','',2
-            UNION ALL SELECT '','Cà phê',3
-            UNION ALL SELECT 'KH00001','Cà phê',4
-            UNION ALL SELECT 'KH00002','',5
-            UNION ALL SELECT '','SP-KHONG-CO-13',6
-        ), results AS (
-            SELECT u.id AS uid, s.scenario,
-                   COALESCE(GROUP_CONCAT(o.id ORDER BY o.order_date DESC, o.id DESC),'') AS ids
-            FROM users u CROSS JOIN searches s
-            LEFT JOIN customers c ON c.user_id=u.id AND
-                (c.code LIKE CONCAT('%',s.customer,'%') OR c.name LIKE CONCAT('%',s.customer,'%'))
-            LEFT JOIN orders o ON o.user_id=u.id AND o.customer_id=c.id
-                AND o.product_name LIKE CONCAT('%',s.product,'%')
-            WHERE u.id IN (1,2) GROUP BY u.id,s.scenario
-        )
-        SELECT 1 FROM results WHERE ids <> CASE scenario
-            WHEN 0 THEN (SELECT GROUP_CONCAT(id ORDER BY id DESC) FROM orders WHERE user_id=uid)
-            WHEN 1 THEN IF(uid=1,'4,3,2,1','52,51,50,49')
-            WHEN 2 THEN IF(uid=1,'4,3,2,1','')
-            WHEN 3 THEN IF(uid=1,'45,41,37,33,29,25,21,17,13,9,5,1','93,89,85,81,77,73,69,65,61,57,53,49')
-            WHEN 4 THEN IF(uid=1,'1','49')
-            ELSE '' END
-    ) THEN
+    WITH searches AS (
+        SELECT '' AS customer, '' AS product, 0 AS scenario
+        UNION ALL SELECT 'KH00001','',1
+        UNION ALL SELECT 'Nguyễn Văn An','',2
+        UNION ALL SELECT '','Cà phê',3
+        UNION ALL SELECT 'KH00001','Cà phê',4
+        UNION ALL SELECT 'KH00002','',5
+        UNION ALL SELECT '','SP-KHONG-CO-13',6
+    ), matches AS (
+        SELECT u.id AS uid, s.scenario, o.id, o.order_date
+        FROM users u CROSS JOIN searches s
+        LEFT JOIN customers c ON c.user_id=u.id AND
+            (c.code LIKE CONCAT('%',s.customer,'%') OR c.name LIKE CONCAT('%',s.customer,'%'))
+        LEFT JOIN orders o ON o.user_id=u.id AND o.customer_id=c.id
+            AND o.product_name LIKE CONCAT('%',s.product,'%')
+        WHERE u.id IN (1,2)
+        UNION ALL
+        -- Same sort expression, synthetic dates only here. Larger ID 3 is older than 1 and 2.
+        SELECT user_id, 7, id, IF(id=3, order_date, order_date + INTERVAL 1 DAY)
+        FROM orders WHERE user_id=1 AND id IN (1,2,3)
+    ), results AS (
+        SELECT uid, scenario,
+               COALESCE(GROUP_CONCAT(o.id ORDER BY o.order_date DESC, o.id DESC),'') AS ids
+        FROM matches o GROUP BY uid, scenario
+    )
+    SELECT COUNT(*) INTO search_cases FROM results WHERE ids = CASE scenario
+        WHEN 0 THEN (SELECT GROUP_CONCAT(id ORDER BY id DESC) FROM orders WHERE user_id=uid)
+        WHEN 1 THEN IF(uid=1,'4,3,2,1','52,51,50,49')
+        WHEN 2 THEN IF(uid=1,'4,3,2,1','')
+        WHEN 3 THEN IF(uid=1,'45,41,37,33,29,25,21,17,13,9,5,1','93,89,85,81,77,73,69,65,61,57,53,49')
+        WHEN 4 THEN IF(uid=1,'1','49')
+        WHEN 7 THEN '2,1,3'
+        ELSE '' END;
+    IF search_cases <> 15 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No11 search or sort mismatch';
     END IF;
 
@@ -108,8 +116,15 @@ BEGIN
         DECLARE CONTINUE HANDLER FOR 1062 SET duplicates = duplicates + 1;
         UPDATE orders SET order_code='DH000001' WHERE id=2;
     END;
+    -- No12/No13: the exact ceiling must succeed outside the expected-error handler.
+    UPDATE orders SET quantity=1001, unit_price=999000999, total_amount=999999999999 WHERE id=3;
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expected an order at the maximum total';
+    END IF;
     BEGIN
-        DECLARE CONTINUE HANDLER FOR 3819 SET bad_checks = bad_checks + 1;
+        DECLARE CONTINUE HANDLER FOR 3819, 4025 SET bad_checks = bad_checks + 1;
+        -- Valid factors and product, but one dong over the ceiling.
+        UPDATE orders SET quantity=1000, unit_price=1000000000, total_amount=1000000000000 WHERE id=3;
         UPDATE orders SET total_amount=1 WHERE id=3;
         UPDATE orders SET paid_amount=total_amount WHERE id=2;
         UPDATE customer_activities SET activity_type=6 WHERE id=1;
@@ -120,7 +135,7 @@ BEGIN
         DECLARE CONTINUE HANDLER FOR 1451 SET blocked_delete = blocked_delete + 1;
         DELETE FROM customers WHERE id=1;
     END;
-    IF fk_errors<>6 OR duplicates<>1 OR bad_checks<>4 OR blocked_delete<>1
+    IF fk_errors<>6 OR duplicates<>1 OR bad_checks<>5 OR blocked_delete<>1
        OR (SELECT COUNT(*) FROM customer_activities WHERE customer_id=1)<>2
        OR NOT EXISTS (SELECT 1 FROM customer_activities WHERE customer_id=2) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unexpected FK, duplicate, CHECK or restricted delete result';
@@ -134,7 +149,7 @@ BEGIN
        OR (SELECT COUNT(*) FROM customers)<>48 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Rollback failed';
     END IF;
-    SELECT 'PASS' AS cv13, fk_errors, duplicates, bad_checks, blocked_delete, 14 AS search_cases;
+    SELECT 'PASS' AS cv13, fk_errors, duplicates, bad_checks, blocked_delete, search_cases;
 END$$
 DELIMITER ;
 CALL cv13_verify();

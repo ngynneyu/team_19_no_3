@@ -4,7 +4,7 @@
 
 ## Chạy từ DB thử trống
 
-Mở MySQL client từ thư mục gốc repo bằng `mysql --default-character-set=utf8mb4 -u root -p`. Dùng Oracle MySQL từ 8.0.16 có CHECK, quyền tạo routine và client hỗ trợ DELIMITER. Chọn tên DB thử mới nếu tên dưới đây đã tồn tại. Dừng khi có lỗi.
+Mở MySQL client từ thư mục gốc repo bằng `mysql --default-character-set=utf8mb4 -u root -p`. Đã kiểm tra trên MySQL 8.4.11 và MariaDB 10.4.32 (XAMPP). Cần quyền tạo routine và client hỗ trợ DELIMITER. Kiểm tra kết quả có dòng PASS và không có ERROR vì client có thể tiếp tục chạy sau lỗi trong SOURCE. Chọn tên DB thử mới nếu tên dưới đây đã tồn tại. Dừng khi có lỗi.
 
 ```sql
 SELECT VERSION(), CURRENT_DATE;
@@ -16,6 +16,8 @@ SOURCE database/tests/02_customers.test.sql
 SOURCE database/03_orders_activities.sql
 SOURCE database/tests/03_orders_activities.test.sql
 ```
+
+Nếu đã nạp bản 03 cũ, hãy dùng DB thử mới để kiểm tra giới hạn thành tiền. `CREATE TABLE IF NOT EXISTS` không cập nhật CHECK trên bảng đã tồn tại.
 
 Để kiểm tra chạy lại, chỉ nạp lại 03 và test 03 trong cùng tháng. So sánh kết quả `CHECKSUM TABLE customers, orders, customer_activities;` trước và sau. Tệp 01 yêu cầu DB trống. Nếu sang tháng khác, tạo DB thử mới để 02 và 03 dùng cùng kỳ 12 tháng.
 
@@ -63,9 +65,13 @@ ORDER BY o.order_date DESC, o.id DESC;
 | KH00002 | Trống | 0 dòng | 0 dòng |
 | Trống | SP-KHONG-CO-13 | 0 dòng | 0 dòng |
 
-## Kết quả trên MySQL 8.4.11 ngày 13/12/2026
+### Kiểm tra thứ tự khi ngày và ID khác chiều
 
-Chạy [test 03](tests/03_orders_activities.test.sql) trên DB thử mới sau 01 và 02. Các số tiền tính bằng đồng. Chỉ dùng dữ liệu giả lập.
+Ngoài 14 ca trên, test 03 dựng thêm một ca trong truy vấn cho user 1. Hai đơn ID 1 và 2 có cùng ngày, mới hơn đơn ID 3 một ngày. Cả 15 ca dùng chung biểu thức sắp xếp. Kết quả đúng là `2,1,3`. Chỉ dùng ID giảm dần cho `3,2,1`, còn ưu tiên ngày nhưng dùng ID tăng dần cho `1,2,3`. Cả hai bản thử sai đều bị test từ chối trên hai hệ quản trị. Ngày giả lập chỉ tồn tại trong truy vấn, dữ liệu mẫu giữ nguyên.
+
+## Kết quả trên MySQL 8.4.11 và MariaDB 10.4.32 ngày 13/12/2026
+
+Chạy [test 03](tests/03_orders_activities.test.sql) trên DB thử mới sau 01 và 02. Test dùng REGEXP với utf8mb4_bin để phân biệt DH và dh, đồng thời bắt mã lỗi CHECK 3819 của MySQL và 4025 của MariaDB. Bảng dưới ghi kết quả chung trên cả hai hệ quản trị. Các số tiền tính bằng đồng. Chỉ dùng dữ liệu giả lập.
 
 | Phép kiểm | Mong đợi | Thực tế |
 |---|---|---|
@@ -74,9 +80,10 @@ Chạy [test 03](tests/03_orders_activities.test.sql) trên DB thử mới sau 0
 | Chăm sóc mỗi user | 24 lượt, 22 khách, 5 hình thức | Đúng cả hai user |
 | Doanh thu / đã thu / còn nợ mỗi user | 9.360.000 / 3.960.000 / 5.400.000 | Đúng cả hai user |
 | Sai chủ, mồ côi, sai tiền hoặc hẹn | 0 | 0 |
-| Tìm kiếm và thứ tự ID | 7 ca × 2 user | 14/14 |
-| FK / trùng mã / CHECK / chặn xóa | 6 / 1 / 4 / 1 lỗi dự kiến | 6 / 1 / 4 / 1 |
+| Tìm kiếm và thứ tự ID | 7 ca × 2 user và 1 ca ngày khác chiều ID | 15/15 |
+| FK / trùng mã / CHECK / chặn xóa | 6 / 1 / 5 / 1 lỗi dự kiến | 6 / 1 / 5 / 1 |
 | Xóa khách chỉ có lịch sử rồi rollback | Xóa kèm và khôi phục đủ dòng | Đạt |
+| Thành tiền theo No12 và No13 | Chấp nhận 999.999.999.999 đ, từ chối 1.000.000.000.000 đ | Đạt |
 | Nạp lại 03 | Ba checksum giữ nguyên | Đạt |
 
-Thử riêng trên DB phụ, bỏ đơn 96 và đổi chủ thể của lịch sử 1 sang khách 2. Nạp lại bị lỗi 1062 ở khóa chính lịch sử, DB vẫn còn 95 đơn và lịch sử 1 vẫn thuộc khách 2. Thử đổi mã khách 1 sai với mẫu #12, bước kiểm tra đầu vào dừng với lỗi 1644.
+Thử riêng trên DB phụ MySQL 8.4.11, bỏ đơn 96 và đổi chủ thể của lịch sử 1 sang khách 2. Nạp lại bị lỗi 1062 ở khóa chính lịch sử, DB vẫn còn 95 đơn và lịch sử 1 vẫn thuộc khách 2. Thử đổi mã khách 1 sai với mẫu #12, bước kiểm tra đầu vào dừng với lỗi 1644.

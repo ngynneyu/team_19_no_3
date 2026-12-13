@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS orders (
     CONSTRAINT chk_orders_note CHECK (CHAR_LENGTH(note)<=1000),
     CONSTRAINT chk_orders_quantity CHECK (quantity BETWEEN 1 AND 100000),
     CONSTRAINT chk_orders_price CHECK (unit_price BETWEEN 0 AND 1000000000),
-    CONSTRAINT chk_orders_total CHECK (total_amount=quantity*unit_price),
+    CONSTRAINT chk_orders_total CHECK (
+        total_amount = quantity * unit_price AND total_amount <= 999999999999
+    ),
     CONSTRAINT chk_orders_payment CHECK (
         (payment_status IN (1,4) AND paid_amount=0)
         OR (payment_status=2 AND paid_amount>0 AND paid_amount<total_amount)
