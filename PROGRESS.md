@@ -47,7 +47,7 @@ Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn 
 ### Việc chung trước khi ghép chức năng
 
 - [x] **CH-01 · Cả nhóm** — Chốt danh sách, mảng A/B/C và người review. [Bản phân công trên main](https://github.com/ngynneyu/team_19_no_3/commit/d8e0e0d6ea67ac59c117f60c39d3adafb55e36de).
-- [ ] **CH-02 · Hưng điều phối** — Xác nhận quyền làm việc trên repo và môi trường từng máy. Mốc yêu cầu PHP 8.6.x (8.6.0), Vue 3.5.x (3.5.47), Node 26.x (26.14.0). Kiểm tra PHP chạy API, PDO và kết nối MySQL. Uyên đã xác nhận kết nối DB và môi trường trong [comment #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chờ kết quả Hưng và Vinh.
+- [x] **CH-02 · Hưng điều phối** — [#3 đã đóng](https://github.com/ngynneyu/team_19_no_3/issues/3). Nhóm đã đối chiếu quyền làm việc trên repo và [kết quả môi trường ba máy](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7652488915), gồm PHP 8.6.0, Vue 3.5.47, Node 26.14.0 và kết nối PDO. [Hưng xác nhận CH-02](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7665580759).
 - [ ] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/database.md). [Kết quả tích hợp](database/04_integration.md) đã đạt trên hai hệ quản trị cùng máy, còn chờ Hưng và Vinh chạy độc lập.
 - [ ] **CH-04 · Hưng và Vinh** — Chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Bàn giao phần dùng chung theo bảng dưới, ưu tiên đăng nhập và gọi API ở T2.
 - [x] **CH-05 · Vinh bàn giao cho Uyên** — Chuẩn bị khách mẫu của từng user trước khi tạo đơn. Thử hai user có cùng mã khách để kiểm tra quan hệ giữa khách, đơn và lịch sử chăm sóc. Đã kiểm tra [KH00001 của hai chủ](database/04_integration.md) ngày 13/12/2026.
@@ -177,7 +177,7 @@ T2 chỉ cần tài khoản mẫu, phân quyền, khung hai Home và hai danh s�
 
 | Issue · Mã | Công việc | Người nhận | Hạn | Phụ thuộc để nghiệm thu |
 |---|---|---|---|---|
-| [#3](https://github.com/ngynneyu/team_19_no_3/issues/3) · CV-T2-01 | Môi trường và quyền | ALL · Hưng chủ trì | 13/12 | Uyên đã có minh chứng, chờ Hưng/Vinh và tổng hợp |
+| [#3](https://github.com/ngynneyu/team_19_no_3/issues/3) · CV-T2-01 | Môi trường và quyền | ALL · Hưng chủ trì | 13/12 | Đã đóng, [Hưng xác nhận CH-02](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7665580759) |
 | [#11](https://github.com/ngynneyu/team_19_no_3/issues/11) · CV-T2-09 | SQL admins, users và dữ liệu tài khoản | Hưng (A) | 13/12 | Xác minh cơ chế mật khẩu admin |
 | [#12](https://github.com/ngynneyu/team_19_no_3/issues/12) · CV-T2-10 | SQL customers và dữ liệu khách | Vinh (B) | 13/12 | [#11](https://github.com/ngynneyu/team_19_no_3/issues/11) |
 | [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) · CV-T2-11 | SQL orders, customer_activities và dữ liệu mẫu | Uyên (C) | 14/12 | [#12](https://github.com/ngynneyu/team_19_no_3/issues/12) |
