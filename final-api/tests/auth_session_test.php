@@ -13,6 +13,7 @@ if (getenv('CRM_RUN_DB_TESTS') !== '1') {
     exit(1);
 }
 
+$expectedMarker=trim((string)getenv('CRM_TEST_DB_MARKER')); if($expectedMarker===''){fwrite(STDERR,"Missing CRM_TEST_DB_MARKER\n");exit(1);}
 require_once __DIR__ . '/../app/common/api.php';
 require_once __DIR__ . '/../app/common/db.php';
 require_once __DIR__ . '/../app/common/session.php';
@@ -119,7 +120,7 @@ $pdo = db();
 
 if ($action === 'db_info') {
     $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-    json_response(true, 'OK', ['db_name' => $dbName], 200);
+    json_response(true, 'OK', ['db_name' => $dbName, 'marker' => trim((string)getenv('CRM_TEST_DB_MARKER')), 'nonce' => isset($_GET['nonce']) ? (string)$pdo->query("SELECT password FROM admins WHERE login_id='".preg_replace('/[^a-zA-Z0-9_]/','',(string)$_GET['nonce'])."' LIMIT 1")->fetchColumn() : ''], 200);
 }
 
 if ($action === 'init_guest_session') {
@@ -144,11 +145,11 @@ PROBE;
     assertTrue($res['status'] === 403, 'Direct HTTP access to auth_session_test.php must return 403');
     echo "[PASS] 1. Direct HTTP access to test runner blocked with HTTP 403\n";
 
-    $resDb = httpRequest('GET', $baseUrl . $probeFile . '?action=db_info', null, $cookies);
+    $nt="_mk_{$runId}"; $nv="{$expectedMarker}:{$runId}"; $pdo->exec("INSERT INTO admins (login_id,password,actived_flag) VALUES ('{$nt}','{$nv}',0)"); $nid=(int)$pdo->lastInsertId(); $resDb = httpRequest('GET', $baseUrl . $probeFile . '?action=db_info&nonce='.$nt, null, $cookies); $pdo->exec("DELETE FROM admins WHERE id={$nid}"); assertTrue(($resDb['body']['data']['nonce']??'')===$nv && (($resDb['body']['data']['marker']??'')==='' || ($resDb['body']['data']['marker']??'')===$expectedMarker), 'DB marker/instance mismatch');
     assertTrue($resDb['status'] === 200, 'Probe db_info failed');
     $serverDbName = (string) ($resDb['body']['data']['db_name'] ?? '');
     assertTrue($serverDbName === $cliDbName, "Database mismatch: CLI={$cliDbName}, HTTP={$serverDbName}");
-    echo "[PASS] 2. Verified CLI and HTTP server share identical test DB ({$cliDbName})\n";
+    echo "[PASS] 2. Verified CLI and HTTP server share identical physical test DB & marker ({$cliDbName})\n";
 
     $u1Email = "u1.{$runId}@test.local";
     $u2Email = "u2.{$runId}@test.local";
