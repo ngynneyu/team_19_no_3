@@ -33,6 +33,7 @@ function httpRequest(string $method, string $url, ?array $json = null, array &$c
     $headers = [
         'Accept: application/json',
         'Origin: ' . $origin,
+        'X-Test-Db-Marker: ' . trim((string) getenv('CRM_TEST_DB_MARKER')),
     ];
     if ($cookieJar !== []) {
         $pairs = [];
@@ -119,9 +120,15 @@ $action = (string) ($_GET['action'] ?? '');
 $pdo = db();
 
 if ($action === 'db_info') {
-    $exp = trim((string) (getenv('CRM_TEST_DB_MARKER') ?: ($_SERVER['CRM_TEST_DB_MARKER'] ?? $_ENV['CRM_TEST_DB_MARKER'] ?? '')));
-    $dbm = trim((string) $pdo->query('SELECT marker FROM test_db_marker WHERE id=1 LIMIT 1')->fetchColumn());
-    json_response(true, 'OK', ['matched' => ($exp !== '' && $dbm !== '' && hash_equals($exp, $dbm))], 200);
+    $hdrMarker = trim((string) ($_SERVER['HTTP_X_TEST_DB_MARKER'] ?? ''));
+    $dbMarker = '';
+    try {
+        $dbMarker = trim((string) $pdo->query('SELECT marker FROM test_db_marker WHERE id = 1 LIMIT 1')->fetchColumn());
+    } catch (Throwable $e) {
+        $dbMarker = '';
+    }
+    $matched = ($hdrMarker !== '' && $dbMarker !== '' && hash_equals($hdrMarker, $dbMarker));
+    json_response(true, 'OK', ['matched' => $matched], 200);
 }
 
 if ($action === 'init_guest_session') {
