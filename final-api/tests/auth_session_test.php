@@ -18,7 +18,7 @@ require_once __DIR__ . '/../app/common/db.php';
 require_once __DIR__ . '/../app/common/session.php';
 
 $baseUrl = rtrim(getenv('CRM_TEST_BASE_URL') ?: 'http://127.0.0.1:8000/app/controller', '/') . '/';
-$runId = bin2hex(random_bytes(6));
+$runId = bin2hex(random_bytes(3));
 $probeFile = '_test_probe_' . $runId . '.php';
 $probePath = __DIR__ . '/../app/controller/' . $probeFile;
 
@@ -156,7 +156,7 @@ PROBE;
     $uLockedEmail = "ulocked.{$runId}@test.local";
     $adminActiveId = "adm_act_{$runId}";
     $adminDisabledId = "adm_dis_{$runId}";
-    $collisionId = "col.{$runId}@test.local";
+    $collisionId = "c_{$runId}@t.co";
 
     $userPassHash = password_hash('UserPass@123', PASSWORD_DEFAULT);
     $adminPassHash = password_hash('AdminPass@123', PASSWORD_DEFAULT);
