@@ -146,3 +146,29 @@ Chạy PHP theo [README](../README.md#53-backend-và-database), với PDO kết 
 Khi tích hợp No1, kiểm tra thông báo trên form khi sai thông tin, khi mật khẩu đúng nhưng User chưa kích hoạt hoặc bị khóa, và điều hướng khi đọc phiên đã hết hạn. Hưng xác nhận mã HTTP cho hai trạng thái tài khoản trước khi triển khai.
 
 Khi tích hợp No6 và No11, gọi API sau logout, sau khi phiên hết hạn và bằng phiên Admin. Kiểm tra HTTP 403, `errors.reason`, thông báo và điều hướng về đăng nhập trong từng ca. Với hai User thật, đối chiếu danh sách có dữ liệu và rỗng với SQL mẫu, nhất là từ khóa trùng giữa hai User. Hưng và Uyên xác nhận cách dùng `errors.reason` và các ví dụ trong tài liệu này trước khi triển khai controller. Uyên review PR trước khi ghép `main`.
+
+## Sử dụng helper phiên và phân quyền trong controller (`#8`, `#9`)
+
+Tệp dùng chung `final-api/app/common/session.php` cung cấp các hàm kiểm tra phiên và vai trò thống nhất (còn `final-api/app/model/auth.php` là lớp truy vấn DB cho đăng nhập):
+
+- `require_session_auth(db())`: dùng cho `GET session.php`; trả thông tin phiên hiện tại hoặc ném `ApiException(401, 'Vui lòng đăng nhập lại.')`.
+- `require_user_auth(db())`: dùng ở đầu các controller của User (`customers.php` ở `#8`, `orders.php` ở `#9`). Tự động đọc lại `users.status` từ DB mỗi request và lấy `id` trực tiếp từ `$_SESSION['user']`.
+  - Thiếu phiên hoặc tài khoản không còn hoạt động (`status !== 1`): ném `ApiException(403, 'Vui lòng đăng nhập lại.', ['reason' => 'session_required'])`.
+  - Đang dùng phiên Admin gọi vào API của User: ném `ApiException(403, 'Vui lòng đăng nhập bằng tài khoản User.', ['reason' => 'wrong_role'])`.
+
+```php
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../common/api.php';
+require_once __DIR__ . '/../common/db.php';
+require_once __DIR__ . '/../common/session.php';
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
+    api_init();
+    require_method(['GET']);
+    $auth = require_user_auth(db());
+    $userId = (int) $auth['id'];
+    // Truyền $userId vào model để lọc dữ liệu thuộc về user hiện tại.
+}
+```
