@@ -375,6 +375,65 @@ test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm 
   }
 })
 
+test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại bị 403', async () => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const order = {
+    id: 2, order_code: 'DH000002', customer_code: 'KH00001', customer_name: 'Nguyễn Văn An',
+    order_date: '2026-01-02', product_name: 'Trà sen', quantity: 3, unit_price: '80000',
+    total_amount: '240000', payment_status: 2, paid_amount: '90000',
+  }
+  let expired = false
+  const api = {
+    async getSession() {
+      return { data: { role: 'user', name: 'User 1' } }
+    },
+    async searchOrders() {
+      if (expired) {
+        throw new apiModule.ApiError('http', {
+          status: 403, errors: { reason: 'session_required' },
+        })
+      }
+      return { data: { items: [order], total: 1 } }
+    },
+  }
+  const deps = { vue, apiModule: { ...apiModule, api }, routesModule }
+  const OrderList = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11-list', deps
+  )
+  const stub = defineComponent({ render: () => h('div') })
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)), 'no11-home',
+    { ...deps, AppHeader: stub, CustomerList: stub, OrderList }
+  )
+
+  const { doc, win } = createWindowStub()
+  win.location.hash = '#orders'
+  globalThis.window = win
+  globalThis.document = doc
+  const app = createHeadlessApp(App)
+  const root = makeRootContainer()
+  try {
+    app.mount(root)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.match(serializeNode(root), /DH000002/)
+    expired = true
+    const form = findNode(root, node => node.type === 'form')
+    await form.props.onSubmit({ preventDefault() {} })
+    await nextTick()
+    const html = serializeNode(root)
+    assert.doesNotMatch(html, /DH000002|Nguyễn Văn An/)
+    assert.match(html, /class="login-form"/)
+    assert.match(html, /Vui lòng đăng nhập lại/)
+    assert.equal(win.location.hash, '')
+  } finally {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  }
+})
+
 test('App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) hiển thị form đăng nhập, không treo kiểm tra phiên', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')
