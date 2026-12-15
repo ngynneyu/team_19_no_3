@@ -1,7 +1,19 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import OrderList from './components/OrderList.vue'
 import { ApiError, api } from './services/api.js'
+import {
+  PROTECTED_ROUTES,
+  canRoleAccessRoute,
+  wrongRoleMessageFor,
+} from './services/routes.js'
+
+function parseHashRoute() {
+  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase()
+  return raw || 'home'
+}
 
 const form = reactive({
   identifier: '',
@@ -16,19 +28,183 @@ const fieldErrors = reactive({
 const bannerMessage = ref('')
 const bannerType = ref('info')
 const submitting = ref(false)
+const loggingOut = ref(false)
 const checkingSession = ref(true)
 const currentAccount = ref(null)
-const customerRoute = ref(window.location.hash === '#customers')
-const customerRoleDenied = computed(() => customerRoute.value && currentAccount.value?.role === 'admin')
+const currentRoute = ref(parseHashRoute())
+const sessionVersion = ref(0)
+const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 
-function updateRoute() {
-  customerRoute.value = window.location.hash === '#customers'
+function notifyOtherTabsSessionChanged() {
+  try {
+    window.localStorage.setItem(TAB_SYNC_STORAGE_KEY, `${Date.now()}_${Math.random()}`)
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
 }
 
-function handleCustomerAccessDenied(message) {
+const isAdmin = computed(() => currentAccount.value?.role === 'admin')
+const isUser = computed(() => currentAccount.value?.role === 'user')
+
+function clearUrlHash() {
+  if (window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+  currentRoute.value = 'home'
+}
+
+let syncInFlight = null
+let sessionEpoch = 0
+let activeSessionAbortController = null
+
+function invalidatePendingSessionChecks() {
+  sessionEpoch += 1
+  if (activeSessionAbortController) {
+    activeSessionAbortController.abort()
+    activeSessionAbortController = null
+  }
+  syncInFlight = null
+}
+
+async function syncActiveSession(forceAccountReset = false) {
+  if (!currentAccount.value || loggingOut.value || checkingSession.value) return
+  if (syncInFlight) return syncInFlight
+
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
+
+  syncInFlight = (async () => {
+    try {
+      const { data } = await api.getSession({ signal: controller.signal })
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        !currentAccount.value ||
+        !data
+      ) {
+        return
+      }
+
+      const prev = currentAccount.value
+      const accountChanged =
+        forceAccountReset ||
+        !prev ||
+        prev.role !== data.role ||
+        prev.name !== data.name ||
+        prev.avatar_url !== data.avatar_url ||
+        prev.last_login !== data.last_login
+
+      currentAccount.value = data
+
+      if (accountChanged) {
+        sessionVersion.value += 1
+        bannerType.value = 'info'
+        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
+
+        if (!canRoleAccessRoute(data.role, currentRoute.value)) {
+          currentRoute.value = 'home'
+          window.history.replaceState(
+            null,
+            '',
+            window.location.pathname + window.location.search + '#home'
+          )
+        }
+      }
+    } catch (error) {
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        !currentAccount.value ||
+        error?.name === 'AbortError'
+      ) {
+        return
+      }
+      if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
+      }
+    } finally {
+      if (activeSessionAbortController === controller) {
+        activeSessionAbortController = null
+      }
+      if (epoch === sessionEpoch) {
+        syncInFlight = null
+      }
+    }
+  })()
+
+  return syncInFlight
+}
+
+async function navigateTo(route) {
+  await syncActiveSession()
+  if (!currentAccount.value || loggingOut.value) return
+  if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    await handleWrongRoleNavigation(route)
+    return
+  }
+  window.location.hash = `#${route}`
+  currentRoute.value = route
+}
+
+function redirectToLogin(message, type = 'error') {
+  invalidatePendingSessionChecks()
+  checkingSession.value = false
   currentAccount.value = null
-  bannerType.value = 'error'
+  form.password = ''
+  clearUrlHash()
+  bannerType.value = type
   bannerMessage.value = message
+}
+
+const canViewCurrentRoute = computed(() => {
+  if (!currentAccount.value) return false
+  return canRoleAccessRoute(currentAccount.value.role, currentRoute.value)
+})
+
+async function handleWrongRoleNavigation(route) {
+  const message = wrongRoleMessageFor(route)
+  loggingOut.value = true
+  try {
+    await api.logout()
+    redirectToLogin(message, 'error')
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      redirectToLogin(message, 'error')
+      return
+    }
+    bannerType.value = 'error'
+    bannerMessage.value = `${message} Không thể kết nối máy chủ để đăng xuất phiên hiện tại, vui lòng kiểm tra mạng và thử lại.`
+  } finally {
+    loggingOut.value = false
+  }
+}
+
+function enforceRouteAccess(route) {
+  if (!currentAccount.value) {
+    if (route !== 'home' && PROTECTED_ROUTES.has(route)) {
+      redirectToLogin('Vui lòng đăng nhập để tiếp tục.', 'error')
+    }
+    return
+  }
+
+  if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    handleWrongRoleNavigation(route)
+  }
+}
+
+async function updateRoute() {
+  currentRoute.value = parseHashRoute()
+  if (!checkingSession.value) {
+    await syncActiveSession()
+    enforceRouteAccess(currentRoute.value)
+  }
+}
+
+function handleAccessDenied(message) {
+  redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
 function clearErrors() {
@@ -38,27 +214,41 @@ function clearErrors() {
 }
 
 async function fetchCurrentSession() {
+  invalidatePendingSessionChecks()
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
   checkingSession.value = true
   try {
-    const { data } = await api.getSession()
+    const { data } = await api.getSession({ signal: controller.signal })
+    if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
     currentAccount.value = data
+    enforceRouteAccess(currentRoute.value)
   } catch (error) {
+    if (epoch !== sessionEpoch || controller.signal.aborted || error?.name === 'AbortError') {
+      return
+    }
+    currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      if (customerRoute.value) {
-        handleCustomerAccessDenied(error.message)
-      } else {
-        currentAccount.value = null
+      if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
+        redirectToLogin(error.message, 'error')
       }
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
       bannerMessage.value = error.message
     }
   } finally {
-    checkingSession.value = false
+    if (activeSessionAbortController === controller) {
+      activeSessionAbortController = null
+    }
+    if (epoch === sessionEpoch) {
+      checkingSession.value = false
+    }
   }
 }
 
 async function handleLogin() {
+  invalidatePendingSessionChecks()
   clearErrors()
   submitting.value = true
   try {
@@ -67,9 +257,12 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
+    sessionVersion.value += 1
+    notifyOtherTabsSessionChanged()
     form.password = ''
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
+    navigateTo('home')
   } catch (error) {
     if (!(error instanceof ApiError)) {
       bannerType.value = 'error'
@@ -87,19 +280,163 @@ async function handleLogin() {
   }
 }
 
+async function handleLogout() {
+  invalidatePendingSessionChecks()
+  loggingOut.value = true
+  clearErrors()
+  try {
+    await api.logout()
+    notifyOtherTabsSessionChanged()
+    redirectToLogin('Đã đăng xuất.', 'info')
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      redirectToLogin(error.message || 'Đã đăng xuất.', 'info')
+      return
+    }
+    bannerType.value = 'error'
+    bannerMessage.value = error instanceof ApiError
+      ? `${error.message} Vui lòng thử đăng xuất lại.`
+      : 'Không thể đăng xuất do lỗi kết nối. Vui lòng thử lại.'
+  } finally {
+    loggingOut.value = false
+  }
+}
+
+function onVisibilityOrFocus() {
+  if (document.visibilityState === 'visible') {
+    syncActiveSession()
+  }
+}
+
+function onStorageSync(event) {
+  if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
+    syncActiveSession(true)
+  }
+}
+
 onMounted(() => {
   window.addEventListener('hashchange', updateRoute)
+  window.addEventListener('focus', onVisibilityOrFocus)
+  window.addEventListener('storage', onStorageSync)
+  document.addEventListener('visibilitychange', onVisibilityOrFocus)
   fetchCurrentSession()
 })
 
-onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', updateRoute)
+  window.removeEventListener('focus', onVisibilityOrFocus)
+  window.removeEventListener('storage', onStorageSync)
+  document.removeEventListener('visibilitychange', onVisibilityOrFocus)
+})
 </script>
 
 <template>
-  <CustomerList
-    v-if="customerRoute && !checkingSession && currentAccount?.role === 'user'"
-    @access-denied="handleCustomerAccessDenied"
-  />
+  <div v-if="checkingSession" class="auth-shell">
+    <section class="auth-card">
+      <div class="session-box">Đang kiểm tra phiên đăng nhập...</div>
+    </section>
+  </div>
+
+  <div v-else-if="currentAccount" class="app-workspace">
+    <AppHeader
+      :account="currentAccount"
+      :active-route="currentRoute"
+      :logging-out="loggingOut"
+      @logout="handleLogout"
+    />
+
+    <div v-if="bannerMessage" class="workspace-banner">
+      <p :class="['banner', `banner--${bannerType}`]" role="alert">
+        {{ bannerMessage }}
+      </p>
+    </div>
+
+    <CustomerList
+      v-if="isUser && currentRoute === 'customers'"
+      :key="`customers-${sessionVersion}`"
+      @access-denied="handleAccessDenied"
+    />
+
+    <div v-else-if="isUser && currentRoute === 'orders'">
+      <div class="subpage-back">
+        <a href="#home" class="btn-link">← Về trang chủ</a>
+      </div>
+      <OrderList :key="`orders-${sessionVersion}`" @access-denied="handleAccessDenied" />
+    </div>
+
+    <main v-else-if="!canViewCurrentRoute" class="workspace-main">
+      <section class="panel-card">
+        <p class="muted-text">
+          {{ loggingOut
+            ? 'Bạn không có quyền truy cập trang này. Đang chuyển về màn hình đăng nhập...'
+            : 'Bạn không có quyền truy cập trang này. Không thể đăng xuất tự động do lỗi kết nối, vui lòng kiểm tra mạng và bấm nút bên dưới để thử lại.' }}
+        </p>
+        <button type="button" class="btn-primary" :disabled="loggingOut" @click="handleLogout">
+          {{ loggingOut ? 'Đang xử lý...' : 'Thử đăng xuất lại' }}
+        </button>
+      </section>
+    </main>
+
+    <main v-else-if="isAdmin" class="workspace-main">
+      <section class="panel-card">
+        <header class="panel-header">
+          <h1>Trang chủ Quản trị viên (Admin)</h1>
+        </header>
+
+        <div class="menu-grid">
+          <a href="#users" class="menu-card">
+            <h2>Quản lý user</h2>
+            <p>Tìm kiếm, kích hoạt, khóa/mở khóa và đặt lại mật khẩu tài khoản nhân viên (No2).</p>
+          </a>
+        </div>
+
+        <div v-if="currentRoute === 'users'" class="placeholder-box">
+          <strong>[Admin] Quản lý user (No2):</strong> Khung điều hướng T2 đã sẵn sàng, chức năng chi tiết triển khai ở T4.
+        </div>
+      </section>
+    </main>
+
+    <main v-else class="workspace-main">
+      <section class="panel-card">
+        <header class="panel-header">
+          <h1>Trang chủ Nhân viên (User)</h1>
+        </header>
+
+        <div class="menu-grid">
+          <a href="#customers" class="menu-card">
+            <h2>Khách hàng</h2>
+            <p>Tra cứu và quản lý danh sách khách hàng thuộc phạm vi tài khoản (No6).</p>
+          </a>
+          <a href="#orders" class="menu-card">
+            <h2>Đơn hàng</h2>
+            <p>Danh sách và tìm kiếm đơn hàng theo khách hàng, sản phẩm (No11).</p>
+          </a>
+          <a href="#reports" class="menu-card">
+            <h2>Báo cáo</h2>
+            <p>Thống kê doanh thu, khách hàng và công nợ theo kỳ (No14 · T5).</p>
+          </a>
+          <a href="#profile" class="menu-card">
+            <h2>Tài khoản (My Profile)</h2>
+            <p>Cập nhật thông tin cá nhân, ảnh đại diện và đổi mật khẩu (No5 · T5).</p>
+          </a>
+        </div>
+
+        <section class="reminder-section" aria-label="Nhắc việc">
+          <h2>Nhắc việc hôm nay</h2>
+          <p class="muted-text">
+            Khung nhắc việc trên Home User đã sẵn sàng ghép dữ liệu khách cần chăm sóc và đơn hàng còn nợ ở T5.
+          </p>
+        </section>
+
+        <div v-if="currentRoute === 'reports'" class="placeholder-box">
+          <strong>Báo cáo (No14):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
+        </div>
+        <div v-if="currentRoute === 'profile'" class="placeholder-box">
+          <strong>Hồ sơ cá nhân (My Profile · No5):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
+        </div>
+      </section>
+    </main>
+  </div>
 
   <main v-else class="auth-shell">
     <section class="auth-card">
@@ -108,42 +445,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
         <p class="subtitle">Hệ thống đăng nhập chung cho User và Admin</p>
       </header>
 
-      <p v-if="customerRoleDenied" class="banner banner--error" role="alert">
-        Vui lòng đăng nhập bằng tài khoản User để xem khách hàng.
-      </p>
-      <p
-        v-if="bannerMessage && (!customerRoleDenied || bannerType === 'error')"
-        :class="['banner', `banner--${bannerType}`]"
-        role="alert"
-      >
+      <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerMessage }}
       </p>
 
-      <div v-if="checkingSession" class="session-box">
-        Đang kiểm tra phiên đăng nhập...
-      </div>
-
-      <div v-else-if="currentAccount && !customerRoleDenied" class="session-box">
-        <h2>Phiên đang hoạt động</h2>
-        <ul>
-          <li><strong>Vai trò:</strong> {{ currentAccount.role === 'admin' ? 'Admin' : 'User' }}</li>
-          <li v-if="currentAccount.role === 'admin'">
-            <strong>Login ID:</strong> {{ currentAccount.login_id }}
-          </li>
-          <li v-else>
-            <strong>Họ tên:</strong> {{ currentAccount.name }}
-          </li>
-          <li><strong>Đăng nhập lúc:</strong> {{ currentAccount.last_login }}</li>
-        </ul>
-        <nav v-if="currentAccount.role === 'user'" aria-label="Điều hướng">
-          <a href="#customers">Khách hàng</a>
-        </nav>
-        <button type="button" class="btn-secondary" @click="fetchCurrentSession">
-          Kiểm tra lại phiên
-        </button>
-      </div>
-
-      <form v-else class="login-form" novalidate @submit.prevent="handleLogin">
+      <form class="login-form" novalidate @submit.prevent="handleLogin">
         <div class="field">
           <label for="identifier">Email hoặc Login ID</label>
           <input
@@ -177,6 +483,91 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 </template>
 
 <style scoped>
+.app-workspace {
+  min-height: 100vh;
+  background: #f5f7fb;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #1f2937;
+}
+.workspace-banner,
+.subpage-back {
+  max-width: 1240px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+}
+.workspace-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+.panel-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.panel-header h1 {
+  margin: 0 0 12px;
+  font-size: 1.35rem;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.menu-card {
+  display: block;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  text-decoration: none;
+  color: #111827;
+}
+.menu-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.menu-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #1d4ed8;
+}
+.menu-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+.reminder-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e7eb;
+}
+.reminder-section h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.placeholder-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+}
+.btn-link {
+  display: inline-block;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+}
+.muted-text {
+  color: #6b7280;
+  font-size: 0.92rem;
+}
 .auth-shell {
   min-height: 100vh;
   display: flex;
@@ -248,30 +639,18 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
   color: #dc2626;
   font-size: 0.85rem;
 }
-.btn-primary,
-.btn-secondary {
+.btn-primary {
   width: 100%;
   padding: 10px 14px;
   border: none;
   border-radius: 6px;
   font-weight: 600;
   cursor: pointer;
-}
-.btn-primary {
   background: #2563eb;
   color: #ffffff;
 }
 .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
-}
-.btn-secondary {
-  background: #e5e7eb;
-  color: #111827;
-  margin-top: 12px;
-}
-.session-box ul {
-  padding-left: 18px;
-  margin: 8px 0;
 }
 </style>
