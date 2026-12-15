@@ -91,8 +91,21 @@ $loginUrl = $baseUrl . '/app/controller/login.php';
 $sessionUrl = $baseUrl . '/app/controller/session.php';
 $logoutUrl = $baseUrl . '/app/controller/logout.php';
 $customersUrl = $baseUrl . '/app/controller/customers.php';
+$ordersUrl = $baseUrl . '/app/controller/orders.php';
 
-echo "[PASS] 1. Verified read-only test_db_marker before DB writes\n";
+// Verify HTTP server is connected to the exact same isolated test DB (matching test_db_marker) before mutating rows
+$probeTag = bin2hex(random_bytes(4));
+$probeEmail = "marker_probe_{$probeTag}@example.com";
+$pdo->prepare('INSERT INTO users (email, password, name, avatar, status, created) VALUES (:e, :p, :n, :a, 2, NOW())')->execute(['e' => $probeEmail, 'p' => password_hash('Probe123', PASSWORD_BCRYPT), 'n' => $cliMarker, 'a' => '']);
+$probeId = (int) $pdo->lastInsertId();
+try {
+    $cProbe = [];
+    $rProbe = req('POST', $loginUrl, ['identifier' => $probeEmail, 'password' => 'Probe123'], $cProbe);
+    checkTrue($rProbe['status'] === 403 && ($rProbe['body']['success'] ?? true) === false, 'HTTP server is not connected to the same test_db_marker database as CLI');
+} finally {
+    $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $probeId]);
+}
+echo "[PASS] 1. Verified read-only test_db_marker on both CLI and HTTP server before DB writes\n";
 
 $cOpt = [];
 checkTrue(req('OPTIONS', $logoutUrl, null, $cOpt)['status'] === 204, 'OPTIONS logout failed');
@@ -136,7 +149,9 @@ try {
     checkTrue(req('GET', $sessionUrl, null, $staleCookies)['status'] === 401, 'Stale cookie should return 401 on session.php');
     $rCustStale = req('GET', $customersUrl, null, $staleCookies);
     checkTrue($rCustStale['status'] === 403 && ($rCustStale['body']['errors']['reason'] ?? '') === 'session_required', 'Stale cookie should return 403 session_required on customers.php');
-    echo "[PASS] 4. Replay of logged-out CRM_SID blocked on session.php (401) and customers.php (403 session_required)\n";
+    $rOrdStale = req('GET', $ordersUrl, null, $staleCookies);
+    checkTrue($rOrdStale['status'] === 403 && ($rOrdStale['body']['errors']['reason'] ?? '') === 'session_required', 'Stale cookie should return 403 session_required on orders.php');
+    echo "[PASS] 4. Replay of logged-out CRM_SID blocked on session.php (401), customers.php & orders.php (403 session_required)\n";
 
     // User 2 login after User 1 logout
     $cU2 = [];

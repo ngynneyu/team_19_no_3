@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ROLE_NAV_ITEMS } from '../services/routes.js'
 
 const props = defineProps({
   account: {
@@ -23,6 +24,7 @@ const avatarFailed = ref(false)
 const dropdownRef = ref(null)
 
 const isAdmin = computed(() => props.account?.role === 'admin')
+const navItems = computed(() => ROLE_NAV_ITEMS[props.account?.role] || [])
 const displayName = computed(() => (isAdmin.value ? props.account?.login_id : props.account?.name) || '')
 const avatarSrc = computed(() => (!isAdmin.value && !avatarFailed.value ? props.account?.avatar_url : null))
 
@@ -55,16 +57,14 @@ onBeforeUnmount(() => document.removeEventListener('click', handleDocumentClick)
       <div class="app-header__left">
         <a href="#home" class="brand-link" @click="closeMenu">Nhóm 19 · CRM</a>
         <nav class="main-nav" aria-label="Điều hướng chính">
-          <a href="#home" :class="['nav-item', { active: activeRoute === 'home' }]">Trang chủ</a>
-          <template v-if="isAdmin">
-            <a href="#users" :class="['nav-item', { active: activeRoute === 'users' }]">Quản lý user</a>
-          </template>
-          <template v-else>
-            <a href="#customers" :class="['nav-item', { active: activeRoute === 'customers' }]">Khách hàng</a>
-            <a href="#orders" :class="['nav-item', { active: activeRoute === 'orders' }]">Đơn hàng</a>
-            <a href="#reports" :class="['nav-item', { active: activeRoute === 'reports' }]">Báo cáo</a>
-            <a href="#profile" :class="['nav-item', { active: activeRoute === 'profile' }]">Tài khoản</a>
-          </template>
+          <a
+            v-for="item in navItems"
+            :key="item.route"
+            :href="`#${item.route}`"
+            :class="['nav-item', { active: activeRoute === item.route }]"
+          >
+            {{ item.label }}
+          </a>
         </nav>
       </div>
 

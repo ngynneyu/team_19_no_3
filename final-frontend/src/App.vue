@@ -2,9 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import OrderList from './components/OrderList.vue'
 import { ApiError, api } from './services/api.js'
-
-const PROTECTED_ROUTES = new Set(['home', 'customers', 'orders', 'reports', 'profile', 'users'])
+import {
+  PROTECTED_ROUTES,
+  canRoleAccessRoute,
+  wrongRoleMessageFor,
+} from './services/routes.js'
 
 function parseHashRoute() {
   const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase()
@@ -32,34 +36,59 @@ const currentRoute = ref(parseHashRoute())
 const isAdmin = computed(() => currentAccount.value?.role === 'admin')
 const isUser = computed(() => currentAccount.value?.role === 'user')
 
-const roleMismatchMessage = computed(() => {
-  if (!currentAccount.value) return ''
-  if (isAdmin.value && ['customers', 'orders', 'reports', 'profile'].includes(currentRoute.value)) {
-    return 'Vui lòng đăng nhập bằng tài khoản User để truy cập chức năng này.'
+function clearUrlHash() {
+  if (window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
-  if (isUser.value && currentRoute.value === 'users') {
-    return 'Bạn không có quyền truy cập màn hình Quản lý user của Admin.'
-  }
-  return ''
-})
+  currentRoute.value = 'home'
+}
 
 function navigateTo(route) {
   window.location.hash = `#${route}`
   currentRoute.value = route
 }
 
+function redirectToLogin(message, type = 'error') {
+  currentAccount.value = null
+  form.password = ''
+  clearUrlHash()
+  bannerType.value = type
+  bannerMessage.value = message
+}
+
+async function handleWrongRoleNavigation(route) {
+  const message = wrongRoleMessageFor(route)
+  try {
+    await api.logout()
+  } catch {
+    // Ignore network/401 errors when forcing return to login screen on role mismatch
+  }
+  redirectToLogin(message, 'error')
+}
+
+function enforceRouteAccess(route) {
+  if (!currentAccount.value) {
+    if (route !== 'home' && PROTECTED_ROUTES.has(route)) {
+      redirectToLogin('Vui lòng đăng nhập để tiếp tục.', 'error')
+    }
+    return
+  }
+
+  if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    handleWrongRoleNavigation(route)
+  }
+}
+
 function updateRoute() {
-  currentRoute.value = parseHashRoute()
-  if (!checkingSession.value && !currentAccount.value && PROTECTED_ROUTES.has(currentRoute.value) && currentRoute.value !== 'home') {
-    bannerType.value = 'error'
-    bannerMessage.value = 'Vui lòng đăng nhập để tiếp tục.'
+  const nextRoute = parseHashRoute()
+  currentRoute.value = nextRoute
+  if (!checkingSession.value) {
+    enforceRouteAccess(nextRoute)
   }
 }
 
 function handleAccessDenied(message) {
-  currentAccount.value = null
-  bannerType.value = 'error'
-  bannerMessage.value = message || 'Vui lòng đăng nhập lại.'
+  redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
 function clearErrors() {
@@ -73,12 +102,12 @@ async function fetchCurrentSession() {
   try {
     const { data } = await api.getSession()
     currentAccount.value = data
+    enforceRouteAccess(currentRoute.value)
   } catch (error) {
     currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
       if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
-        bannerType.value = 'error'
-        bannerMessage.value = error.message
+        redirectToLogin(error.message, 'error')
       }
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -101,9 +130,7 @@ async function handleLogin() {
     form.password = ''
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
-    if (!PROTECTED_ROUTES.has(currentRoute.value)) {
-      navigateTo('home')
-    }
+    navigateTo('home')
   } catch (error) {
     if (!(error instanceof ApiError)) {
       bannerType.value = 'error'
@@ -126,23 +153,18 @@ async function handleLogout() {
   clearErrors()
   try {
     await api.logout()
+    redirectToLogin('Đã đăng xuất.', 'info')
   } catch (error) {
-    if (!(error instanceof ApiError && error.kind === 'http' && error.status === 401)) {
-      bannerType.value = 'error'
-      bannerMessage.value = error instanceof ApiError ? error.message : 'Đăng xuất thất bại.'
+    if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      redirectToLogin(error.message || 'Đã đăng xuất.', 'info')
+      return
     }
+    bannerType.value = 'error'
+    bannerMessage.value = error instanceof ApiError
+      ? `${error.message} Vui lòng thử đăng xuất lại.`
+      : 'Không thể đăng xuất do lỗi kết nối. Vui lòng thử lại.'
   } finally {
-    currentAccount.value = null
-    form.password = ''
     loggingOut.value = false
-    if (window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    }
-    currentRoute.value = 'home'
-    if (!bannerMessage.value) {
-      bannerType.value = 'info'
-      bannerMessage.value = 'Đã đăng xuất.'
-    }
   }
 }
 
@@ -169,37 +191,28 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
       @logout="handleLogout"
     />
 
-    <main v-if="roleMismatchMessage" class="workspace-main">
-      <section class="panel-card">
-        <p class="banner banner--error" role="alert">{{ roleMismatchMessage }}</p>
-        <a href="#home" class="btn-link">← Quay về Trang chủ</a>
-      </section>
-    </main>
+    <div v-if="bannerMessage && currentRoute !== 'home'" class="workspace-banner">
+      <p :class="['banner', `banner--${bannerType}`]" role="alert">
+        {{ bannerMessage }}
+      </p>
+    </div>
 
     <CustomerList
-      v-else-if="isUser && currentRoute === 'customers'"
+      v-if="isUser && currentRoute === 'customers'"
       @access-denied="handleAccessDenied"
     />
 
-    <main v-else-if="isUser && currentRoute === 'orders'" class="workspace-main">
-      <section class="panel-card">
-        <header class="panel-header">
-          <a href="#home" class="btn-link">← Về trang chủ</a>
-          <h1>Đơn hàng</h1>
-        </header>
-        <p class="muted-text">
-          Khung màn hình Đơn hàng của User (No11). Sẵn sàng ghép component danh sách đơn hàng của T2.
-        </p>
-      </section>
-    </main>
+    <div v-else-if="isUser && currentRoute === 'orders'">
+      <div class="subpage-back">
+        <a href="#home" class="btn-link">← Về trang chủ</a>
+      </div>
+      <OrderList @access-denied="handleAccessDenied" />
+    </div>
 
     <main v-else-if="isAdmin" class="workspace-main">
       <section class="panel-card">
         <header class="panel-header">
           <h1>Trang chủ Quản trị viên (Admin)</h1>
-          <p class="subtitle">
-            Xin chào <strong>{{ currentAccount.login_id }}</strong> · Đăng nhập lúc {{ currentAccount.last_login }}
-          </p>
         </header>
 
         <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
@@ -223,9 +236,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
       <section class="panel-card">
         <header class="panel-header">
           <h1>Trang chủ Nhân viên (User)</h1>
-          <p class="subtitle">
-            Xin chào <strong>{{ currentAccount.name }}</strong> · Đăng nhập lúc {{ currentAccount.last_login }}
-          </p>
         </header>
 
         <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
@@ -319,6 +329,12 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
   font-family: system-ui, -apple-system, sans-serif;
   color: #1f2937;
 }
+.workspace-banner,
+.subpage-back {
+  max-width: 1240px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+}
 .workspace-main {
   max-width: 1120px;
   margin: 0 auto;
@@ -332,7 +348,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
 }
 .panel-header h1 {
-  margin: 0 0 6px;
+  margin: 0 0 12px;
   font-size: 1.35rem;
 }
 .menu-grid {
@@ -384,7 +400,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 }
 .btn-link {
   display: inline-block;
-  margin-bottom: 10px;
   color: #2563eb;
   text-decoration: none;
   font-weight: 500;
