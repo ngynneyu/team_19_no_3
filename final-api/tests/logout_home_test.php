@@ -139,11 +139,13 @@ try {
     checkTrue($rOut1['status'] === 200 && $rOut1['body']['data'] === null, 'POST logout User 1 failed');
     echo "[PASS] 3. User 1 login, GET session (with avatar_url), and POST logout (200, data=null)\n";
 
-    $staleCookies = ['CRM_SID' => $staleSid];
-    checkTrue(req('GET', $sessionUrl, null, $staleCookies)['status'] === 401, 'Stale cookie should return 401 on session.php');
-    $rCustStale = req('GET', $customersUrl, null, $staleCookies);
+    $cReplaySess = ['CRM_SID' => $staleSid];
+    checkTrue(req('GET', $sessionUrl, null, $cReplaySess)['status'] === 401, 'Stale cookie should return 401 on session.php');
+    $cReplayCust = ['CRM_SID' => $staleSid];
+    $rCustStale = req('GET', $customersUrl, null, $cReplayCust);
     checkTrue($rCustStale['status'] === 403 && ($rCustStale['body']['errors']['reason'] ?? '') === 'session_required', 'Stale cookie should return 403 session_required on customers.php');
-    $rOrdStale = req('GET', $ordersUrl, null, $staleCookies);
+    $cReplayOrd = ['CRM_SID' => $staleSid];
+    $rOrdStale = req('GET', $ordersUrl, null, $cReplayOrd);
     checkTrue($rOrdStale['status'] === 403 && ($rOrdStale['body']['errors']['reason'] ?? '') === 'session_required', 'Stale cookie should return 403 session_required on orders.php');
     echo "[PASS] 4. Replay of logged-out CRM_SID blocked on session.php (401), customers.php & orders.php (403 session_required)\n";
 
