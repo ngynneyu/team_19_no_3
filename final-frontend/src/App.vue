@@ -77,7 +77,7 @@ async function syncActiveSession(forceAccountReset = false) {
       if (accountChanged) {
         sessionVersion.value += 1
         bannerType.value = 'info'
-        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name}.`
+        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
 
         if (!canRoleAccessRoute(data.role, currentRoute.value)) {
           currentRoute.value = 'home'
@@ -298,6 +298,7 @@ onBeforeUnmount(() => {
 
     <CustomerList
       v-if="isUser && currentRoute === 'customers'"
+      :key="`customers-${sessionVersion}`"
       @access-denied="handleAccessDenied"
     />
 
