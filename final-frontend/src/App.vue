@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import CustomerList from './components/CustomerList.vue'
 import { ApiError, api } from './services/api.js'
 
 const form = reactive({
@@ -17,6 +18,18 @@ const bannerType = ref('info')
 const submitting = ref(false)
 const checkingSession = ref(true)
 const currentAccount = ref(null)
+const customerRoute = ref(window.location.hash === '#customers')
+const customerRoleDenied = computed(() => customerRoute.value && currentAccount.value?.role === 'admin')
+
+function updateRoute() {
+  customerRoute.value = window.location.hash === '#customers'
+}
+
+function handleCustomerAccessDenied(message) {
+  currentAccount.value = null
+  bannerType.value = 'error'
+  bannerMessage.value = message
+}
 
 function clearErrors() {
   fieldErrors.identifier = ''
@@ -31,7 +44,11 @@ async function fetchCurrentSession() {
     currentAccount.value = data
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      currentAccount.value = null
+      if (customerRoute.value) {
+        handleCustomerAccessDenied(error.message)
+      } else {
+        currentAccount.value = null
+      }
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
       bannerMessage.value = error.message
@@ -71,19 +88,34 @@ async function handleLogin() {
 }
 
 onMounted(() => {
+  window.addEventListener('hashchange', updateRoute)
   fetchCurrentSession()
 })
+
+onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 </script>
 
 <template>
-  <main class="auth-shell">
+  <CustomerList
+    v-if="customerRoute && !checkingSession && currentAccount?.role === 'user'"
+    @access-denied="handleCustomerAccessDenied"
+  />
+
+  <main v-else class="auth-shell">
     <section class="auth-card">
       <header class="auth-header">
         <h1>Nhóm 19 — Quản lý khách hàng (CRM)</h1>
         <p class="subtitle">Hệ thống đăng nhập chung cho User và Admin</p>
       </header>
 
-      <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
+      <p v-if="customerRoleDenied" class="banner banner--error" role="alert">
+        Vui lòng đăng nhập bằng tài khoản User để xem khách hàng.
+      </p>
+      <p
+        v-if="bannerMessage && (!customerRoleDenied || bannerType === 'error')"
+        :class="['banner', `banner--${bannerType}`]"
+        role="alert"
+      >
         {{ bannerMessage }}
       </p>
 
@@ -91,7 +123,7 @@ onMounted(() => {
         Đang kiểm tra phiên đăng nhập...
       </div>
 
-      <div v-else-if="currentAccount" class="session-box">
+      <div v-else-if="currentAccount && !customerRoleDenied" class="session-box">
         <h2>Phiên đang hoạt động</h2>
         <ul>
           <li><strong>Vai trò:</strong> {{ currentAccount.role === 'admin' ? 'Admin' : 'User' }}</li>
@@ -103,6 +135,9 @@ onMounted(() => {
           </li>
           <li><strong>Đăng nhập lúc:</strong> {{ currentAccount.last_login }}</li>
         </ul>
+        <nav v-if="currentAccount.role === 'user'" aria-label="Điều hướng">
+          <a href="#customers">Khách hàng</a>
+        </nav>
         <button type="button" class="btn-secondary" @click="fetchCurrentSession">
           Kiểm tra lại phiên
         </button>
