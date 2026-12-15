@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đơn hàng · CRM Nhóm 19</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { createApp } from 'vue'
+      import OrderList from './src/components/OrderList.vue'
+
+      createApp(OrderList, {
+        onAccessDenied(message) {
+          window.alert(message)
+          window.location.replace('./')
+        },
+      }).mount('#app')
+    </script>
+  </body>
+</html>
