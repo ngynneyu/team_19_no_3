@@ -1,7 +1,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import { ApiError, api } from './services/api.js'
+
+const PROTECTED_ROUTES = new Set(['home', 'customers', 'orders', 'reports', 'profile', 'users'])
+
+function parseHashRoute() {
+  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase()
+  return raw || 'home'
+}
 
 const form = reactive({
   identifier: '',
@@ -16,19 +24,42 @@ const fieldErrors = reactive({
 const bannerMessage = ref('')
 const bannerType = ref('info')
 const submitting = ref(false)
+const loggingOut = ref(false)
 const checkingSession = ref(true)
 const currentAccount = ref(null)
-const customerRoute = ref(window.location.hash === '#customers')
-const customerRoleDenied = computed(() => customerRoute.value && currentAccount.value?.role === 'admin')
+const currentRoute = ref(parseHashRoute())
 
-function updateRoute() {
-  customerRoute.value = window.location.hash === '#customers'
+const isAdmin = computed(() => currentAccount.value?.role === 'admin')
+const isUser = computed(() => currentAccount.value?.role === 'user')
+
+const roleMismatchMessage = computed(() => {
+  if (!currentAccount.value) return ''
+  if (isAdmin.value && ['customers', 'orders', 'reports', 'profile'].includes(currentRoute.value)) {
+    return 'Vui lòng đăng nhập bằng tài khoản User để truy cập chức năng này.'
+  }
+  if (isUser.value && currentRoute.value === 'users') {
+    return 'Bạn không có quyền truy cập màn hình Quản lý user của Admin.'
+  }
+  return ''
+})
+
+function navigateTo(route) {
+  window.location.hash = `#${route}`
+  currentRoute.value = route
 }
 
-function handleCustomerAccessDenied(message) {
+function updateRoute() {
+  currentRoute.value = parseHashRoute()
+  if (!checkingSession.value && !currentAccount.value && PROTECTED_ROUTES.has(currentRoute.value) && currentRoute.value !== 'home') {
+    bannerType.value = 'error'
+    bannerMessage.value = 'Vui lòng đăng nhập để tiếp tục.'
+  }
+}
+
+function handleAccessDenied(message) {
   currentAccount.value = null
   bannerType.value = 'error'
-  bannerMessage.value = message
+  bannerMessage.value = message || 'Vui lòng đăng nhập lại.'
 }
 
 function clearErrors() {
@@ -43,11 +74,11 @@ async function fetchCurrentSession() {
     const { data } = await api.getSession()
     currentAccount.value = data
   } catch (error) {
+    currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      if (customerRoute.value) {
-        handleCustomerAccessDenied(error.message)
-      } else {
-        currentAccount.value = null
+      if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
+        bannerType.value = 'error'
+        bannerMessage.value = error.message
       }
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -70,6 +101,9 @@ async function handleLogin() {
     form.password = ''
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
+    if (!PROTECTED_ROUTES.has(currentRoute.value)) {
+      navigateTo('home')
+    }
   } catch (error) {
     if (!(error instanceof ApiError)) {
       bannerType.value = 'error'
@@ -87,6 +121,31 @@ async function handleLogin() {
   }
 }
 
+async function handleLogout() {
+  loggingOut.value = true
+  clearErrors()
+  try {
+    await api.logout()
+  } catch (error) {
+    if (!(error instanceof ApiError && error.kind === 'http' && error.status === 401)) {
+      bannerType.value = 'error'
+      bannerMessage.value = error instanceof ApiError ? error.message : 'Đăng xuất thất bại.'
+    }
+  } finally {
+    currentAccount.value = null
+    form.password = ''
+    loggingOut.value = false
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+    currentRoute.value = 'home'
+    if (!bannerMessage.value) {
+      bannerType.value = 'info'
+      bannerMessage.value = 'Đã đăng xuất.'
+    }
+  }
+}
+
 onMounted(() => {
   window.addEventListener('hashchange', updateRoute)
   fetchCurrentSession()
@@ -96,10 +155,118 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 </script>
 
 <template>
-  <CustomerList
-    v-if="customerRoute && !checkingSession && currentAccount?.role === 'user'"
-    @access-denied="handleCustomerAccessDenied"
-  />
+  <div v-if="checkingSession" class="auth-shell">
+    <section class="auth-card">
+      <div class="session-box">Đang kiểm tra phiên đăng nhập...</div>
+    </section>
+  </div>
+
+  <div v-else-if="currentAccount" class="app-workspace">
+    <AppHeader
+      :account="currentAccount"
+      :active-route="currentRoute"
+      :logging-out="loggingOut"
+      @logout="handleLogout"
+    />
+
+    <main v-if="roleMismatchMessage" class="workspace-main">
+      <section class="panel-card">
+        <p class="banner banner--error" role="alert">{{ roleMismatchMessage }}</p>
+        <a href="#home" class="btn-link">← Quay về Trang chủ</a>
+      </section>
+    </main>
+
+    <CustomerList
+      v-else-if="isUser && currentRoute === 'customers'"
+      @access-denied="handleAccessDenied"
+    />
+
+    <main v-else-if="isUser && currentRoute === 'orders'" class="workspace-main">
+      <section class="panel-card">
+        <header class="panel-header">
+          <a href="#home" class="btn-link">← Về trang chủ</a>
+          <h1>Đơn hàng</h1>
+        </header>
+        <p class="muted-text">
+          Khung màn hình Đơn hàng của User (No11). Sẵn sàng ghép component danh sách đơn hàng của T2.
+        </p>
+      </section>
+    </main>
+
+    <main v-else-if="isAdmin" class="workspace-main">
+      <section class="panel-card">
+        <header class="panel-header">
+          <h1>Trang chủ Quản trị viên (Admin)</h1>
+          <p class="subtitle">
+            Xin chào <strong>{{ currentAccount.login_id }}</strong> · Đăng nhập lúc {{ currentAccount.last_login }}
+          </p>
+        </header>
+
+        <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
+          {{ bannerMessage }}
+        </p>
+
+        <div class="menu-grid">
+          <a href="#users" class="menu-card">
+            <h2>Quản lý user</h2>
+            <p>Tìm kiếm, kích hoạt, khóa/mở khóa và đặt lại mật khẩu tài khoản nhân viên (No2).</p>
+          </a>
+        </div>
+
+        <div v-if="currentRoute === 'users'" class="placeholder-box">
+          <strong>[Admin] Quản lý user (No2):</strong> Khung điều hướng T2 đã sẵn sàng, chức năng chi tiết triển khai ở T4.
+        </div>
+      </section>
+    </main>
+
+    <main v-else class="workspace-main">
+      <section class="panel-card">
+        <header class="panel-header">
+          <h1>Trang chủ Nhân viên (User)</h1>
+          <p class="subtitle">
+            Xin chào <strong>{{ currentAccount.name }}</strong> · Đăng nhập lúc {{ currentAccount.last_login }}
+          </p>
+        </header>
+
+        <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
+          {{ bannerMessage }}
+        </p>
+
+        <div class="menu-grid">
+          <a href="#customers" class="menu-card">
+            <h2>Khách hàng</h2>
+            <p>Tra cứu và quản lý danh sách khách hàng thuộc phạm vi tài khoản (No6).</p>
+          </a>
+          <a href="#orders" class="menu-card">
+            <h2>Đơn hàng</h2>
+            <p>Danh sách và tìm kiếm đơn hàng theo khách hàng, sản phẩm (No11).</p>
+          </a>
+          <a href="#reports" class="menu-card">
+            <h2>Báo cáo</h2>
+            <p>Thống kê doanh thu, khách hàng và công nợ theo kỳ (No14 · T5).</p>
+          </a>
+          <a href="#profile" class="menu-card">
+            <h2>Tài khoản (My Profile)</h2>
+            <p>Cập nhật thông tin cá nhân, ảnh đại diện và đổi mật khẩu (No5 · T5).</p>
+          </a>
+        </div>
+
+        <section class="reminder-section" aria-label="Nhắc việc">
+          <h2>Nhắc việc hôm nay</h2>
+          <p class="muted-text">
+            Khung nhắc việc trên Home User đã sẵn sàng ghép dữ liệu khách cần chăm sóc và đơn hàng còn nợ ở T5.
+          </p>
+        </section>
+
+        <div v-if="currentRoute === 'reports'" class="placeholder-box">
+          <strong>Báo cáo (No14):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
+        </div>
+        <div v-if="currentRoute === 'profile'" class="placeholder-box">
+          <strong>Hồ sơ cá nhân (My Profile · No5):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
+        </div>
+      </section>
+    </main>
+  </div>
 
   <main v-else class="auth-shell">
     <section class="auth-card">
@@ -108,42 +275,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
         <p class="subtitle">Hệ thống đăng nhập chung cho User và Admin</p>
       </header>
 
-      <p v-if="customerRoleDenied" class="banner banner--error" role="alert">
-        Vui lòng đăng nhập bằng tài khoản User để xem khách hàng.
-      </p>
-      <p
-        v-if="bannerMessage && (!customerRoleDenied || bannerType === 'error')"
-        :class="['banner', `banner--${bannerType}`]"
-        role="alert"
-      >
+      <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerMessage }}
       </p>
 
-      <div v-if="checkingSession" class="session-box">
-        Đang kiểm tra phiên đăng nhập...
-      </div>
-
-      <div v-else-if="currentAccount && !customerRoleDenied" class="session-box">
-        <h2>Phiên đang hoạt động</h2>
-        <ul>
-          <li><strong>Vai trò:</strong> {{ currentAccount.role === 'admin' ? 'Admin' : 'User' }}</li>
-          <li v-if="currentAccount.role === 'admin'">
-            <strong>Login ID:</strong> {{ currentAccount.login_id }}
-          </li>
-          <li v-else>
-            <strong>Họ tên:</strong> {{ currentAccount.name }}
-          </li>
-          <li><strong>Đăng nhập lúc:</strong> {{ currentAccount.last_login }}</li>
-        </ul>
-        <nav v-if="currentAccount.role === 'user'" aria-label="Điều hướng">
-          <a href="#customers">Khách hàng</a>
-        </nav>
-        <button type="button" class="btn-secondary" @click="fetchCurrentSession">
-          Kiểm tra lại phiên
-        </button>
-      </div>
-
-      <form v-else class="login-form" novalidate @submit.prevent="handleLogin">
+      <form class="login-form" novalidate @submit.prevent="handleLogin">
         <div class="field">
           <label for="identifier">Email hoặc Login ID</label>
           <input
@@ -177,6 +313,86 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 </template>
 
 <style scoped>
+.app-workspace {
+  min-height: 100vh;
+  background: #f5f7fb;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #1f2937;
+}
+.workspace-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+.panel-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.panel-header h1 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.menu-card {
+  display: block;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  text-decoration: none;
+  color: #111827;
+}
+.menu-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.menu-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #1d4ed8;
+}
+.menu-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+.reminder-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e7eb;
+}
+.reminder-section h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.placeholder-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+}
+.btn-link {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+}
+.muted-text {
+  color: #6b7280;
+  font-size: 0.92rem;
+}
 .auth-shell {
   min-height: 100vh;
   display: flex;
@@ -248,30 +464,18 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
   color: #dc2626;
   font-size: 0.85rem;
 }
-.btn-primary,
-.btn-secondary {
+.btn-primary {
   width: 100%;
   padding: 10px 14px;
   border: none;
   border-radius: 6px;
   font-weight: 600;
   cursor: pointer;
-}
-.btn-primary {
   background: #2563eb;
   color: #ffffff;
 }
 .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
-}
-.btn-secondary {
-  background: #e5e7eb;
-  color: #111827;
-  margin-top: 12px;
-}
-.session-box ul {
-  padding-left: 18px;
-  margin: 8px 0;
 }
 </style>
