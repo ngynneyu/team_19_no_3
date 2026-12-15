@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { resolveBackendAssetUrl } from '../services/api.js'
 import { ROLE_NAV_ITEMS } from '../services/routes.js'
 
 const props = defineProps({
@@ -26,7 +27,24 @@ const dropdownRef = ref(null)
 const isAdmin = computed(() => props.account?.role === 'admin')
 const navItems = computed(() => ROLE_NAV_ITEMS[props.account?.role] || [])
 const displayName = computed(() => (isAdmin.value ? props.account?.login_id : props.account?.name) || '')
-const avatarSrc = computed(() => (!isAdmin.value && !avatarFailed.value ? props.account?.avatar_url : null))
+const resolvedAvatarUrl = computed(() => {
+  if (isAdmin.value) return null
+  return resolveBackendAssetUrl(props.account?.avatar_url)
+})
+const avatarSrc = computed(() => (!avatarFailed.value ? resolvedAvatarUrl.value : null))
+
+watch(
+  () => [
+    props.account?.role,
+    props.account?.id,
+    props.account?.login_id,
+    props.account?.email,
+    props.account?.avatar_url,
+  ],
+  () => {
+    avatarFailed.value = false
+  }
+)
 
 function toggleMenu() {
   menuOpen.value = !menuOpen.value

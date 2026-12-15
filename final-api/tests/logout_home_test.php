@@ -86,36 +86,25 @@ $cliMarker = trim((string) $pdo->query('SELECT marker FROM test_db_marker WHERE 
 checkTrue($cliMarker !== '' && hash_equals($expectedMarker, $cliMarker), 'CLI test_db_marker mismatch');
 
 $baseUrl = rtrim((string) (getenv('CRM_TEST_BASE_URL') ?: 'http://127.0.0.1:8000'), '/');
-$probeTag = bin2hex(random_bytes(4)); $probeFile = "_test_logout_probe_{$probeTag}.php"; $probePath = __DIR__ . '/../app/controller/' . $probeFile; $probeUrl = $baseUrl . '/app/controller/' . $probeFile . '?action=db_info'; $probeCreated = false;
+$probeTag = bin2hex(random_bytes(4));
+$probeFile = "_test_logout_probe_{$probeTag}.php";
+$probePath = __DIR__ . '/../app/controller/' . $probeFile;
+$probeUrl = $baseUrl . '/app/controller/' . $probeFile . '?action=db_info';
+$probeCreated = false;
+
+if (file_exists($probePath)) {
+    fwrite(STDERR, "Refusing to overwrite existing probe file: {$probePath}\n");
+    exit(1);
+}
+
 $loginUrl = $baseUrl . '/app/controller/login.php';
 $sessionUrl = $baseUrl . '/app/controller/session.php';
 $logoutUrl = $baseUrl . '/app/controller/logout.php';
 $customersUrl = $baseUrl . '/app/controller/customers.php';
 $ordersUrl = $baseUrl . '/app/controller/orders.php';
 
-// 1. Strictly read-only verification of CLI test_db_marker & HTTP server reachability before any DB writes
 $dbName = trim((string) $pdo->query('SELECT DATABASE()')->fetchColumn());
 $cHealth = [];
-file_put_contents($probePath, '<?php
-declare(strict_types=1);
-require_once __DIR__ . \'/../common/api.php\';
-require_once __DIR__ . \'/../common/db.php\';
-require_once __DIR__ . \'/../common/session.php\';
-api_init();
-require_method([\'GET\']);
-if (($_GET[\'action\'] ?? \'\') !== \'db_info\') { throw new ApiException(400, \'Unknown probe action.\'); }
-$hdr = trim((string) ($_SERVER[\'HTTP_X_TEST_DB_MARKER\'] ?? \'\'));
-$dbm = \'\';
-try { $dbm = trim((string) db()->query(\'SELECT marker FROM test_db_marker WHERE id = 1 LIMIT 1\')->fetchColumn()); } catch (Throwable $e) { $dbm = \'\'; }
-json_response(true, \'OK\', [\'matched\' => ($hdr !== \'\' && $dbm !== \'\' && hash_equals($hdr, $dbm))], 200);
-', LOCK_EX); $probeCreated = true; $rHealth = req('GET', $probeUrl, null, $cHealth); checkTrue($dbName !== '' && $cliMarker !== '' && $rHealth['status'] === 200 && (($rHealth['body']['data']['matched'] ?? false) === true), 'HTTP test_db_marker mismatch or unverified before DB writes');
-echo "[PASS] 1. Verified read-only test_db_marker (CLI) and HTTP API readiness before DB writes\n";
-
-$cOpt = [];
-checkTrue(req('OPTIONS', $logoutUrl, null, $cOpt)['status'] === 204, 'OPTIONS logout failed');
-checkTrue(req('GET', $logoutUrl, null, $cOpt)['status'] === 405, 'GET logout should return 405');
-checkTrue(req('POST', $logoutUrl, null, $cOpt)['status'] === 401, 'Unauthenticated POST logout should return 401');
-echo "[PASS] 2. Logout CORS (204), method guard (405), and unauthenticated guard (401)\n";
 
 $tag = bin2hex(random_bytes(4));
 $u1Email = "logout_u1_{$tag}@example.com";
@@ -125,6 +114,44 @@ $pass = 'TestPass123';
 $hash = password_hash($pass, PASSWORD_BCRYPT);
 
 try {
+    $probeSrc = <<<'PROBE'
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../common/api.php';
+require_once __DIR__ . '/../common/db.php';
+require_once __DIR__ . '/../common/session.php';
+api_init();
+require_method(['GET']);
+if (($_GET['action'] ?? '') !== 'db_info') {
+    throw new ApiException(400, 'Unknown probe action.');
+}
+$hdr = trim((string) ($_SERVER['HTTP_X_TEST_DB_MARKER'] ?? ''));
+$dbm = '';
+try {
+    $dbm = trim((string) db()->query('SELECT marker FROM test_db_marker WHERE id = 1 LIMIT 1')->fetchColumn());
+} catch (Throwable $e) {
+    $dbm = '';
+}
+json_response(true, 'OK', ['matched' => ($hdr !== '' && $dbm !== '' && hash_equals($hdr, $dbm))], 200);
+PROBE;
+
+    $written = file_put_contents($probePath, $probeSrc, LOCK_EX);
+    checkTrue($written !== false && is_file($probePath), 'Failed to write temporary HTTP probe file');
+    $probeCreated = true;
+
+    // 1. Strictly read-only verification of CLI & HTTP test_db_marker before any DB writes
+    $rHealth = req('GET', $probeUrl, null, $cHealth);
+    checkTrue(
+        $dbName !== '' && $cliMarker !== '' && $rHealth['status'] === 200 && (($rHealth['body']['data']['matched'] ?? false) === true),
+        'HTTP test_db_marker mismatch or unverified before DB writes'
+    );
+    echo "[PASS] 1. Verified read-only test_db_marker (CLI) and HTTP API readiness before DB writes\n";
+
+    $cOpt = [];
+    checkTrue(req('OPTIONS', $logoutUrl, null, $cOpt)['status'] === 204, 'OPTIONS logout failed');
+    checkTrue(req('GET', $logoutUrl, null, $cOpt)['status'] === 405, 'GET logout should return 405');
+    checkTrue(req('POST', $logoutUrl, null, $cOpt)['status'] === 401, 'Unauthenticated POST logout should return 401');
+    echo "[PASS] 2. Logout CORS (204), method guard (405), and unauthenticated guard (401)\n";
     $stmtU = $pdo->prepare('INSERT INTO users (email, password, name, avatar, status, created) VALUES (:e, :p, :n, :a, 1, NOW())');
     $stmtU->execute(['e' => $u1Email, 'p' => $hash, 'n' => 'User One Home', 'a' => 'u1.png']);
     $u1Id = (int) $pdo->lastInsertId();
@@ -182,7 +209,9 @@ try {
 
     echo "\nALL 6 HOME & LOGOUT INTEGRATION TESTS PASSED!\n";
 } finally {
-    if (!empty($probeCreated) && isset($probePath) && is_file($probePath)) { @unlink($probePath); }
+    if ($probeCreated && file_exists($probePath)) {
+        unlink($probePath);
+    }
     if (isset($u1Id)) $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $u1Id]);
     if (isset($u2Id)) $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $u2Id]);
     if (isset($aId)) $pdo->prepare('DELETE FROM admins WHERE id = :id')->execute(['id' => $aId]);

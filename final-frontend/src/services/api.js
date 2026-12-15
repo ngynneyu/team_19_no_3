@@ -120,4 +120,24 @@ export function createApiClient({
   }
 }
 
+
+export function resolveBackendAssetUrl(assetPath, {
+  baseUrl = import.meta.env?.VITE_API_BASE_URL,
+} = {}) {
+  if (typeof assetPath !== 'string') return null
+  const trimmed = assetPath.trim()
+  if (!trimmed) return null
+  if (/^(https?:)?\/\//i.test(trimmed) || trimmed.startsWith('data:image/')) {
+    return trimmed
+  }
+
+  const frontendUrl = new URL(globalThis.location?.href ?? 'http://localhost:5173/')
+  const localApi = new URL('/app/controller/', frontendUrl)
+  localApi.port = '8000'
+  const root = new URL(baseUrl?.trim() || localApi, frontendUrl.origin)
+  const backendRootPath = root.pathname.replace(/\/app\/controller\/?$/, '/')
+  const cleanRel = trimmed.replace(/^\/+/, '')
+  return new URL(cleanRel, `${root.origin}${backendRootPath}`).href
+}
+
 export const api = createApiClient()

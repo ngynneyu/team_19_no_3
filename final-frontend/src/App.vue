@@ -54,15 +54,38 @@ function clearUrlHash() {
 }
 
 let syncInFlight = null
+let sessionEpoch = 0
+let activeSessionAbortController = null
+
+function invalidatePendingSessionChecks() {
+  sessionEpoch += 1
+  if (activeSessionAbortController) {
+    activeSessionAbortController.abort()
+    activeSessionAbortController = null
+  }
+  syncInFlight = null
+}
 
 async function syncActiveSession(forceAccountReset = false) {
   if (!currentAccount.value || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
+
   syncInFlight = (async () => {
     try {
-      const { data } = await api.getSession()
-      if (!data) return
+      const { data } = await api.getSession({ signal: controller.signal })
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        !currentAccount.value ||
+        !data
+      ) {
+        return
+      }
 
       const prev = currentAccount.value
       const accountChanged =
@@ -70,6 +93,7 @@ async function syncActiveSession(forceAccountReset = false) {
         !prev ||
         prev.role !== data.role ||
         prev.name !== data.name ||
+        prev.avatar_url !== data.avatar_url ||
         prev.last_login !== data.last_login
 
       currentAccount.value = data
@@ -89,11 +113,25 @@ async function syncActiveSession(forceAccountReset = false) {
         }
       }
     } catch (error) {
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        !currentAccount.value ||
+        error?.name === 'AbortError'
+      ) {
+        return
+      }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
       }
     } finally {
-      syncInFlight = null
+      if (activeSessionAbortController === controller) {
+        activeSessionAbortController = null
+      }
+      if (epoch === sessionEpoch) {
+        syncInFlight = null
+      }
     }
   })()
 
@@ -102,7 +140,7 @@ async function syncActiveSession(forceAccountReset = false) {
 
 async function navigateTo(route) {
   await syncActiveSession()
-  if (!currentAccount.value) return
+  if (!currentAccount.value || loggingOut.value) return
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     await handleWrongRoleNavigation(route)
     return
@@ -112,6 +150,7 @@ async function navigateTo(route) {
 }
 
 function redirectToLogin(message, type = 'error') {
+  invalidatePendingSessionChecks()
   currentAccount.value = null
   form.password = ''
   clearUrlHash()
@@ -174,12 +213,20 @@ function clearErrors() {
 }
 
 async function fetchCurrentSession() {
+  invalidatePendingSessionChecks()
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
   checkingSession.value = true
   try {
-    const { data } = await api.getSession()
+    const { data } = await api.getSession({ signal: controller.signal })
+    if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
     currentAccount.value = data
     enforceRouteAccess(currentRoute.value)
   } catch (error) {
+    if (epoch !== sessionEpoch || controller.signal.aborted || error?.name === 'AbortError') {
+      return
+    }
     currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
       if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
@@ -190,11 +237,17 @@ async function fetchCurrentSession() {
       bannerMessage.value = error.message
     }
   } finally {
-    checkingSession.value = false
+    if (activeSessionAbortController === controller) {
+      activeSessionAbortController = null
+    }
+    if (epoch === sessionEpoch) {
+      checkingSession.value = false
+    }
   }
 }
 
 async function handleLogin() {
+  invalidatePendingSessionChecks()
   clearErrors()
   submitting.value = true
   try {
@@ -227,6 +280,7 @@ async function handleLogin() {
 }
 
 async function handleLogout() {
+  invalidatePendingSessionChecks()
   loggingOut.value = true
   clearErrors()
   try {

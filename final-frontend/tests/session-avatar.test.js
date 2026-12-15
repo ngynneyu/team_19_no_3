@@ -1,0 +1,376 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
+import { createRenderer, defineComponent, h, nextTick, reactive } from 'vue'
+import { resolveBackendAssetUrl } from '../src/services/api.js'
+
+const { createApp: createHeadlessApp } = createRenderer({
+  patchProp(el, key, _prevValue, nextValue) {
+    el.props[key] = nextValue
+  },
+  insert(child, parent, anchor) {
+    child.parentNode = parent
+    const idx = anchor ? parent.children.indexOf(anchor) : -1
+    if (idx >= 0) parent.children.splice(idx, 0, child)
+    else parent.children.push(child)
+  },
+  remove(child) {
+    const parent = child.parentNode
+    if (!parent) return
+    const idx = parent.children.indexOf(child)
+    if (idx >= 0) parent.children.splice(idx, 1)
+    child.parentNode = null
+  },
+  createElement(type) {
+    return {
+      type,
+      props: {},
+      children: [],
+      parentNode: null,
+      value: '',
+      style: {},
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      removeAttribute() {},
+      contains() { return false },
+    }
+  },
+  createText(text) {
+    return { type: '#text', text, parentNode: null }
+  },
+  createComment(text) {
+    return { type: '#comment', text, parentNode: null }
+  },
+  setText(node, text) {
+    node.text = text
+  },
+  setElementText(node, text) {
+    node.children = [{ type: '#text', text, parentNode: node }]
+  },
+  parentNode(node) {
+    return node.parentNode
+  },
+  nextSibling(node) {
+    const parent = node.parentNode
+    if (!parent) return null
+    const idx = parent.children.indexOf(node)
+    return idx >= 0 ? parent.children[idx + 1] ?? null : null
+  },
+})
+
+function makeRootContainer() {
+  return { type: 'root', props: {}, children: [], parentNode: null }
+}
+
+function serializeNode(node) {
+  if (!node) return ''
+  if (node.type === '#text') return String(node.text ?? '')
+  if (node.type === '#comment') return ''
+  const attrs = Object.entries(node.props || {})
+    .filter(([k, v]) => v !== undefined && v !== null && v !== false && !k.startsWith('on'))
+    .map(([k, v]) => {
+      if (k === 'class') {
+        const cls = Array.isArray(v)
+          ? v.flatMap((x) => (typeof x === 'string' ? [x] : Object.keys(x || {}).filter((key) => x[key]))).join(' ')
+          : String(v)
+        return ` class="${cls}"`
+      }
+      return ` ${k}="${String(v)}"`
+    })
+    .join('')
+  const inner = (node.children || []).map(serializeNode).join('')
+  return `<${node.type}${attrs}>${inner}</${node.type}>`
+}
+
+function findNode(node, predicate) {
+  if (!node) return null
+  if (predicate(node)) return node
+  for (const child of node.children || []) {
+    const found = findNode(child, predicate)
+    if (found) return found
+  }
+  return null
+}
+
+function createWindowStub() {
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  const win = {
+    location: {
+      href: 'http://localhost:5173/',
+      origin: 'http://localhost:5173',
+      pathname: '/',
+      search: '',
+      hash: '',
+    },
+    history: {
+      replaceState(_s, _t, url) {
+        const idx = String(url).indexOf('#')
+        win.location.hash = idx >= 0 ? String(url).slice(idx) : ''
+      },
+    },
+    localStorage: { setItem() {}, getItem() { return null } },
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  return { doc, win }
+}
+
+async function loadSfcComponent(filePath, id, extraDeps = {}) {
+  const source = readFileSync(filePath, 'utf8')
+  const { descriptor } = parse(source, { filename: filePath })
+  const scriptCompiled = compileScript(descriptor, {
+    id,
+    inlineTemplate: false,
+  })
+  const templateCompiled = compileTemplate({
+    source: descriptor.template.content,
+    filename: filePath,
+    id,
+    scoped: descriptor.styles.some((s) => s.scoped),
+    compilerOptions: {
+      bindingMetadata: scriptCompiled.bindings,
+    },
+  })
+
+  const renderCode = templateCompiled.code
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
+    .replace(/export function render/, 'function render')
+
+  const renderFn = new Function('__deps', `${renderCode}; return render;`)(extraDeps)
+
+  let scriptCode = scriptCompiled.content
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
+    .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
+    .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
+    .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
+    .replace(/export default\s+/, 'const __sfc__ = ')
+
+  return new Function('__deps', `${scriptCode}; __sfc__.render = __deps.render; return __sfc__;`)(
+    { ...extraDeps, render: renderFn }
+  )
+}
+
+test('resolveBackendAssetUrl trỏ ảnh tương đối về cổng backend 8000 thay vì Vite 5173', () => {
+  assert.equal(
+    resolveBackendAssetUrl('/web/avatar/user1.png'),
+    'http://localhost:8000/web/avatar/user1.png'
+  )
+  assert.equal(
+    resolveBackendAssetUrl('web/avatar/user2.png'),
+    'http://localhost:8000/web/avatar/user2.png'
+  )
+  assert.equal(
+    resolveBackendAssetUrl('/web/avatar/user3.png', {
+      baseUrl: 'http://localhost:8000/crm/final-api/app/controller',
+    }),
+    'http://localhost:8000/crm/final-api/web/avatar/user3.png'
+  )
+  assert.equal(resolveBackendAssetUrl(null), null)
+  assert.equal(resolveBackendAssetUrl('   '), null)
+})
+
+test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi đổi URL/tài khoản, và dùng SVG mặc định khi trống avatar', async () => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const AppHeader = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/AppHeader.vue', import.meta.url)),
+    'app-header-test',
+    { vue, apiModule, routesModule }
+  )
+
+  const { doc, win } = createWindowStub()
+  globalThis.window = win
+  globalThis.document = doc
+  try {
+    const state = reactive({
+      account: {
+        id: 1,
+        role: 'user',
+        name: 'Nguyễn Văn A',
+        avatar_url: '/web/avatar/u1.png',
+        last_login: '2026-12-15 10:00:00',
+      },
+    })
+
+    const rootEl = makeRootContainer()
+    const app = createHeadlessApp({
+      render: () => h(AppHeader, { account: state.account }),
+    })
+    app.mount(rootEl)
+
+    // 1. User có avatar thật -> tải từ backend 8000 thay vì Vite 5173
+    let html = serializeNode(rootEl)
+    assert.match(html, /<img[^>]+src="http:\/\/localhost:8000\/web\/avatar\/u1\.png"/)
+    assert.doesNotMatch(html, /5173\/web\/avatar/)
+
+    // 2. Giả lập sự kiện @error khi ảnh hỏng -> rơi về icon mặc định
+    const imgNode = findNode(rootEl, (n) => n.type === 'img')
+    assert.ok(imgNode && typeof imgNode.props.onError === 'function')
+    imgNode.props.onError()
+    await nextTick()
+    html = serializeNode(rootEl)
+    assert.doesNotMatch(html, /<img/)
+    assert.match(html, /avatar-circle--default/)
+
+    // 3. Đổi tài khoản hoặc URL ảnh mới -> tự động reset lỗi ảnh và hiển thị lại <img>
+    state.account = {
+      id: 3,
+      role: 'user',
+      name: 'User Ảnh Mới',
+      avatar_url: '/web/avatar/valid-new.png',
+      last_login: '2026-12-15 10:10:00',
+    }
+    await nextTick()
+    html = serializeNode(rootEl)
+    assert.match(html, /<img[^>]+src="http:\/\/localhost:8000\/web\/avatar\/valid-new\.png"/)
+
+    // 4. User để trống avatar -> hiển thị icon SVG mặc định
+    state.account = {
+      id: 2,
+      role: 'user',
+      name: 'Trần Thị B',
+      avatar_url: null,
+      last_login: '2026-12-15 10:05:00',
+    }
+    await nextTick()
+    html = serializeNode(rootEl)
+    assert.doesNotMatch(html, /<img/)
+    assert.match(html, /avatar-circle--default/)
+
+    app.unmount()
+  } finally {
+    delete globalThis.window
+    delete globalThis.document
+  }
+})
+
+test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm Logout và giữ nguyên form đăng nhập', async () => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const stubComp = defineComponent({ render: () => h('div') })
+
+  const adminSession = {
+    role: 'admin',
+    login_id: 'admin_root',
+    name: 'Quản trị viên',
+    last_login: '2026-12-15 09:00:00',
+  }
+
+  let releaseStaleSession200
+  let staleSignal
+  const staleSessionPromise = new Promise((resolve) => {
+    releaseStaleSession200 = () => resolve({ data: adminSession })
+  })
+
+  let sessionCallCount = 0
+  let logoutCalled = false
+
+  const mockApi = {
+    async getSession({ signal } = {}) {
+      sessionCallCount += 1
+      if (sessionCallCount === 1) {
+        return { data: adminSession }
+      }
+      if (sessionCallCount === 2) {
+        staleSignal = signal
+        assert.ok(signal instanceof AbortSignal)
+        return staleSessionPromise
+      }
+      throw new apiModule.ApiError('http', {
+        status: 401,
+        code: 401,
+        message: 'Vui lòng đăng nhập lại.',
+      })
+    },
+    async logout() {
+      logoutCalled = true
+      return { data: null }
+    },
+  }
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'app-race-test',
+    {
+      vue,
+      AppHeader: stubComp,
+      CustomerList: stubComp,
+      OrderList: stubComp,
+      apiModule: {
+        ...apiModule,
+        api: mockApi,
+      },
+      routesModule,
+    }
+  )
+
+  const { doc, win } = createWindowStub()
+  globalThis.window = win
+  globalThis.document = doc
+  try {
+    let appState
+    const RootHarness = defineComponent({
+      setup() {
+        const state = App.setup({}, { emit() {}, expose() {} })
+        appState = state
+        return state
+      },
+      render: App.render,
+    })
+
+    const rootEl = makeRootContainer()
+    const app = createHeadlessApp(RootHarness)
+    app.mount(rootEl)
+
+    // Chờ fetchCurrentSession() trong onMounted hoàn tất -> đang ở Home Admin
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+    assert.equal(sessionCallCount, 1)
+    assert.equal(appState.currentAccount.value?.role, 'admin')
+    assert.match(serializeNode(rootEl), /Trang chủ Quản trị viên/)
+
+    // Bắt đầu kiểm tra phiên đang bay (bị giữ chậm)
+    const inFlightCheck = appState.syncActiveSession()
+    assert.equal(sessionCallCount, 2)
+
+    // Trong lúc GET session.php cũ chưa về, người dùng bấm Logout
+    await appState.handleLogout()
+    await nextTick()
+    assert.equal(logoutCalled, true)
+    assert.equal(staleSignal.aborted, true)
+    assert.equal(appState.currentAccount.value, null)
+    assert.match(serializeNode(rootEl), /class="login-form"/)
+
+    // Phiên mới gọi GET session.php -> nhận 401
+    await assert.rejects(() => mockApi.getSession(), { status: 401 })
+
+    // Phản hồi GET session.php 200 cũ đến sau cùng
+    releaseStaleSession200()
+    await inFlightCheck
+    await nextTick()
+
+    // Xác nhận currentAccount KHÔNG bị ghi đè và DOM đang mount vẫn giữ form đăng nhập
+    assert.equal(appState.currentAccount.value, null)
+    const htmlAfterStale = serializeNode(rootEl)
+    assert.match(htmlAfterStale, /class="login-form"/)
+    assert.doesNotMatch(htmlAfterStale, /Trang chủ Quản trị viên/)
+
+    app.unmount()
+  } finally {
+    delete globalThis.window
+    delete globalThis.document
+  }
+})
