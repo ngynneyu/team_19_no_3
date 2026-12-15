@@ -43,7 +43,49 @@ function clearUrlHash() {
   currentRoute.value = 'home'
 }
 
-function navigateTo(route) {
+let syncInFlight = null
+
+async function syncActiveSession() {
+  if (!currentAccount.value || loggingOut.value || checkingSession.value) return
+  if (syncInFlight) return syncInFlight
+
+  syncInFlight = (async () => {
+    try {
+      const { data } = await api.getSession()
+      if (!data) return
+
+      const prev = currentAccount.value
+      const accountChanged = !prev || prev.role !== data.role || prev.id !== data.id
+      currentAccount.value = data
+
+      if (!canRoleAccessRoute(data.role, currentRoute.value)) {
+        await handleWrongRoleNavigation(currentRoute.value)
+        return
+      }
+
+      if (accountChanged) {
+        bannerType.value = 'info'
+        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
+      }
+    } finally {
+      syncInFlight = null
+    }
+  })()
+
+  return syncInFlight
+}
+
+async function navigateTo(route) {
+  await syncActiveSession()
+  if (!currentAccount.value) return
+  if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    await handleWrongRoleNavigation(route)
+    return
+  }
   window.location.hash = `#${route}`
   currentRoute.value = route
 }
@@ -92,10 +134,11 @@ function enforceRouteAccess(route) {
   }
 }
 
-function updateRoute() {
+async function updateRoute() {
   const nextRoute = parseHashRoute()
   currentRoute.value = nextRoute
   if (!checkingSession.value) {
+    await syncActiveSession()
     enforceRouteAccess(nextRoute)
   }
 }
@@ -181,12 +224,24 @@ async function handleLogout() {
   }
 }
 
+function onVisibilityOrFocus() {
+  if (document.visibilityState === 'visible') {
+    syncActiveSession()
+  }
+}
+
 onMounted(() => {
   window.addEventListener('hashchange', updateRoute)
+  window.addEventListener('focus', onVisibilityOrFocus)
+  document.addEventListener('visibilitychange', onVisibilityOrFocus)
   fetchCurrentSession()
 })
 
-onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', updateRoute)
+  window.removeEventListener('focus', onVisibilityOrFocus)
+  document.removeEventListener('visibilitychange', onVisibilityOrFocus)
+})
 </script>
 
 <template>
