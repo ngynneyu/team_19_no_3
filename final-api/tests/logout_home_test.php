@@ -93,10 +93,12 @@ $logoutUrl = $baseUrl . '/app/controller/logout.php';
 $customersUrl = $baseUrl . '/app/controller/customers.php';
 $ordersUrl = $baseUrl . '/app/controller/orders.php';
 
-// Strictly read-only DB marker & config verification before any DB writes
+// 1. Strictly read-only verification of CLI test_db_marker & HTTP server reachability before any DB writes
 $dbName = trim((string) $pdo->query('SELECT DATABASE()')->fetchColumn());
-checkTrue($dbName !== '' && $cliMarker !== '', 'Invalid test database configuration or marker');
-echo "[PASS] 1. Verified read-only test_db_marker and DB config before DB writes\n";
+$cHealth = [];
+$rHealth = req('GET', $sessionUrl, null, $cHealth);
+checkTrue($dbName !== '' && $cliMarker !== '' && $rHealth['status'] === 401 && is_array($rHealth['body']), 'CLI marker or HTTP server health check failed before DB writes');
+echo "[PASS] 1. Verified read-only test_db_marker (CLI) and HTTP API readiness before DB writes\n";
 
 $cOpt = [];
 checkTrue(req('OPTIONS', $logoutUrl, null, $cOpt)['status'] === 204, 'OPTIONS logout failed');
@@ -124,6 +126,7 @@ try {
     // User 1 login -> session -> logout -> stale cookie blocked
     $cU1 = [];
     $rLogin1 = req('POST', $loginUrl, ['identifier' => $u1Email, 'password' => $pass], $cU1);
+    // Confirms HTTP server is connected to the exact same isolated test DB as CLI
     checkTrue($rLogin1['status'] === 200 && ($rLogin1['body']['data']['role'] ?? '') === 'user', 'User 1 login failed');
     checkTrue(($rLogin1['body']['data']['avatar_url'] ?? '') === '/web/avatar/u1.png', 'User 1 avatar_url mismatch');
     $staleSid = $cU1['CRM_SID'] ?? '';

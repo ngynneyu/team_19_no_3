@@ -224,9 +224,13 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
 
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel-card">
-        <p class="muted-text">Bạn không có quyền truy cập trang này. Đang chuyển về màn hình đăng nhập...</p>
+        <p class="muted-text">
+          {{ loggingOut
+            ? 'Bạn không có quyền truy cập trang này. Đang chuyển về màn hình đăng nhập...'
+            : 'Bạn không có quyền truy cập trang này. Không thể đăng xuất tự động do lỗi kết nối, vui lòng kiểm tra mạng và bấm nút bên dưới để thử lại.' }}
+        </p>
         <button type="button" class="btn-primary" :disabled="loggingOut" @click="handleLogout">
-          {{ loggingOut ? 'Đang xử lý...' : 'Quay về đăng nhập' }}
+          {{ loggingOut ? 'Đang xử lý...' : 'Thử đăng xuất lại' }}
         </button>
       </section>
     </main>
