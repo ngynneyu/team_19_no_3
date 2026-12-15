@@ -374,3 +374,77 @@ test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm 
     delete globalThis.document
   }
 })
+
+test('App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) hiển thị form đăng nhập, không treo kiểm tra phiên', async () => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const stubComp = defineComponent({ render: () => h('div') })
+
+  const mockApi = {
+    async getSession() {
+      throw new apiModule.ApiError('http', {
+        status: 401,
+        code: 401,
+        message: 'Vui lòng đăng nhập lại.',
+      })
+    },
+  }
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'app-unauth-route-test',
+    {
+      vue,
+      AppHeader: stubComp,
+      CustomerList: stubComp,
+      OrderList: stubComp,
+      apiModule: {
+        ...apiModule,
+        api: mockApi,
+      },
+      routesModule,
+    }
+  )
+
+  for (const hash of ['#home', '#customers', '#orders']) {
+    const { doc, win } = createWindowStub()
+    win.location.hash = hash
+    win.location.href = `http://localhost:5173/${hash}`
+    globalThis.window = win
+    globalThis.document = doc
+    try {
+      let appState
+      const RootHarness = defineComponent({
+        setup() {
+          const state = App.setup({}, { emit() {}, expose() {} })
+          appState = state
+          return state
+        },
+        render: App.render,
+      })
+
+      const rootEl = makeRootContainer()
+      const app = createHeadlessApp(RootHarness)
+      app.mount(rootEl)
+
+      await new Promise((r) => setTimeout(r, 0))
+      await nextTick()
+
+      const html = serializeNode(rootEl)
+      assert.equal(appState.checkingSession.value, false, `${hash} không được treo checkingSession`)
+      assert.equal(appState.currentAccount.value, null)
+      assert.doesNotMatch(html, /Đang kiểm tra phiên đăng nhập/)
+      assert.match(html, /class="login-form"/)
+      if (hash !== '#home') {
+        assert.equal(win.location.hash, '')
+        assert.equal(appState.bannerMessage.value, 'Vui lòng đăng nhập lại.')
+      }
+
+      app.unmount()
+    } finally {
+      delete globalThis.window
+      delete globalThis.document
+    }
+  }
+})

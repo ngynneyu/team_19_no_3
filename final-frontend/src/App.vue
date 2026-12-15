@@ -151,6 +151,7 @@ async function navigateTo(route) {
 
 function redirectToLogin(message, type = 'error') {
   invalidatePendingSessionChecks()
+  checkingSession.value = false
   currentAccount.value = null
   form.password = ''
   clearUrlHash()
