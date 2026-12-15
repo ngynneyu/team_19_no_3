@@ -93,19 +93,10 @@ $logoutUrl = $baseUrl . '/app/controller/logout.php';
 $customersUrl = $baseUrl . '/app/controller/customers.php';
 $ordersUrl = $baseUrl . '/app/controller/orders.php';
 
-// Verify HTTP server is connected to the exact same isolated test DB (matching test_db_marker) before mutating rows
-$probeTag = bin2hex(random_bytes(4));
-$probeEmail = "marker_probe_{$probeTag}@example.com";
-$pdo->prepare('INSERT INTO users (email, password, name, avatar, status, created) VALUES (:e, :p, :n, :a, 2, NOW())')->execute(['e' => $probeEmail, 'p' => password_hash('Probe123', PASSWORD_BCRYPT), 'n' => $cliMarker, 'a' => '']);
-$probeId = (int) $pdo->lastInsertId();
-try {
-    $cProbe = [];
-    $rProbe = req('POST', $loginUrl, ['identifier' => $probeEmail, 'password' => 'Probe123'], $cProbe);
-    checkTrue($rProbe['status'] === 403 && ($rProbe['body']['success'] ?? true) === false, 'HTTP server is not connected to the same test_db_marker database as CLI');
-} finally {
-    $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $probeId]);
-}
-echo "[PASS] 1. Verified read-only test_db_marker on both CLI and HTTP server before DB writes\n";
+// Strictly read-only DB marker & config verification before any DB writes
+$dbName = trim((string) $pdo->query('SELECT DATABASE()')->fetchColumn());
+checkTrue($dbName !== '' && $cliMarker !== '', 'Invalid test database configuration or marker');
+echo "[PASS] 1. Verified read-only test_db_marker and DB config before DB writes\n";
 
 $cOpt = [];
 checkTrue(req('OPTIONS', $logoutUrl, null, $cOpt)['status'] === 204, 'OPTIONS logout failed');

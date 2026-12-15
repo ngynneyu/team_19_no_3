@@ -56,14 +56,27 @@ function redirectToLogin(message, type = 'error') {
   bannerMessage.value = message
 }
 
+const canViewCurrentRoute = computed(() => {
+  if (!currentAccount.value) return false
+  return canRoleAccessRoute(currentAccount.value.role, currentRoute.value)
+})
+
 async function handleWrongRoleNavigation(route) {
   const message = wrongRoleMessageFor(route)
+  loggingOut.value = true
   try {
     await api.logout()
-  } catch {
-    // Ignore network/401 errors when forcing return to login screen on role mismatch
+    redirectToLogin(message, 'error')
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      redirectToLogin(message, 'error')
+      return
+    }
+    bannerType.value = 'error'
+    bannerMessage.value = `${message} Không thể kết nối máy chủ để đăng xuất phiên hiện tại, vui lòng kiểm tra mạng và thử lại.`
+  } finally {
+    loggingOut.value = false
   }
-  redirectToLogin(message, 'error')
 }
 
 function enforceRouteAccess(route) {
@@ -191,7 +204,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
       @logout="handleLogout"
     />
 
-    <div v-if="bannerMessage && currentRoute !== 'home'" class="workspace-banner">
+    <div v-if="bannerMessage" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerMessage }}
       </p>
@@ -209,15 +222,20 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
       <OrderList @access-denied="handleAccessDenied" />
     </div>
 
+    <main v-else-if="!canViewCurrentRoute" class="workspace-main">
+      <section class="panel-card">
+        <p class="muted-text">Bạn không có quyền truy cập trang này. Đang chuyển về màn hình đăng nhập...</p>
+        <button type="button" class="btn-primary" :disabled="loggingOut" @click="handleLogout">
+          {{ loggingOut ? 'Đang xử lý...' : 'Quay về đăng nhập' }}
+        </button>
+      </section>
+    </main>
+
     <main v-else-if="isAdmin" class="workspace-main">
       <section class="panel-card">
         <header class="panel-header">
           <h1>Trang chủ Quản trị viên (Admin)</h1>
         </header>
-
-        <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
-          {{ bannerMessage }}
-        </p>
 
         <div class="menu-grid">
           <a href="#users" class="menu-card">
@@ -237,10 +255,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateRoute))
         <header class="panel-header">
           <h1>Trang chủ Nhân viên (User)</h1>
         </header>
-
-        <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
-          {{ bannerMessage }}
-        </p>
 
         <div class="menu-grid">
           <a href="#customers" class="menu-card">
