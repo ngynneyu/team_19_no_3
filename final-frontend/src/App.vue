@@ -32,6 +32,16 @@ const loggingOut = ref(false)
 const checkingSession = ref(true)
 const currentAccount = ref(null)
 const currentRoute = ref(parseHashRoute())
+const sessionVersion = ref(0)
+const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
+
+function notifyOtherTabsSessionChanged() {
+  try {
+    window.localStorage.setItem(TAB_SYNC_STORAGE_KEY, `${Date.now()}_${Math.random()}`)
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
 
 const isAdmin = computed(() => currentAccount.value?.role === 'admin')
 const isUser = computed(() => currentAccount.value?.role === 'user')
@@ -45,7 +55,7 @@ function clearUrlHash() {
 
 let syncInFlight = null
 
-async function syncActiveSession() {
+async function syncActiveSession(forceAccountReset = false) {
   if (!currentAccount.value || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
@@ -55,17 +65,28 @@ async function syncActiveSession() {
       if (!data) return
 
       const prev = currentAccount.value
-      const accountChanged = !prev || prev.role !== data.role || prev.id !== data.id
+      const accountChanged =
+        forceAccountReset ||
+        !prev ||
+        prev.role !== data.role ||
+        prev.name !== data.name ||
+        prev.last_login !== data.last_login
+
       currentAccount.value = data
 
-      if (!canRoleAccessRoute(data.role, currentRoute.value)) {
-        await handleWrongRoleNavigation(currentRoute.value)
-        return
-      }
-
       if (accountChanged) {
+        sessionVersion.value += 1
         bannerType.value = 'info'
-        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
+        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name}.`
+
+        if (!canRoleAccessRoute(data.role, currentRoute.value)) {
+          currentRoute.value = 'home'
+          window.history.replaceState(
+            null,
+            '',
+            window.location.pathname + window.location.search + '#home'
+          )
+        }
       }
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
@@ -135,11 +156,10 @@ function enforceRouteAccess(route) {
 }
 
 async function updateRoute() {
-  const nextRoute = parseHashRoute()
-  currentRoute.value = nextRoute
+  currentRoute.value = parseHashRoute()
   if (!checkingSession.value) {
     await syncActiveSession()
-    enforceRouteAccess(nextRoute)
+    enforceRouteAccess(currentRoute.value)
   }
 }
 
@@ -183,6 +203,8 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
+    sessionVersion.value += 1
+    notifyOtherTabsSessionChanged()
     form.password = ''
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
@@ -209,6 +231,7 @@ async function handleLogout() {
   clearErrors()
   try {
     await api.logout()
+    notifyOtherTabsSessionChanged()
     redirectToLogin('Đã đăng xuất.', 'info')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
@@ -230,9 +253,16 @@ function onVisibilityOrFocus() {
   }
 }
 
+function onStorageSync(event) {
+  if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
+    syncActiveSession(true)
+  }
+}
+
 onMounted(() => {
   window.addEventListener('hashchange', updateRoute)
   window.addEventListener('focus', onVisibilityOrFocus)
+  window.addEventListener('storage', onStorageSync)
   document.addEventListener('visibilitychange', onVisibilityOrFocus)
   fetchCurrentSession()
 })
@@ -240,6 +270,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', updateRoute)
   window.removeEventListener('focus', onVisibilityOrFocus)
+  window.removeEventListener('storage', onStorageSync)
   document.removeEventListener('visibilitychange', onVisibilityOrFocus)
 })
 </script>
@@ -274,7 +305,7 @@ onBeforeUnmount(() => {
       <div class="subpage-back">
         <a href="#home" class="btn-link">← Về trang chủ</a>
       </div>
-      <OrderList @access-denied="handleAccessDenied" />
+      <OrderList :key="`orders-${sessionVersion}`" @access-denied="handleAccessDenied" />
     </div>
 
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
