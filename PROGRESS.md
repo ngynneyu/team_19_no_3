@@ -128,7 +128,7 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
 ### T2 và T4 · Danh sách đơn hàng
 
 - [ ] **C-BB-02 · No11 · Tìm kiếm, tổng tiền và xóa**
-  - [ ] **T2** — Ghép đơn với đúng khách của user hiện tại. Tìm theo mã hoặc tên khách và tên sản phẩm. Kiểm tra danh sách trống và dữ liệu của hai user.
+  - [x] **T2** — [#23](https://github.com/ngynneyu/team_19_no_3/pull/23) và [#24](https://github.com/ngynneyu/team_19_no_3/pull/24) đã ghép No11 vào Home User. [Đối chiếu SQL, API và Vue](docs/issue-9-no11-t2.md) cho hai User, kết quả rỗng, thứ tự đơn, quyền và đăng xuất thật.
   - [ ] **T4** — Bổ sung nhiều trạng thái thanh toán, ngày đặt từ/đến và phân trang 10/20. Tính doanh thu, đã thu, còn phải thu trên **toàn bộ kết quả sau lọc**, kể cả các trang chưa mở. Loại đơn hủy khỏi doanh thu.
   - [ ] **T4** — Xác nhận trước khi xóa, kiểm tra đúng chủ tại PHP và tải lại tổng tiền. Xóa hoặc hủy đơn không tự đổi khách về Lead.
 
