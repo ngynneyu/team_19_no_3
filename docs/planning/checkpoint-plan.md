@@ -2,23 +2,23 @@
 
 Ngày cập nhật 12/12/2026 · [main trên GitHub](https://github.com/ngynneyu/team_19_no_3/tree/main) · [Milestone T2](https://github.com/ngynneyu/team_19_no_3/milestone/1) · [Danh sách issue](https://github.com/ngynneyu/team_19_no_3/issues)
 
-**Chưa đủ điều kiện demo T2.** Phân công đã chốt Hưng A, Vinh B, Uyên C. Uyên đã kiểm tra môi trường và kết nối DB. Cần nhận kết quả môi trường của Hưng/Vinh, bàn giao SQL từng mảng, xác minh cách đăng nhập admin và ghép hai trang tìm kiếm. Trạng thái nghiệm thu được theo dõi tại [PROGRESS](../PROGRESS.md).
+**Chưa đủ điều kiện demo T2.** Phân công đã chốt Hưng A, Vinh B, Uyên C. Uyên đã kiểm tra môi trường và kết nối DB. Cần nhận kết quả môi trường của Hưng/Vinh, bàn giao SQL từng mảng, xác minh cách đăng nhập admin và ghép hai trang tìm kiếm. Trạng thái nghiệm thu được theo dõi tại [PROGRESS](../../PROGRESS.md).
 
 ## Căn cứ và kết quả rà soát
 
-Dùng [phân công chung và No.3](requirements/assigne_list.md) dòng 1–54, phần No3 để xác định BB/NC và hạn. Dùng [đặc tả](requirements/No3_quan_ly_khach_hang_crm.md) để kiểm từng trường, thông báo, điều kiện lưu, thứ tự hiển thị và trường hợp lỗi. [HTML](requirements/No3_quan_ly_khach_hang_crm.html) minh họa No1–14. [Ghi chú giảng viên](requirements/lecturer-note.md) bổ sung quy định nộp và mật khẩu. Đã so nội dung ba tệp và năm tệp PHP trong repo với bản gốc tại `cuoi ky/cuoi ky`, trùng sau chuẩn hóa xuống dòng.
+Dùng [phân công chung và No.3](../requirements/assigne_list.md) dòng 1–54, phần No3 để xác định BB/NC và hạn. Dùng [đặc tả](../requirements/No3_quan_ly_khach_hang_crm.md) để kiểm từng trường, thông báo, điều kiện lưu, thứ tự hiển thị và trường hợp lỗi. [HTML](../requirements/No3_quan_ly_khach_hang_crm.html) minh họa No1–14. [Ghi chú giảng viên](../requirements/lecturer-note.md) bổ sung quy định nộp và mật khẩu. Đã so nội dung ba tệp và năm tệp PHP trong repo với bản gốc tại `cuoi ky/cuoi ky`, trùng sau chuẩn hóa xuống dòng.
 
 ### Quy ước dự án và kết quả đối chiếu
 
-- Phân công và vòng review đã được đồng bộ trong [README](../README.md), [PROGRESS](../PROGRESS.md) và [CONTRIBUTING](../CONTRIBUTING.md). Hưng review Uyên, Vinh review Hưng, Uyên review Vinh.
+- Phân công và vòng review đã được đồng bộ trong [README](../../README.md), [PROGRESS](../../PROGRESS.md) và [CONTRIBUTING](../../CONTRIBUTING.md). Hưng review Uyên, Vinh review Hưng, Uyên review Vinh.
 - Đã xác minh quyền GitHub của Uyên là admin, Hưng và Vinh là write. [Issue #3](https://github.com/ngynneyu/team_19_no_3/issues/3) tiếp tục ghi kết quả môi trường từng máy. Lệnh clone dùng repository `ngynneyu/team_19_no_3`.
-- API ví dụ [announcement](../final-api/app/model/announcement.php) cần bảng riêng. Giữ mẫu, không đưa bảng đó vào năm bảng CRM hay dùng endpoint mẫu làm bằng chứng hoàn thành CRM.
+- API ví dụ [announcement](../../final-api/app/model/announcement.php) cần bảng riêng. Giữ mẫu, không đưa bảng đó vào năm bảng CRM hay dùng endpoint mẫu làm bằng chứng hoàn thành CRM.
 
 ### Mức đáp ứng đề bài
 
 - Đề yêu cầu mỗi người làm trọn DB → PHP → Vue theo mảng. Nhóm đã chốt phân công theo bảng dưới, gồm cả SQL riêng của từng người.
-- [App.vue](../final-frontend/src/App.vue) chỉ là trang giữ chỗ. PHP mới có PDO, JSON/CORS, validate/phân trang và mẫu announcement. [database](../database/README.md) chưa có SQL. [Kế hoạch test](testing.md) chưa có kết quả nghiệp vụ. Thiếu toàn bộ luồng T2, các mục sau chưa đến hạn. Chưa thấy triển khai ngoài phạm vi.
-- Máy Uyên đã kiểm tra PHP CLI và Apache 8.6.0, đủ sáu extension, lint 5/5 tệp, Node 26.14.0, Vue 3.5.47, npm ci/build/dev thành công. PDO dùng [db.php](../final-api/app/common/db.php) kết nối `final_course` trên MariaDB 10.4.32, SELECT 1 trả 1. Lỗi 2002 trước đó đã hết. Có [bình luận và hai ảnh minh chứng ở #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chưa kiểm thử Oracle MySQL hay xác nhận máy Hưng/Vinh. [Biên bản khởi tạo](bootstrap-check.md) phản ánh lần kiểm tra cũ ngày 07/12.
+- [App.vue](../../final-frontend/src/App.vue) chỉ là trang giữ chỗ. PHP mới có PDO, JSON/CORS, validate/phân trang và mẫu announcement. [database](../../database/README.md) chưa có SQL. [Kế hoạch test](../testing/testing.md) chưa có kết quả nghiệp vụ. Thiếu toàn bộ luồng T2, các mục sau chưa đến hạn. Chưa thấy triển khai ngoài phạm vi.
+- Máy Uyên đã kiểm tra PHP CLI và Apache 8.6.0, đủ sáu extension, lint 5/5 tệp, Node 26.14.0, Vue 3.5.47, npm ci/build/dev thành công. PDO dùng [db.php](../../final-api/app/common/db.php) kết nối `final_course` trên MariaDB 10.4.32, SELECT 1 trả 1. Lỗi 2002 trước đó đã hết. Có [bình luận và hai ảnh minh chứng ở #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chưa kiểm thử Oracle MySQL hay xác nhận máy Hưng/Vinh. [Biên bản khởi tạo](../testing/bootstrap-check.md) phản ánh lần kiểm tra cũ ngày 07/12.
 - **Mật khẩu admin** — Giảng viên đã xác nhận ngày 09/12 giữ nguyên schema admins. No3 dòng 153, 202 chỉ nói giữ cơ chế cũ. Starter không có mã kiểm tra admin. Cần SQL/mã mẫu hoặc xác nhận của giảng viên trước khi tạo mật khẩu admin mẫu và triển khai xác thực. Giữ nguyên admins.password VARCHAR(64), không đoán thuật toán theo độ dài. Users dùng VARCHAR(255), password_hash và password_verify.
 
 ## Lịch tích hợp

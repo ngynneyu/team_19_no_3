@@ -1,6 +1,6 @@
 # Bàn giao #13 · Đơn hàng và chăm sóc
 
-[CV-T2-11](https://github.com/ngynneyu/team_19_no_3/issues/13) cung cấp dữ liệu cho [bộ SQL #4](https://github.com/ngynneyu/team_19_no_3/issues/4) và [tìm đơn #9](https://github.com/ngynneyu/team_19_no_3/issues/9). Đối chiếu [cột và kiểu dữ liệu](../docs/requirements/No3_quan_ly_khach_hang_crm.md#L89-L118), [phân công](../docs/requirements/assigne_list.md#L133-L163) và [hợp đồng API T2](../docs/api-t2.md).
+[CV-T2-11](https://github.com/ngynneyu/team_19_no_3/issues/13) cung cấp dữ liệu cho [bộ SQL #4](https://github.com/ngynneyu/team_19_no_3/issues/4) và [tìm đơn #9](https://github.com/ngynneyu/team_19_no_3/issues/9). Đối chiếu [cột và kiểu dữ liệu](../docs/requirements/No3_quan_ly_khach_hang_crm.md#L89-L118), [phân công](../docs/requirements/assigne_list.md#L133-L163) và [hợp đồng API T2](../docs/design/api-t2.md).
 
 ## Chạy từ DB thử trống
 

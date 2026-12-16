@@ -21,7 +21,7 @@ CREATE TABLE `admins` (
   UNIQUE KEY `uk_admins_login_id` (`login_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Bảng users (13 cột theo đúng đặc tả No3_quan_ly_khach_hang_crm.md & docs/database.md)
+-- 2. Bảng users (13 cột theo đúng đặc tả No3_quan_ly_khach_hang_crm.md & docs/design/database.md)
 CREATE TABLE `users` (
   `id` INT(10) NOT NULL AUTO_INCREMENT,
   `email` VARCHAR(100) NOT NULL,

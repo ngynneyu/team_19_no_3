@@ -6,17 +6,17 @@
 
 | Tệp | Thay đổi |
 | --- | --- |
-| [`final-api/app/model/customer.php`](../final-api/app/model/customer.php) | Đọc khách theo ID User do controller xác thực. Dùng PDO prepared statement, nhóm bốn điều kiện `LIKE` sau điều kiện chủ sở hữu và sắp xếp `id DESC`. Các ký tự `%`, `_` và `!` trong từ khóa được tìm theo nghĩa đen. |
-| [`final-api/app/controller/customers.php`](../final-api/app/controller/customers.php) | `GET /app/controller/customers.php?q=...` dùng `require_user_auth()` để lấy ID từ phiên, kiểm tra `q` và trả JSON chuẩn với `data.items` và `data.total`. |
-| [`final-frontend/src/App.vue`](../final-frontend/src/App.vue) | Thêm đường dẫn `#customers` từ màn hình phiên User hiện tại. Mở trực tiếp đường dẫn sẽ kiểm tra phiên trước khi hiện danh sách. |
-| [`final-frontend/src/components/CustomerList.vue`](../final-frontend/src/components/CustomerList.vue) | Tìm, xóa từ khóa, hiển thị tổng và bảng mã, họ tên, phân loại, email, SĐT. Có trạng thái tải, có dữ liệu, rỗng và lỗi. |
-| [`docs/no6-t2-acceptance.md`](no6-t2-acceptance.md) | Ca kiểm thử, lệnh tái hiện và kết quả đối chiếu. |
+| [`final-api/app/model/customer.php`](../../final-api/app/model/customer.php) | Đọc khách theo ID User do controller xác thực. Dùng PDO prepared statement, nhóm bốn điều kiện `LIKE` sau điều kiện chủ sở hữu và sắp xếp `id DESC`. Các ký tự `%`, `_` và `!` trong từ khóa được tìm theo nghĩa đen. |
+| [`final-api/app/controller/customers.php`](../../final-api/app/controller/customers.php) | `GET /app/controller/customers.php?q=...` dùng `require_user_auth()` để lấy ID từ phiên, kiểm tra `q` và trả JSON chuẩn với `data.items` và `data.total`. |
+| [`final-frontend/src/App.vue`](../../final-frontend/src/App.vue) | Thêm đường dẫn `#customers` từ màn hình phiên User hiện tại. Mở trực tiếp đường dẫn sẽ kiểm tra phiên trước khi hiện danh sách. |
+| [`final-frontend/src/components/CustomerList.vue`](../../final-frontend/src/components/CustomerList.vue) | Tìm, xóa từ khóa, hiển thị tổng và bảng mã, họ tên, phân loại, email, SĐT. Có trạng thái tải, có dữ liệu, rỗng và lỗi. |
+| [`docs/testing/no6-t2-acceptance.md`](no6-t2-acceptance.md) | Ca kiểm thử, lệnh tái hiện và kết quả đối chiếu. |
 
-Vue gọi `api.searchCustomers()` từ [`src/services/api.js`](../final-frontend/src/services/api.js). API dùng các cột `id`, `code`, `name`, `customer_type`, `email`, `phone` từ bảng `customers`.
+Vue gọi `api.searchCustomers()` từ [`src/services/api.js`](../../final-frontend/src/services/api.js). API dùng các cột `id`, `code`, `name`, `customer_type`, `email`, `phone` từ bảng `customers`.
 
 ## Đối chiếu dữ liệu mẫu
 
-Import lần lượt `01_admins_users.sql`, `02_customers.sql` và `03_orders_activities.sql` vào DB thử theo [hướng dẫn SQL tích hợp](../database/04_integration.md). Hai User mẫu là `user01@example.test` (ID 1) và `user02@example.test` (ID 2). Dùng mật khẩu mẫu trong hướng dẫn đó.
+Import lần lượt `01_admins_users.sql`, `02_customers.sql` và `03_orders_activities.sql` vào DB thử theo [hướng dẫn SQL tích hợp](../../database/04_integration.md). Hai User mẫu là `user01@example.test` (ID 1) và `user02@example.test` (ID 2). Dùng mật khẩu mẫu trong hướng dẫn đó.
 
 Ngày 15/12/2026, số dòng dưới đây khớp giữa MySQL 8.4.13, PHP trả qua HTTP và màn hình Vue trên Chrome. ID trong bảng được đối chiếu giữa SQL và JSON. Các tên ở ca trùng mã và tên tiếng Việt cũng được kiểm tra trên UI.
 
