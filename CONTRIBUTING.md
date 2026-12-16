@@ -45,7 +45,7 @@ git switch -c feature/customer-search
 Ví dụ sau khi tự sửa một tài liệu:
 
 ```powershell
-git add docs/analysis.md
+git add docs/design/analysis.md
 git diff --cached --check
 git diff --cached
 git commit -m "docs: clarify customer search requirements"

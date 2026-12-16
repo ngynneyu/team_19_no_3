@@ -1,0 +1,61 @@
+089fee550f6e2b7d9b0584beb31ef046cfc9054a
+PHP 8.6.0 (cli) (built: Nov 18 2026 00:59:12) (ZTS Visual C++ 2026 x64)
+v26.14.0
+11.21.3
+No syntax errors detected in final-api/app/common/api.php
+No syntax errors detected in final-api/app/common/db.php
+No syntax errors detected in final-api/app/common/session.php
+No syntax errors detected in final-api/app/controller/announcement.php
+No syntax errors detected in final-api/app/controller/common.php
+No syntax errors detected in final-api/app/controller/customers.php
+No syntax errors detected in final-api/app/controller/login.php
+No syntax errors detected in final-api/app/controller/logout.php
+No syntax errors detected in final-api/app/controller/orders.php
+No syntax errors detected in final-api/app/controller/session.php
+No syntax errors detected in final-api/app/model/announcement.php
+No syntax errors detected in final-api/app/model/auth.php
+No syntax errors detected in final-api/app/model/customer.php
+No syntax errors detected in final-api/app/model/order.php
+No syntax errors detected in final-api/tests/auth_session_test.php
+No syntax errors detected in final-api/tests/logout_home_test.php
+No syntax errors detected in tests/php/helpers.php
+OK  ID dạng chuỗi số
+OK  Từ chối ID bằng 0
+OK  Từ chối ID dạng boolean
+OK  Phân trang mặc định
+OK  Tính vị trí bắt đầu trang 3
+OK  Từ chối trang âm
+OK  Tối đa 100 dòng mỗi trang
+OK  Giới hạn số trang
+OK  Bỏ khoảng trắng ở hai đầu
+OK  Chấp nhận 100 ký tự UTF-8
+OK  Từ chối 101 ký tự UTF-8
+OK  Từ chối UTF-8 không hợp lệ
+team-19-no-3-crm@0.0.0
+├─┬ @vitejs/plugin-vue@6.1.1
+│ └── vue@3.5.47 deduped
+└── vue@3.5.47
+
+
+> team-19-no-3-crm@0.0.0 build
+> vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/orders.html                 0.34 kB │ gzip:  0.26 kB
+dist/index.html                  0.40 kB │ gzip:  0.28 kB
+dist/assets/index-BWrc7CG5.css   8.93 kB │ gzip:  2.23 kB
+dist/assets/index-CcPpUG7d.js   88.91 kB │ gzip: 33.71 kB
+
+✓ built in 382ms
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 829.8388

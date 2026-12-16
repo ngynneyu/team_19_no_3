@@ -35,7 +35,7 @@ NC: export (1), import (3), batch dọn user (1), popup chăm sóc (1), bốn bi
 
 - Lấy user_id từ session; lọc theo chủ sở hữu cho đọc/ghi/xóa và cả báo cáo. ID của user khác xử lý như không tồn tại.
 - Login tìm users trước, chỉ thử admins nếu không tồn tại user; tách session admin/user, regenerate ID sau đăng nhập. Đọc lại status user mỗi request.
-- User dùng `password_hash()` / `password_verify()` với `users.password varchar(255)`. Giữ nguyên schema bảng `admins`, gồm `password varchar(64)`, và cơ chế mật khẩu cũ theo [quy định về schema và mật khẩu](requirements/lecturer-note.md).
+- User dùng `password_hash()` / `password_verify()` với `users.password varchar(255)`. Giữ nguyên schema bảng `admins`, gồm `password varchar(64)`, và cơ chế mật khẩu cũ theo [quy định về schema và mật khẩu](../requirements/lecturer-note.md).
 - Khách có ít nhất một email/phone/Facebook. Chuẩn hóa liên hệ, kiểm tra duy nhất theo user; liên hệ trống lưu NULL.
 - Mã KH + 5 số và DH + 6 số theo từng user, kiểm tra duy nhất và xử lý đồng thời trong transaction.
 - Khách đã có đơn, kể cả hủy, không được xóa. Xóa khách hợp lệ và lịch sử chăm sóc trong cùng transaction. User có khách thì khóa thay vì xóa.

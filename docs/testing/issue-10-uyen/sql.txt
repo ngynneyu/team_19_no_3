@@ -1,0 +1,57 @@
+VERSION()	CURRENT_DATE
+10.4.32-MariaDB	2026-12-16
+DATABASE()	@@foreign_key_checks
+crm_t2_10_check	1
+tables_before
+0
+user_id	total	leads	customers	months	null_emails	null_phones
+1	24	12	12	12	3	6
+2	24	12	12	12	3	6
+customers_without_contact
+0
+orphans
+0
+user_1_customer_id	user_2_customer_id	code
+1	25	KH00001
+2	26	KH00002
+3	27	KH00003
+id	code	name
+3	KH00003	Đặng Hoàng Phúc
+id	code	name
+27	KH00003	Đặng Minh Phúc
+duplicate_entries_rejected	cross_owner_inserts_accepted	orphan_inserts_rejected	blank_contacts_rejected	test_rows_remaining
+3	2	1	3	0
+cv13	fk_errors	duplicates	bad_checks	blocked_delete	search_cases
+PASS	6	1	5	1	15
+user_id	order_count	months	revenue	paid	outstanding
+1	48	12	9360000	3960000	5400000
+2	48	12	9360000	3960000	5400000
+user_id	activity_type	activities
+1	1	5
+1	2	5
+1	3	5
+1	4	5
+1	5	4
+2	1	5
+2	2	5
+2	3	5
+2	4	4
+2	5	5
+id	status	customers	orders	activities
+1	1	24	48	24
+2	1	24	48	24
+3	0	0	0	0
+4	2	0	0	0
+user_id	payment_status	n	gross	revenue	paid	outstanding
+1	1	12	3600000	3600000	0	3600000
+1	2	12	2880000	2880000	1080000	1800000
+1	3	12	2880000	2880000	2880000	0
+1	4	12	1200000	0	0	0
+2	1	12	3600000	3600000	0	3600000
+2	2	12	2880000	2880000	1080000	1800000
+2	3	12	2880000	2880000	2880000	0
+2	4	12	1200000	0	0	0
+cv04	unique_keys	foreign_keys	no6_cases	payment_groups
+PASS	12	5	14	8
+admins	users	customers	orders	activities
+1	4	48	96	48

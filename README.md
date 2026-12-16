@@ -64,7 +64,7 @@ Vue → HTTP / JSON API → PHP Controller → Model / PDO → MySQL
 
 Vue hiển thị dữ liệu và gọi API. Controller nhận request, kiểm tra dữ liệu/quyền và trả JSON; Model thực hiện truy vấn và transaction. Backend sử dụng bộ khung DB, JSON/CORS và validate/phân trang do giảng viên cung cấp.
 
-Các bảng theo đề: `admins`, `users`, `customers`, `customer_activities`, `orders`. Cấu trúc và ràng buộc được mô tả trong [tài liệu thiết kế dữ liệu](docs/database.md).
+Các bảng theo đề: `admins`, `users`, `customers`, `customer_activities`, `orders`. Cấu trúc và ràng buộc được mô tả trong [tài liệu thiết kế dữ liệu](docs/design/database.md).
 
 ## 4. Cấu trúc repository
 
@@ -79,10 +79,10 @@ final_prj/
 │   └── README.md                 # Hướng dẫn chuẩn bị cơ sở dữ liệu
 ├── docs/
 │   ├── requirements/             # Đặc tả và yêu cầu đề tài
-│   ├── analysis.md
-│   ├── database.md
-│   ├── testing.md
-│   └── bootstrap-check.md
+│   ├── design/                   # Phân tích, dữ liệu và API
+│   ├── planning/                 # Kế hoạch checkpoint
+│   ├── testing/                  # Kiểm thử và minh chứng
+│   └── README.md                 # Mục lục tài liệu
 ├── final-api/
 │   └── app/
 │       ├── common/               # kết nối PDO và JSON/CORS
@@ -174,7 +174,7 @@ Nếu thư mục checkout là `team_19_no_3`, thay phần `final_prj` trong URL 
 - Endpoint mẫu: **http://127.0.0.1:8000/app/controller/announcement.php**.
 - Cấu hình PDO tại [db.php](final-api/app/common/db.php): host `127.0.0.1`, port `3306`, database `final_course`, tài khoản mặc định cho môi trường local.
 
-Chuẩn bị database và các bảng tương ứng trước khi sử dụng API đọc/ghi. Xem [thiết kế dữ liệu](docs/database.md) và [hướng dẫn database](database/README.md) để thống nhất cấu trúc và dữ liệu mẫu.
+Chuẩn bị database và các bảng tương ứng trước khi sử dụng API đọc/ghi. Xem [thiết kế dữ liệu](docs/design/database.md) và [hướng dẫn database](database/README.md) để thống nhất cấu trúc và dữ liệu mẫu.
 
 CORS backend cho phép `http://localhost:5173` và `http://127.0.0.1:5173`. Sử dụng frontend ở cổng **5173** khi tích hợp API và truy cập đúng đường dẫn controller.
 
@@ -227,14 +227,15 @@ Luồng nghiệm thu: **khách hàng → đơn hàng → chăm sóc → báo cá
 
 | Tài liệu | Nội dung |
 |---|---|
+| [Mục lục tài liệu](docs/README.md) | Tra cứu theo chủ đề và checkpoint |
 | [Đặc tả CRM](docs/requirements/No3_quan_ly_khach_hang_crm.md) | Nghiệp vụ, dữ liệu, validate và thao tác từng màn hình |
 | [assigne_list.md](docs/requirements/assigne_list.md) | Yêu cầu chung, BB/NC, phân chia mảng chức năng và checkpoint |
 | [Thông báo giảng viên](docs/requirements/lecturer-note.md) | Quy định nộp link/nhánh chính và thời gian vấn đáp dự kiến |
 | [HTML tham khảo](docs/requirements/No3_quan_ly_khach_hang_crm.html) | Minh họa yêu cầu và giao diện; được dựng giao diện khác |
 | [PROGRESS.md](PROGRESS.md) | Phân công thực tế, checklist và tiến độ |
-| [Kế hoạch checkpoint](docs/checkpoint-plan.md) | Issue T2 đã giao, phụ thuộc và kế hoạch chi tiết T4/T5 |
+| [Kế hoạch checkpoint](docs/planning/checkpoint-plan.md) | Issue T2 đã giao, phụ thuộc và kế hoạch chi tiết T4/T5 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Quy trình Git, PR và phối hợp trong nhóm |
-| [Phân tích yêu cầu](docs/analysis.md) | Phạm vi, quy tắc và các điểm cần làm rõ |
-| [Dữ liệu sơ bộ](docs/database.md) | Các bảng, quan hệ và ràng buộc dự kiến |
-| [Kế hoạch kiểm thử](docs/testing.md) | Các trường hợp cần kiểm tra khi triển khai |
-| [Kiểm tra bộ khung](docs/bootstrap-check.md) | Kết quả khởi tạo và giới hạn kiểm tra |
+| [Phân tích yêu cầu](docs/design/analysis.md) | Phạm vi, quy tắc và các điểm cần làm rõ |
+| [Dữ liệu sơ bộ](docs/design/database.md) | Các bảng, quan hệ và ràng buộc dự kiến |
+| [Kế hoạch kiểm thử](docs/testing/testing.md) | Các trường hợp cần kiểm tra khi triển khai |
+| [Kiểm tra bộ khung](docs/testing/bootstrap-check.md) | Kết quả khởi tạo và giới hạn kiểm tra |

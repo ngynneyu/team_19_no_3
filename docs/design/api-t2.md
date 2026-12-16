@@ -14,7 +14,7 @@ Các đường dẫn dưới đây tính từ địa chỉ gốc API, mặc đ�
 | Danh sách và tìm khách No6 | `GET customers.php` | User đang hoạt động. Thiếu phiên hợp lệ hoặc sai vai trò trả 403. | `q` tùy chọn, tìm gần đúng theo mã, tên, email hoặc số điện thoại. Từ khóa trống lấy danh sách của user. | `{ items, total }`. Sắp ID giảm dần. Mỗi dòng có `id`, `code`, `name`, `customer_type`, `email`, `phone`. |
 | Danh sách và tìm đơn No11 | `GET orders.php` | User đang hoạt động. Thiếu phiên hợp lệ hoặc sai vai trò trả 403. | `customer` tùy chọn tìm mã hoặc tên khách. `product` tùy chọn tìm tên sản phẩm. Bỏ qua ô trống và kết hợp hai ô bằng AND. | `{ items, total }`. Sắp ngày đơn giảm dần rồi ID giảm dần. Mỗi dòng có `id`, `order_code`, `customer_code`, `customer_name`, `order_date`, `product_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `paid_amount`. |
 
-Từ khóa là chuỗi UTF-8, tối đa 100 ký tự mỗi ô theo giới hạn của [helper tìm kiếm](../final-api/app/controller/common.php). `total` là số dòng khớp trong phạm vi user hiện tại. Số điện thoại là chuỗi để giữ số 0 đầu; email và số điện thoại thiếu có thể là `null`. Các trường tiền trong danh sách đơn dùng chuỗi số nguyên đồng để giữ độ chính xác. Phân trang của No6 và No11 thuộc T4.
+Từ khóa là chuỗi UTF-8, tối đa 100 ký tự mỗi ô theo giới hạn của [helper tìm kiếm](../../final-api/app/controller/common.php). `total` là số dòng khớp trong phạm vi user hiện tại. Số điện thoại là chuỗi để giữ số 0 đầu; email và số điện thoại thiếu có thể là `null`. Các trường tiền trong danh sách đơn dùng chuỗi số nguyên đồng để giữ độ chính xác. Phân trang của No6 và No11 thuộc T4.
 
 PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên và áp dụng quyền cho cả đơn lẫn khách trong phép nối. Các phương thức T2 chỉ gửi những trường đã khai báo. Vai trò trả về dùng để điều hướng giao diện. Kiểm tra quyền truy cập vẫn diễn ra tại PHP.
 
@@ -22,7 +22,7 @@ PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên v
 
 ## Phản hồi và xử lý lỗi
 
-[Helper JSON hiện có](../final-api/app/common/api.php) trả `success`, `code`, `message`, `data`, `errors`. Các ví dụ dưới đây dùng dữ liệu minh họa.
+[Helper JSON hiện có](../../final-api/app/common/api.php) trả `success`, `code`, `message`, `data`, `errors`. Các ví dụ dưới đây dùng dữ liệu minh họa.
 
 | Tình huống | HTTP | Ví dụ phản hồi |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên v
 | Lỗi kiểm tra dữ liệu | 422 | `{"success":false,"code":422,"message":"Vui lòng kiểm tra dữ liệu.","data":null,"errors":{"identifier":"Nhập ít nhất 4 ký tự."}}` |
 | Lỗi máy chủ | 500 | `{"success":false,"code":500,"message":"Máy chủ gặp lỗi.","data":null,"errors":{}}` |
 
-Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nhập, chưa kích hoạt hoặc bị khóa. PHP chỉ xét trạng thái User sau khi xác thực đúng mật khẩu, theo [đặc tả No1](requirements/No3_quan_ly_khach_hang_crm.md#L201-L207). Sai mật khẩu luôn dùng thông báo chung. Đề xuất Hưng xác nhận HTTP 403 cho hai trạng thái tài khoản vì mật khẩu đã đúng nhưng tài khoản chưa được cấp phiên.
+Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nhập, chưa kích hoạt hoặc bị khóa. PHP chỉ xét trạng thái User sau khi xác thực đúng mật khẩu, theo [đặc tả No1](../requirements/No3_quan_ly_khach_hang_crm.md#L201-L207). Sai mật khẩu luôn dùng thông báo chung. Đề xuất Hưng xác nhận HTTP 403 cho hai trạng thái tài khoản vì mật khẩu đã đúng nhưng tài khoản chưa được cấp phiên.
 
-HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](requirements/No3_quan_ly_khach_hang_crm.md#L1055).
+HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](../requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](../requirements/No3_quan_ly_khach_hang_crm.md#L1055).
 
 Đề xuất để Hưng và Uyên xác nhận khi review là dùng `errors.reason` với hai giá trị trong bảng. PHP có thể truyền giá trị này qua `ApiException` hiện có. Vue chọn thông báo từ `error.errors.reason`, còn quyết định điều hướng dựa vào `error.status === 403` của hai API này. Nếu thiếu lý do hoặc gặp giá trị chưa biết, Vue vẫn đưa về đăng nhập với thông báo chung.
 
@@ -130,7 +130,7 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Chạy PHP theo [README](../README.md#53-backend-và-database), với PDO kết nối được `final_course`. Mở [trang kiểm tra ở cổng 5173](http://localhost:5173/tests/api-browser.html). Trang chạy Vue và dùng chính `api.js` để gửi OPTIONS, GET và POST tới `announcement.php`. Các request chỉ kiểm tra CORS và lỗi đầu vào, không ghi dữ liệu.
+Chạy PHP theo [README](../../README.md#53-backend-và-database), với PDO kết nối được `final_course`. Mở [trang kiểm tra ở cổng 5173](http://localhost:5173/tests/api-browser.html). Trang chạy Vue và dùng chính `api.js` để gửi OPTIONS, GET và POST tới `announcement.php`. Các request chỉ kiểm tra CORS và lỗi đầu vào, không ghi dữ liệu.
 
 ### Kết quả ngày 12/12/2026
 

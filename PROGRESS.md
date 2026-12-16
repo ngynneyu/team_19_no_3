@@ -48,7 +48,7 @@ Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn 
 
 - [x] **CH-01 · Cả nhóm** — Chốt danh sách, mảng A/B/C và người review. [Bản phân công trên main](https://github.com/ngynneyu/team_19_no_3/commit/d8e0e0d6ea67ac59c117f60c39d3adafb55e36de).
 - [x] **CH-02 · Hưng điều phối** — [#3 đã đóng](https://github.com/ngynneyu/team_19_no_3/issues/3). Nhóm đã đối chiếu quyền làm việc trên repo và [kết quả môi trường ba máy](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7652488915), gồm PHP 8.6.0, Vue 3.5.47, Node 26.14.0 và kết nối PDO. [Hưng xác nhận CH-02](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7665580759).
-- [x] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/database.md). [Kết quả tích hợp](database/04_integration.md) đã đạt trên hai hệ quản trị cùng máy, còn chờ Hưng và Vinh chạy độc lập.
+- [x] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/design/database.md). [Kết quả tích hợp](database/04_integration.md) đã đạt trên hai hệ quản trị cùng máy, còn chờ Hưng và Vinh chạy độc lập.
 - [ ] **CH-04 · Hưng và Vinh** — Chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Bàn giao phần dùng chung theo bảng dưới, ưu tiên đăng nhập và gọi API ở T2.
 - [x] **CH-05 · Vinh bàn giao cho Uyên** — Chuẩn bị khách mẫu của từng user trước khi tạo đơn. Thử hai user có cùng mã khách để kiểm tra quan hệ giữa khách, đơn và lịch sử chăm sóc. Đã kiểm tra [KH00001 của hai chủ](database/04_integration.md) ngày 13/12/2026.
 
@@ -128,7 +128,7 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
 ### T2 và T4 · Danh sách đơn hàng
 
 - [ ] **C-BB-02 · No11 · Tìm kiếm, tổng tiền và xóa**
-  - [x] **T2** — [#23](https://github.com/ngynneyu/team_19_no_3/pull/23) và [#24](https://github.com/ngynneyu/team_19_no_3/pull/24) đã ghép No11 vào Home User. [Đối chiếu SQL, API và Vue](docs/issue-9-no11-t2.md) cho hai User, kết quả rỗng, thứ tự đơn, quyền và đăng xuất thật.
+  - [x] **T2** — [#23](https://github.com/ngynneyu/team_19_no_3/pull/23) và [#24](https://github.com/ngynneyu/team_19_no_3/pull/24) đã ghép No11 vào Home User. [Đối chiếu SQL, API và Vue](docs/testing/issue-9-no11-t2.md) cho hai User, kết quả rỗng, thứ tự đơn, quyền và đăng xuất thật.
   - [ ] **T4** — Bổ sung nhiều trạng thái thanh toán, ngày đặt từ/đến và phân trang 10/20. Tính doanh thu, đã thu, còn phải thu trên **toàn bộ kết quả sau lọc**, kể cả các trang chưa mở. Loại đơn hủy khỏi doanh thu.
   - [ ] **T4** — Xác nhận trước khi xóa, kiểm tra đúng chủ tại PHP và tải lại tổng tiền. Xóa hoặc hủy đơn không tự đổi khách về Lead.
 
@@ -274,7 +274,7 @@ Giữ các luồng T2 hoạt động. Hoàn tất phần nghiệp vụ khó trư
 
 ## 9. Sổ kiểm thử
 
-Các ca dưới đây là **kết quả mong đợi**, chưa chạy trên ứng dụng CRM. Khi kiểm tra, ghi ngày, dữ liệu thử, kết quả thực tế, người review và liên kết bằng chứng cạnh mã KT. Xem thêm [kế hoạch kiểm thử](docs/testing.md).
+Các ca dưới đây là **kết quả mong đợi**, chưa chạy trên ứng dụng CRM. Khi kiểm tra, ghi ngày, dữ liệu thử, kết quả thực tế, người review và liên kết bằng chứng cạnh mã KT. Xem thêm [kế hoạch kiểm thử](docs/testing/testing.md).
 
 - [ ] **KT-01 · T2 trở đi · Hưng** — Mở URL và gọi API khi chưa đăng nhập, dùng sai vai trò hoặc vừa logout. Từ T4, khóa user đang hoạt động ở phiên khác. Yêu cầu tiếp theo phải bị chặn.
 - [ ] **KT-02 · T2/T4/T5 · Cả nhóm** — Tạo hai user có khách cùng mã. Đăng nhập user thứ hai, thay ID trên URL và trong request xem/sửa/xóa khách, đơn và lịch sử chăm sóc của user thứ nhất. Thử cả API báo cáo. Kiểm tra dữ liệu trước và sau. Không được lộ hoặc thay đổi dữ liệu chéo.
@@ -303,10 +303,10 @@ No6 và No9 phải hiện 2 đơn tính doanh thu. No11 khi chưa lọc vẫn li
 
 | Việc cần xác minh | Phụ trách | Mốc | Cách xác nhận |
 |---|---|---|---|
-| Quyền cộng tác và phiên bản từng máy | Hưng cùng nhóm | T2 | Kiểm tra quyền GitHub và ghi phiên bản PHP phục vụ API, Node, Vue, DB của từng người. [Biên bản khởi tạo](docs/bootstrap-check.md) phản ánh lần kiểm tra ngày 07/12 |
+| Quyền cộng tác và phiên bản từng máy | Hưng cùng nhóm | T2 | Kiểm tra quyền GitHub và ghi phiên bản PHP phục vụ API, Node, Vue, DB của từng người. [Biên bản khởi tạo](docs/testing/bootstrap-check.md) phản ánh lần kiểm tra ngày 07/12 |
 | Kết nối DB trên máy Uyên | Uyên, Hưng tổng hợp | T2 | Đã xử lý lỗi 2002, PDO SELECT 1 trả 1 trên MariaDB 10.4.32. PHP CLI và Apache 8.6.0, npm ci/build/dev đã kiểm tra. [Minh chứng ở #3](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7645529850). Chưa nghiệm thu SQL mẫu |
 | Xác thực admin | Hưng | Trước khi thử đăng nhập T2 | Đã xác nhận giữ nguyên `admins.password VARCHAR(64)`. Cần mã xử lý hoặc SQL mẫu để đối chiếu cơ chế cũ. User dùng `VARCHAR(255)`, `password_hash()` và `password_verify()` |
-| Quy tắc có nhiều cách hiểu | Vinh và Uyên | Trước phần liên quan ở T4/T5 | Đối chiếu [các điểm cần làm rõ](docs/analysis.md) về mã khách khi sửa, thay đổi phân loại, hai lần chăm sóc trùng thời gian và tỷ lệ chuyển đổi khi không có khách mới. Ghi nhận câu trả lời của giảng viên |
+| Quy tắc có nhiều cách hiểu | Vinh và Uyên | Trước phần liên quan ở T4/T5 | Đối chiếu [các điểm cần làm rõ](docs/design/analysis.md) về mã khách khi sửa, thay đổi phân loại, hai lần chăm sóc trùng thời gian và tỷ lệ chuyển đổi khi không có khách mới. Ghi nhận câu trả lời của giảng viên |
 | Giờ chốt và phòng vấn đáp | Cả nhóm | Trước từng mốc | Kiểm tra thông báo mới, cập nhật lịch nếu thay đổi và lưu xác nhận gửi link T2 |
 
 Khi phát sinh lỗi, ghi mã công việc, bước tái hiện, kết quả mong đợi và thực tế, người phụ trách, hạn xử lý và PR sửa lỗi. Chỉ đóng lỗi sau khi chạy lại ca tương ứng.
