@@ -15,3 +15,4 @@ Xem [tiến độ nhóm](../PROGRESS.md) để biết trạng thái từng issue
 - [No6 · Tìm khách hàng](testing/no6-t2-acceptance.md)
 - [No11 · Tìm đơn hàng](testing/issue-9-no11-t2.md)
 - [Issue #10 · Biên bản, kịch bản demo và minh chứng KT-02 của Uyên](testing/issue-10-uyen/README.md)
+- [Issue #10 · Nghiệm thu No6 và tổng hợp ba máy của Vinh](testing/issue-10-vinh/README.md)
