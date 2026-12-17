@@ -1,0 +1,5 @@
+commit_main	ngay_thu	user_id	cot_sql	tu_khoa	kieu_khop_sql	sql_ids	http_status	api_ids	vue_rows	vue_name	result
+db89151	2026-12-17	1	email	customer001@	%customer001@%	1	200	1	1	Nguyễn Văn An	PASS
+db89151	2026-12-17	1	phone	900000001	%900000001%	1	200	1	1	Nguyễn Văn An	PASS
+db89151	2026-12-17	2	email	customer001@	%customer001@%	25	200	25	1	Nguyễn Hải An	PASS
+db89151	2026-12-17	2	phone	900000001	%900000001%	25	200	25	1	Nguyễn Hải An	PASS
