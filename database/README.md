@@ -49,3 +49,8 @@ Tệp 01 chèn trực tiếp các ID cố định. Dùng DB mới cho mỗi lầ
 | [#4 · Tổng hợp, kiểm tra SQL và hướng dẫn import](https://github.com/ngynneyu/team_19_no_3/issues/4) | Uyên | Hưng | 14/12/2026 |
 
 Không dùng database thật hoặc thông tin khách hàng thật làm dữ liệu demo. Không đưa mật khẩu DB/SMTP hoặc bản backup chứa dữ liệu riêng vào repository public.
+
+## Bàn giao SQL ở T5
+
+- **08/01/2027** · Uyên chủ trì [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) sau [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) và [#48](https://github.com/ngynneyu/team_19_no_3/issues/48). Dùng [ví dụ ba đơn](../PROGRESS.md#ví-dụ-đối-soát-tiền) để so SQL với No6, No9, No11, No14 và Home cho từng user. Vinh tổng hợp hồi quy song song ở [#49](https://github.com/ngynneyu/team_19_no_3/issues/49).
+- **09–10/01/2027** · Sau [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) và [#50](https://github.com/ngynneyu/team_19_no_3/issues/50), Vinh chạy lại từ clone sạch tại [#51](https://github.com/ngynneyu/team_19_no_3/issues/51). Hưng cùng nhóm đưa bộ SQL, hướng dẫn và kết quả đã kiểm vào [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).

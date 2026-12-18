@@ -47,6 +47,16 @@ Mỗi đơn chứa một sản phẩm/dịch vụ nhập tự do; đề không c
 
 **Chức năng nâng cao:** import/export CSV, popup chăm sóc, bốn biểu đồ Chart.js và batch/cron xóa user chưa kích hoạt. Các chức năng này được thực hiện sau phần bắt buộc.
 
+### Issue T5
+
+| Phụ trách | BB | NC tùy chọn |
+|---|---|---|
+| Hưng (A) | [#46](https://github.com/ngynneyu/team_19_no_3/issues/46) | [#41](https://github.com/ngynneyu/team_19_no_3/issues/41) |
+| Vinh (B) | [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) | [#42](https://github.com/ngynneyu/team_19_no_3/issues/42), [#43](https://github.com/ngynneyu/team_19_no_3/issues/43) |
+| Uyên (C) | [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48), [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) | [#44](https://github.com/ngynneyu/team_19_no_3/issues/44), [#45](https://github.com/ngynneyu/team_19_no_3/issues/45) |
+
+Cả ba cùng nhận [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) do Vinh chủ trì kiểm thử và [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) do Hưng chủ trì nộp bài. Xem [bảng T5](PROGRESS.md#t5--10012027) và [bảng NC](PROGRESS.md#nc-tùy-chọn-tại-t5).
+
 ## 3. Công nghệ và kiến trúc
 
 | Thành phần | Công nghệ / phiên bản | Vai trò |

@@ -103,7 +103,9 @@ Dự kiến vấn đáp **sáng 14/01/2027 tại phòng máy**. Mỗi người c
 
 ### T5 · Hồ sơ
 
-- [ ] **A-BB-06 · No5** — Chỉ sửa tài khoản trong phiên, giữ nguyên email. Đổi tên và avatar, giữ ảnh cũ nếu không chọn ảnh, cập nhật header. Khi đổi mật khẩu phải kiểm mật khẩu hiện tại, mật khẩu mới khác mật khẩu cũ, xác nhận trùng và đổi ID phiên sau thành công.
+Hưng ghép cập nhật hồ sơ [#46](https://github.com/ngynneyu/team_19_no_3/issues/46) vào header và tích hợp khối nhắc việc [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) do Uyên phụ trách trên Home User. Dùng lại phần tải ảnh của No3.
+
+- [ ] [#46](https://github.com/ngynneyu/team_19_no_3/issues/46) **A-BB-06 · No5** — Chỉ sửa tài khoản trong phiên, giữ nguyên email. Đổi tên và avatar, giữ ảnh cũ nếu không chọn ảnh, cập nhật header. Khi đổi mật khẩu phải kiểm mật khẩu hiện tại, mật khẩu mới khác mật khẩu cũ, xác nhận trùng và đổi ID phiên sau thành công.
 
 ## 5. Vinh — Khách hàng
 
@@ -151,21 +153,21 @@ Cả No12 và No13 đi qua nhập → xác nhận → hoàn tất. PHP kiểm tr
 
 ### T5 · Báo cáo và nhắc việc
 
-- [ ] **C-BB-05 · No14 · Báo cáo** — `GET report.php?from=Y-m&to=Y-m` trả JSON theo user. Mặc định 12 tháng tính cả tháng hiện tại. Chặn khoảng ngược, tháng tương lai và khoảng trên 24 tháng ở Vue và PHP.
+- [ ] [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) **C-BB-05 · No14 · Báo cáo** — `GET report.php?from=Y-m&to=Y-m` trả JSON theo user. Mặc định 12 tháng tính cả tháng hiện tại. Chặn khoảng ngược, tháng tương lai và khoảng trên 24 tháng ở Vue và PHP.
   - [ ] Đủ bảy thẻ gồm tổng khách, khách mới, tỷ lệ chuyển đổi, doanh thu, số đơn, giá trị đơn trung bình và còn phải thu. Dùng `order_date` cho doanh thu và số đơn. Nợ tính đến hiện tại cho trạng thái 1/2. So sánh đúng kỳ, hiển thị “—” khi kỳ gốc bằng 0 hoặc không có đơn để tính trung bình.
   - [ ] Bảng theo tháng có đủ tháng, kể cả tháng không phát sinh. Giữ đúng tổng khách lũy kế. Top 5 khách theo doanh thu trong kỳ có liên kết chi tiết, số đơn, doanh thu và tỷ trọng.
-- [ ] **C-BB-06 · Home User · Nhắc việc** — Tóm tắt số khách cần chăm sóc, số quá hạn, số đơn nợ và tổng nợ. Lấy ngày theo giờ server `Asia/Ho_Chi_Minh`.
+- [ ] [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) **C-BB-06 · Home User · Nhắc việc** — Tóm tắt số khách cần chăm sóc, số quá hạn, số đơn nợ và tổng nợ. Lấy ngày theo giờ server `Asia/Ho_Chi_Minh`.
   - [ ] Khách có hẹn đến cuối hôm nay xếp theo hẹn tăng dần. Đơn trạng thái 1/2 xếp theo ngày đặt tăng dần. Mỗi bảng tối đa 10 dòng, có thông báo rỗng, liên kết đến bản ghi và “Xem tất cả” mở đúng bộ lọc No6/No11.
 
 ## 7. Phần nâng cao
 
-Chỉ cân nhắc tại T5 khi phần BB của người phụ trách đã ghép vào `main` và BB của nhóm ổn định. Nếu bỏ qua, ghi “Không thực hiện” trong hồ sơ cuối. Tổng tối đa 7 điểm khối lượng NC.
+Cả 5 issue NC đã có người nhận. Chỉ triển khai khi BB của người phụ trách đã ghép vào `main` và nhóm đã xác nhận BB ổn định tại [#49](https://github.com/ngynneyu/team_19_no_3/issues/49). Mốc 10/01/2027 là ngày chốt T5. NC không chặn nộp BB tại [#52](https://github.com/ngynneyu/team_19_no_3/issues/52). Nếu bỏ qua, ghi “Không thực hiện” trong checklist cuối. Tổng tối đa 7 điểm khối lượng NC. Xem [bảng hạn và phụ thuộc](#nc-tùy-chọn-tại-t5).
 
-- [ ] **A-NC-01 · Hưng · 1 điểm** — Batch PHP CLI chạy mỗi giờ, dọn user chưa kích hoạt quá một ngày, xóa avatar và ghi log. BB vẫn phải xử lý đăng ký lại khi tài khoản cũ đã quá hạn.
-- [ ] **B-NC-01 · Vinh · 1 điểm** — No6 xuất CSV toàn bộ kết quả đúng bộ lọc, thứ tự và chủ sở hữu. UTF-8 có BOM, xử lý ô có nguy cơ CSV injection.
-- [ ] **B-NC-02 · Vinh · 3 điểm** — No10 nhập CSV tối đa 2 MB và 1.000 dòng dữ liệu. Xem trước, báo lỗi theo dòng, phát hiện trùng trong tệp và DB của user, chọn bỏ qua/cập nhật. Ghi trong một giao dịch, rollback khi lỗi và thống kê kết quả.
-- [ ] **C-NC-01 · Uyên · 1 điểm** — No9 thêm chăm sóc bằng popup, hiển thị lỗi theo trường và cập nhật tại chỗ. Phần BB dùng route Vue riêng.
-- [ ] **C-NC-02 · Uyên · 1 điểm** — No14 vẽ bốn biểu đồ Chart.js 4 từ cùng dữ liệu báo cáo. Phần BB đã phải có thẻ, bảng tháng và top 5.
+- [ ] [#41](https://github.com/ngynneyu/team_19_no_3/issues/41) **A-NC-01 · Hưng · 1 điểm** — Batch PHP CLI chạy mỗi giờ, dọn user chưa kích hoạt quá một ngày, xóa avatar và ghi log. BB vẫn phải xử lý đăng ký lại khi tài khoản cũ đã quá hạn.
+- [ ] [#42](https://github.com/ngynneyu/team_19_no_3/issues/42) **B-NC-01 · Vinh · 1 điểm** — No6 xuất CSV toàn bộ kết quả đúng bộ lọc, thứ tự và chủ sở hữu. UTF-8 có BOM, xử lý ô có nguy cơ CSV injection.
+- [ ] [#43](https://github.com/ngynneyu/team_19_no_3/issues/43) **B-NC-02 · Vinh · 3 điểm** — No10 nhập CSV tối đa 2 MB và 1.000 dòng dữ liệu. Xem trước, báo lỗi theo dòng, phát hiện trùng trong tệp và DB của user, chọn bỏ qua/cập nhật. Ghi trong một giao dịch, rollback khi lỗi và thống kê kết quả.
+- [ ] [#44](https://github.com/ngynneyu/team_19_no_3/issues/44) **C-NC-01 · Uyên · 1 điểm** — No9 thêm chăm sóc bằng popup, hiển thị lỗi theo trường và cập nhật tại chỗ. Phần BB dùng route Vue riêng.
+- [ ] [#45](https://github.com/ngynneyu/team_19_no_3/issues/45) **C-NC-02 · Uyên · 1 điểm** — No14 vẽ bốn biểu đồ Chart.js 4 từ cùng dữ liệu báo cáo. Phần BB đã phải có thẻ, bảng tháng và top 5.
 
 ## 8. Công việc và hồ sơ từng checkpoint
 
@@ -256,25 +258,69 @@ Giữ các luồng T2 hoạt động. Hoàn tất phần nghiệp vụ khó trư
 
 ### T5 · 10/01/2027
 
-| Mã | Việc dự kiến | Chủ trì | Hạn | Điều kiện cần kiểm tra |
+[Milestone T5](https://github.com/ngynneyu/team_19_no_3/milestone/3) gồm 7 việc bắt buộc và 5 việc nâng cao tùy chọn. Vinh chủ trì kiểm thử [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) song song với Uyên đối soát SQL [#50](https://github.com/ngynneyu/team_19_no_3/issues/50). Khi cả hai đạt, Vinh diễn tập [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) trước khi Hưng cùng nhóm nộp [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).
+
+| Issue · Mã | Công việc | Người nhận | Hạn | Phụ thuộc để nghiệm thu |
 |---|---|---|---|---|
-| CV-T5-01 | A-BB-06 · Hồ sơ | Hưng | 05/01 | Tài khoản đã kích hoạt, avatar, header và mật khẩu |
-| CV-T5-02 | C-BB-05 · Báo cáo | Uyên | 06/01 | Đối chiếu khách và đơn T4, tháng trống, top 5 và nợ hiện tại |
-| CV-T5-03 | C-BB-06 · Nhắc việc | Uyên | 07/01 | Ghép Home với hẹn và đơn nợ, kiểm liên kết lọc |
-| CV-T5-04 | Kiểm thử toàn hệ thống | Vinh cùng nhóm | 08/01 | Chạy lại T2/T4 và 01–03 bằng hai user |
-| CV-T5-05 | SQL cuối và đối soát | Uyên | 08/01 | Import mới, đối chiếu báo cáo và Home với dữ liệu mẫu |
-| CV-T5-06 | Hướng dẫn và diễn tập | Vinh | 09/01 | Clone mới, chạy đúng README và tái hiện kết quả 04–05 |
-| CV-T5-07 | Báo cáo và nộp cuối | Hưng cùng nhóm | 10/01 | Đủ minh chứng từng người, bản demo và hồ sơ |
+| [#46](https://github.com/ngynneyu/team_19_no_3/issues/46) · CV-T5-01 | A-BB-06 No5 Hồ sơ | Hưng (A) | 05/01/2027 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#31](https://github.com/ngynneyu/team_19_no_3/issues/31), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) |
+| [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) · CV-T5-02 | C-BB-05 No14 Báo cáo | Uyên (C) | 06/01/2027 | [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) |
+| [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) · CV-T5-03 | C-BB-06 Home User Nhắc việc | Uyên (C) | 07/01/2027 | [#7](https://github.com/ngynneyu/team_19_no_3/issues/7), [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) |
+| [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) · CV-T5-04 | Kiểm thử toàn hệ thống | ALL · Vinh chủ trì | 08/01/2027 | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#46](https://github.com/ngynneyu/team_19_no_3/issues/46), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) |
+| [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) · CV-T5-05 | SQL cuối và đối soát | Uyên (C) | 08/01/2027 | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) |
+| [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) · CV-T5-06 | README và diễn tập trên ba máy | Vinh (B) | 09/01/2027 | [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) |
+| [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) · CV-T5-07 | Báo cáo, đóng góp và nộp cuối | ALL · Hưng chủ trì | 10/01/2027 | [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), [#50](https://github.com/ngynneyu/team_19_no_3/issues/50), [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) |
+
+#### NC tùy chọn tại T5
+
+Mốc nhóm áp dụng nếu thực hiện. Xem [checklist NC](#7-phần-nâng-cao). Chỉ [#43](https://github.com/ngynneyu/team_19_no_3/issues/43) cần chờ bản xuất CSV [#42](https://github.com/ngynneyu/team_19_no_3/issues/42). Riêng biểu đồ [#45](https://github.com/ngynneyu/team_19_no_3/issues/45) phải đối chiếu thêm với SQL [#50](https://github.com/ngynneyu/team_19_no_3/issues/50).
+
+| Issue · Mã | Công việc | Người nhận | Mốc nhóm | Phụ thuộc để nghiệm thu |
+|---|---|---|---|---|
+| [#41](https://github.com/ngynneyu/team_19_no_3/issues/41) · A-NC-01 | Batch dọn tài khoản · 1 điểm | Hưng (A) | 10/01/2027 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#31](https://github.com/ngynneyu/team_19_no_3/issues/31), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#46](https://github.com/ngynneyu/team_19_no_3/issues/46), [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) |
+| [#42](https://github.com/ngynneyu/team_19_no_3/issues/42) · B-NC-01 | No6 Export CSV · 1 điểm | Vinh (B) | 10/01/2027 | [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) |
+| [#43](https://github.com/ngynneyu/team_19_no_3/issues/43) · B-NC-02 | No10 Import CSV · 3 điểm | Vinh (B) | 10/01/2027 | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#42](https://github.com/ngynneyu/team_19_no_3/issues/42), [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) |
+| [#44](https://github.com/ngynneyu/team_19_no_3/issues/44) · C-NC-01 | No9 · Popup chăm sóc · 1 điểm | Uyên (C) | 10/01/2027 | [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48), [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) |
+| [#45](https://github.com/ngynneyu/team_19_no_3/issues/45) · C-NC-02 | No14 · Biểu đồ · 1 điểm | Uyên (C) | 10/01/2027 | [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39), [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48), [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) |
+
+#### Phụ thuộc khi ghép T5
+
+Sơ đồ thể hiện các bước chính từ bản ghép T4. Bảng BB và bảng NC ghi đủ các phụ thuộc trực tiếp, gồm cả các issue chức năng ở mốc trước.
+
+```mermaid
+flowchart TD
+    T40["#40 · Tích hợp T4"] --> A46["#46 · Hưng · Hồ sơ"]
+    T40 --> C47["#47 · Uyên · Báo cáo"]
+    T40 --> C48["#48 · Uyên · Nhắc việc"]
+    A46 --> I49["#49 · ALL · Hồi quy"]
+    C47 --> I49
+    C48 --> I49
+    C47 --> C50["#50 · Uyên · Đối soát SQL"]
+    C48 --> C50
+    I49 --> B51["#51 · Vinh · Diễn tập"]
+    C50 --> B51
+    B51 --> I52["#52 · ALL · Nộp T5"]
+    subgraph NC["Nâng cao tùy chọn"]
+        N41["#41 · Batch"]
+        N42["#42 · Xuất CSV"] --> N43["#43 · Nhập CSV"]
+        N44["#44 · Popup"]
+        N45["#45 · Biểu đồ"]
+    end
+    I49 --> N41
+    I49 --> N42
+    I49 --> N44
+    I49 --> N45
+    C50 --> N45
+```
 
 **Nghiệm thu và hồ sơ cuối**
 
-- [ ] **T5-01 · Hồ sơ nộp** — Đủ 28 điểm khối lượng BB. Nộp mã nguồn cuối, SQL và dữ liệu mẫu, README cài/chạy cùng tài khoản demo, checklist BB/NC, kết quả kiểm thử, báo cáo cuối kỳ và đóng góp từng người kèm liên kết PR/commit.
-- [ ] **T5-02 · Demo** — Tạo Lead → lập đơn thanh toán một phần → thêm chăm sóc có hẹn → xem báo cáo và nhắc việc. Đổi sang user thứ hai, thử truy cập chéo và đối chiếu số tiền theo ví dụ ở mục 9.
-- [ ] **T5-03 · Chạy độc lập và review** — Từ bản clone mới, nạp SQL, chạy PHP/Vue theo README. Mỗi thành viên giải thích phần mình, trình bày một ca kiểm thử và kết quả review chéo.
+- [ ] [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) **T5-01 · Hồ sơ nộp** — Đủ 28 điểm khối lượng BB. Nộp mã nguồn cuối, SQL và dữ liệu mẫu, README cài/chạy cùng tài khoản demo, checklist BB/NC, kết quả kiểm thử, báo cáo cuối kỳ và đóng góp từng người kèm liên kết PR/commit.
+- [ ] [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) **T5-02 · Demo** — Tạo Lead → lập đơn thanh toán một phần → thêm chăm sóc có hẹn → xem báo cáo và nhắc việc. Đổi sang user thứ hai, thử truy cập chéo và đối chiếu số tiền theo ví dụ ở mục 9.
+- [ ] [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) **T5-03 · Chạy độc lập và review** — Từ bản clone mới, nạp SQL, chạy PHP/Vue theo README. Mỗi thành viên giải thích phần mình, trình bày một ca kiểm thử và kết quả review chéo.
 
 ## 9. Sổ kiểm thử
 
-Các ca dưới đây là **kết quả mong đợi**, chưa chạy trên ứng dụng CRM. Khi kiểm tra, ghi ngày, dữ liệu thử, kết quả thực tế, người review và liên kết bằng chứng cạnh mã KT. Xem thêm [kế hoạch kiểm thử](docs/testing/testing.md).
+Các ca dưới đây là **kết quả mong đợi**. Xem [biên bản T2](docs/README.md#nghiệm-thu-t2). Tổng hợp hồi quy tại [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) và [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), đối soát SQL tại [#50](https://github.com/ngynneyu/team_19_no_3/issues/50), diễn tập tại [#51](https://github.com/ngynneyu/team_19_no_3/issues/51). Khi kiểm tra, ghi ngày, dữ liệu thử, kết quả thực tế, người review và liên kết bằng chứng cạnh mã KT. Xem thêm [kế hoạch kiểm thử](docs/testing/testing.md).
 
 - [ ] **KT-01 · T2 trở đi · Hưng** — Mở URL và gọi API khi chưa đăng nhập, dùng sai vai trò hoặc vừa logout. Từ T4, khóa user đang hoạt động ở phiên khác. Yêu cầu tiếp theo phải bị chặn.
 - [ ] **KT-02 · T2/T4/T5 · Cả nhóm** — Tạo hai user có khách cùng mã. Đăng nhập user thứ hai, thay ID trên URL và trong request xem/sửa/xóa khách, đơn và lịch sử chăm sóc của user thứ nhất. Thử cả API báo cáo. Kiểm tra dữ liệu trước và sau. Không được lộ hoặc thay đổi dữ liệu chéo.
