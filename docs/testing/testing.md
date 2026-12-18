@@ -31,3 +31,16 @@ Xem [bảng T4](../../PROGRESS.md#t4--03012027) để tra hạn và phụ thuộ
 Nếu làm NC, bổ sung CSV injection/trùng tệp/rollback import, popup và Chart.js; batch chỉ CLI, đúng điều kiện và log. Không dùng kết quả kiểm tra khung để đánh dấu các ca này đã đạt.
 
 Kiểm tra tĩnh khi sửa: PHP lint cho tệp liên quan, npm build khi sửa frontend. Kiểm tra API/DB và thao tác trình duyệt phải bổ sung khi đã có chức năng thật; build hoặc lint không thay thế nghiệm thu nghiệp vụ.
+
+## Phân công kiểm thử T5
+
+Xem [bảng T5](../../PROGRESS.md#t5--10012027) để tra hạn và phụ thuộc.
+
+| Phạm vi | Phụ trách | Issue và ca cần đối chiếu |
+|---|---|---|
+| Hồ sơ | Hưng | [#46](https://github.com/ngynneyu/team_19_no_3/issues/46) · KT-01 đến KT-03, đổi ảnh, mật khẩu và phiên đăng nhập |
+| Báo cáo và Home | Uyên, Hưng ghép Home | [#47](https://github.com/ngynneyu/team_19_no_3/issues/47), [#48](https://github.com/ngynneyu/team_19_no_3/issues/48) · KT-02, KT-06 đến KT-08, tháng trống, nợ hiện tại và hẹn theo giờ Việt Nam |
+| 08/01/2027 | Vinh cùng nhóm, Uyên | [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) KT-01 đến KT-08 và [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) [đối chiếu SQL cho hai user](../../PROGRESS.md#ví-dụ-đối-soát-tiền) |
+| 09–10/01/2027 | Vinh, sau đó Hưng cùng nhóm | [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) KT-09 trên ba máy, rồi [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) chốt hồ sơ trên SHA cuối |
+
+Sau [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), nếu ghép [NC](../../PROGRESS.md#nc-tùy-chọn-tại-t5), chạy lại các luồng bị ảnh hưởng. Kiểm batch [#41](https://github.com/ngynneyu/team_19_no_3/issues/41), xuất [#42](https://github.com/ngynneyu/team_19_no_3/issues/42) trước nhập [#43](https://github.com/ngynneyu/team_19_no_3/issues/43), popup [#44](https://github.com/ngynneyu/team_19_no_3/issues/44) và biểu đồ [#45](https://github.com/ngynneyu/team_19_no_3/issues/45) theo kết quả SQL [#50](https://github.com/ngynneyu/team_19_no_3/issues/50). Ghi trạng thái từng mục trong [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).

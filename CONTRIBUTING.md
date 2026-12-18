@@ -80,4 +80,6 @@ Không xử lý conflict bằng cách chọn toàn bộ một phía khi chưa hi
 
 ## Cập nhật tiến độ
 
-Người phụ trách cập nhật trạng thái chưa bắt đầu / đang làm / hoàn thành, kèm issue hoặc PR. Mục hoàn thành phải có bằng chứng kiểm tra và đã tích hợp. Việc NC chỉ làm sau khi BB của mình xong và đã ghép nhánh chung; ưu tiên ổn định BB cả nhóm.
+[Milestone T5](https://github.com/ngynneyu/team_19_no_3/milestone/3) có 7 BB và 5 NC. Vinh chủ trì [#49](https://github.com/ngynneyu/team_19_no_3/issues/49), Hưng chủ trì [#52](https://github.com/ngynneyu/team_19_no_3/issues/52). Xem [hạn và phụ thuộc](PROGRESS.md#t5--10012027) trước khi nhận bàn giao.
+
+Người phụ trách cập nhật trạng thái chưa bắt đầu / đang làm / hoàn thành, kèm issue hoặc PR. Mục hoàn thành phải có bằng chứng kiểm tra và đã tích hợp. Chỉ làm [NC](PROGRESS.md#nc-tùy-chọn-tại-t5) khi BB cá nhân đã ghép và [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) xác nhận BB chung ổn định. Không để NC chặn [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).

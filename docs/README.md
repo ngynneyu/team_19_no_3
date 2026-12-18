@@ -2,6 +2,18 @@
 
 Xem [tiến độ nhóm](../PROGRESS.md) để biết trạng thái từng issue và [hướng dẫn chạy](../README.md) để dựng môi trường.
 
+## Nghiệm thu T5
+
+[Phân công, thời hạn và phụ thuộc](planning/checkpoint-plan.md) · [Kiểm thử](testing/testing.md) · [Checklist NC](../PROGRESS.md#7-phần-nâng-cao)
+
+| Mốc | Người chủ trì | Bàn giao |
+|---|---|---|
+| [T5](https://github.com/ngynneyu/team_19_no_3/milestone/3) · 08/01/2027 | Vinh cùng nhóm, Uyên | [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) Hồi quy và [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) đối soát SQL · [Sơ đồ T5](../PROGRESS.md#phụ-thuộc-khi-ghép-t5) |
+| T5 · 09/01/2027 | Vinh | [#51](https://github.com/ngynneyu/team_19_no_3/issues/51) Hướng dẫn và diễn tập trên ba máy |
+| T5 · 10/01/2027 | Hưng cùng nhóm | [#52](https://github.com/ngynneyu/team_19_no_3/issues/52) Hồ sơ cuối, báo cáo và nộp bài |
+
+## Tài liệu theo chủ đề
+
 | Thư mục | Tài liệu |
 |---|---|
 | [requirements](requirements/) | [Đặc tả CRM](requirements/No3_quan_ly_khach_hang_crm.md) · [Phân công](requirements/assigne_list.md) · [Thông báo giảng viên](requirements/lecturer-note.md) |
