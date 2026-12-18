@@ -2,7 +2,7 @@
 
 Đồ án cuối kỳ của **nhóm 19**, xây dựng ứng dụng web giúp người bán hàng và doanh nghiệp nhỏ quản lý khách hàng, lịch sử chăm sóc, đơn hàng và công nợ. Mỗi người dùng có tập dữ liệu riêng để theo dõi hoạt động và xem báo cáo.
 
-Repository: [**ngynneyu/team_19_no**](https://github.com/ngynneyu/team_19_no_3) · Nhánh chính: **main** · Chế độ: **public**.
+Repository: [**ngynneyu/team_19_no_3**](https://github.com/ngynneyu/team_19_no_3) · Nhánh chính: **main** · Chế độ: **public**.
 
 ## 1. Thành viên nhóm 19
 
@@ -17,6 +17,16 @@ Mỗi thành viên phụ trách trọn một mảng chức năng, từ thiết k
 Ở trang chi tiết khách hàng (No9), Vinh phụ trách thông tin, thẻ số liệu và bảng đơn hàng. Uyên phụ trách lịch sử chăm sóc trên trang này và khối nhắc việc trên trang chủ User của Hưng. Xem [phân công và tiến độ theo checkpoint](PROGRESS.md).
 
 T2 được chia thành **11 issue**, mỗi người có **3 issue riêng và 2 issue chung**. Hưng bàn giao SQL tài khoản ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11), Vinh bàn giao SQL khách ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12), Uyên bàn giao SQL đơn và chăm sóc ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13). Uyên tổng hợp và kiểm tra bộ SQL ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Theo dõi hạn và phụ thuộc tại [milestone T2](https://github.com/ngynneyu/team_19_no_3/milestone/1).
+
+### Issue T4
+
+| Phụ trách | Chức năng bắt buộc |
+|---|---|
+| Hưng (A) | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#30](https://github.com/ngynneyu/team_19_no_3/issues/30), [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) |
+| Vinh (B) | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) |
+| Uyên (C) | [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#35](https://github.com/ngynneyu/team_19_no_3/issues/35), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) |
+
+Cả ba cùng nhận [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) do Hưng chủ trì. Xem [hạn và phụ thuộc T4](PROGRESS.md#t4--03012027).
 
 ## 2. Phạm vi dự án
 
@@ -204,9 +214,9 @@ Kế hoạch thực hiện kéo dài 5 tuần, từ **07/12/2026 đến 10/01/20
 
 | Mốc | Ngày kế hoạch | Yêu cầu chính |
 |---|---|---|
-| T2 | 20/12/2026 | Login/logout, quyền và khung Home bằng tài khoản mẫu; tìm kiếm khách/đơn cơ bản; SQL mẫu, phân công và demo |
-| T4 | 03/01/2027 | Nghiệp vụ chính đã tích hợp; quản lý tài khoản và email thật; SQL cập nhật, checklist và lỗi còn lại |
-| T5 | 10/01/2027 | Đủ BB, báo cáo/nhắc việc/hồ sơ; kiểm thử, mã nguồn, SQL, hướng dẫn, tài khoản demo, báo cáo và đóng góp từng người |
+| [T2](https://github.com/ngynneyu/team_19_no_3/milestone/1) | 20/12/2026 | Login/logout, quyền và khung Home bằng tài khoản mẫu; tìm kiếm khách/đơn cơ bản; SQL mẫu, phân công và demo |
+| [T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) | 03/01/2027 | Nghiệp vụ chính đã tích hợp; quản lý tài khoản và email thật; SQL cập nhật, checklist và lỗi còn lại |
+| [T5](https://github.com/ngynneyu/team_19_no_3/milestone/3) | 10/01/2027 | Đủ BB, báo cáo/nhắc việc/hồ sơ; kiểm thử, mã nguồn, SQL, hướng dẫn, tài khoản demo, báo cáo và đóng góp từng người |
 | Vấn đáp dự kiến | Sáng 14/01/2027 | Tại phòng máy; giờ/số phòng theo thông báo tiếp theo |
 
 Các checkpoint cộng dồn; các nghiệp vụ chính phải chạy được ở T4. Phạm vi chi tiết từng mốc được đối chiếu theo [assigne_list.md](docs/requirements/assigne_list.md).
@@ -233,7 +243,7 @@ Luồng nghiệm thu: **khách hàng → đơn hàng → chăm sóc → báo cá
 | [Thông báo giảng viên](docs/requirements/lecturer-note.md) | Quy định nộp link/nhánh chính và thời gian vấn đáp dự kiến |
 | [HTML tham khảo](docs/requirements/No3_quan_ly_khach_hang_crm.html) | Minh họa yêu cầu và giao diện; được dựng giao diện khác |
 | [PROGRESS.md](PROGRESS.md) | Phân công thực tế, checklist và tiến độ |
-| [Kế hoạch checkpoint](docs/planning/checkpoint-plan.md) | Issue T2 đã giao, phụ thuộc và kế hoạch chi tiết T4/T5 |
+| [Kế hoạch checkpoint](docs/planning/checkpoint-plan.md) | Issue T2, T4, T5 đã giao, người nhận, hạn, phụ thuộc và tiêu chí nghiệm thu |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Quy trình Git, PR và phối hợp trong nhóm |
 | [Phân tích yêu cầu](docs/design/analysis.md) | Phạm vi, quy tắc và các điểm cần làm rõ |
 | [Dữ liệu sơ bộ](docs/design/database.md) | Các bảng, quan hệ và ràng buộc dự kiến |

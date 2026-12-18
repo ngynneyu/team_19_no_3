@@ -1,6 +1,19 @@
 # Kế hoạch kiểm thử CRM
 
-Đây là kế hoạch cho giai đoạn triển khai, chưa có kết quả nghiệp vụ. Mỗi PR ghi bước kiểm tra, dữ liệu, kết quả mong đợi/thực tế và lỗi còn lại. Chỉ cập nhật hoàn thành sau khi chạy và review.
+Xem [biên bản T2](../README.md#nghiệm-thu-t2) và [sổ kiểm thử KT-01 đến KT-09](../../PROGRESS.md#9-sổ-kiểm-thử). Các ca T4/T5 bên dưới là yêu cầu nghiệm thu. Mỗi PR ghi bước kiểm tra, dữ liệu, kết quả mong đợi/thực tế và lỗi còn lại. Chỉ cập nhật hoàn thành sau khi chạy và review.
+
+## Phân công kiểm thử T4
+
+Xem [bảng T4](../../PROGRESS.md#t4--03012027) để tra hạn và phụ thuộc. Dùng mẫu trong [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) để ghi kết quả theo SHA của PR.
+
+| Phạm vi | Phụ trách | Issue và ca cần đối chiếu |
+|---|---|---|
+| Tài khoản | Hưng | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#30](https://github.com/ngynneyu/team_19_no_3/issues/30), [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) · KT-01 đến KT-03, khóa giữa phiên, hai thư thật, lỗi gửi và reset mật khẩu |
+| Khách hàng | Vinh | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) · KT-02, KT-04 đến KT-06, liên hệ, mã trùng, ràng buộc xóa và các thẻ No9 |
+| Chăm sóc và đơn | Uyên | [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#35](https://github.com/ngynneyu/team_19_no_3/issues/35), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) · KT-02, KT-05 đến KT-07, hẹn mới nhất, chuyển Lead và tổng qua nhiều trang |
+| 03/01/2027 | Hưng cùng nhóm | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) Chạy lại T2 và T4, tổng hợp lỗi, bằng chứng và checklist A/B/C |
+
+## Các trường hợp cần kiểm tra
 
 | Nhóm | Trường hợp tối thiểu |
 |---|---|

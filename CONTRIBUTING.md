@@ -7,6 +7,7 @@
 - Cả nhóm thống nhất schema và hợp đồng API. Hưng phụ trách auth, mail, upload avatar và header Vue. Vinh phụ trách `src/services/api.js` và trang No9. Uyên ghép SQL của ba mảng và phối hợp với Vinh ở No9, với Hưng ở Home User.
 - Gán issue theo mảng chức năng. Nếu một trang có nhiều người tham gia, ghi rõ phần mỗi người phụ trách và vị trí ghép component.
 - T2 có 11 issue, mỗi người được gán 3 việc riêng và 2 việc chung. Hưng bàn giao SQL tài khoản (#11), Vinh bàn giao SQL khách (#12), Uyên bàn giao SQL đơn/chăm sóc (#13) và tổng hợp ở #4. Mỗi người mở PR cho phần mình và để người review theo vòng đã chốt kiểm tra trước khi ghép.
+- [Milestone T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) có 12 việc chức năng và [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) do Hưng chủ trì. Xem [bảng T4](PROGRESS.md#t4--03012027).
 - Nhãn `member-A`, `member-B`, `member-C` chỉ mảng phụ trách. Nhãn `ALL` là việc chung được gán cả ba người. `blocked` đi cùng quan hệ “Blocked by” để thể hiện phần đang chờ bàn giao. Có thể chuẩn bị phần độc lập song song, nghiệm thu khi các điều kiện đã đủ. Khi việc tiên quyết hoàn thành, kiểm tra lại các phụ thuộc còn lại trước khi gỡ `blocked`.
 - Giữ nguyên phần chung được giảng viên phát; thay đổi cấu hình cần thống nhất, không viết lại helper.
 - Chỉ đánh dấu xong khi có kết quả chạy, review và merge. Không dùng dữ liệu viết cứng thay nghiệp vụ.
@@ -57,12 +58,12 @@ Chỉ stage các tệp đã kiểm tra. Tên commit ngắn, mô tả đúng thay
 ## Pull Request và merge
 
 1. Trên GitHub mở Compare & pull request của nhánh vừa push, base là `main`.
-2. Ghi việc đã làm, issue liên quan, cách chạy/kiểm tra, kết quả và giới hạn còn lại.
+2. Gắn link issue và điền [mẫu bằng chứng trong #40](https://github.com/ngynneyu/team_19_no_3/issues/40) vào mô tả PR. Ghi SHA, môi trường, lệnh chạy, dữ liệu thử, bước thực hiện, mong đợi, thực tế, số ca đạt/tổng và ca chưa kiểm. Che thông tin riêng. Sau khi sửa, cập nhật kết quả theo SHA mới.
 3. **Vinh review PR của Hưng (A), Uyên review PR của Vinh (B), Hưng review PR của Uyên (C).** Người review kiểm tra phạm vi, phân quyền, dữ liệu đầu vào và kết quả chạy. Với dữ liệu CRM, dùng tài khoản thứ hai đổi ID trong URL hoặc request để kiểm tra quyền sở hữu.
 4. Tác giả sửa các vấn đề, cập nhật nhánh và yêu cầu review lại.
 5. Merge khi phần thay đổi đáp ứng yêu cầu; cập nhật PROGRESS với link PR và bằng chứng kiểm tra.
 
-Quy tắc PR hiện là quy ước của nhóm, chưa được GitHub cưỡng chế bằng branch protection. Chưa có CI.
+Quy tắc PR hiện là quy ước của nhóm, chưa được GitHub cưỡng chế bằng branch protection. Kiểm kết quả [CRM CI](.github/workflows/ci.yml) và các ca nghiệp vụ nêu trong issue trước khi ghép.
 
 ## Lấy thay đổi mới khi đang làm nhánh
 
