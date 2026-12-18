@@ -1,4 +1,4 @@
-import { test, expect, call, enter, invalid, privateApi, rejectUpdate, day } from './fixtures.js'
+import { test, expect, call, enter, invalid, privateApi, rejectUpdate, day } from '../helpers/fixtures.js'
 
 const care = (id, n = 1, next = null) => ({
   customer_id: id,

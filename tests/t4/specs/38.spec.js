@@ -1,5 +1,5 @@
-import { test, expect, call, privateApi, enter } from './fixtures.js'
-import { activity, money, search } from './lists.js'
+import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
+import { activity, money, search } from '../helpers/lists.js'
 
 privateApi(38, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id), detail: 1 }))
 const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })

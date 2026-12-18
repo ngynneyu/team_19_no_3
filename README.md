@@ -88,6 +88,8 @@ Các bảng theo đề: `admins`, `users`, `customers`, `customer_activities`, `
 
 ## 4. Cấu trúc repository
 
+Playwright dùng gói npm riêng trong [tests](tests/). Xem [cách chạy và chọn test theo issue](docs/testing/t4.md) trước khi mở PR.
+
 ```text
 final_prj/
 ├── .gitattributes
@@ -108,12 +110,22 @@ final_prj/
 │       ├── common/               # kết nối PDO và JSON/CORS
 │       ├── controller/           # validate/phân trang và controller mẫu
 │       └── model/                # model mẫu
+├── tests/                        # Playwright và kiểm thử tích hợp
+│   ├── ci/                       # Dựng môi trường kiểm thử
+│   ├── php/                      # Kiểm thử helper PHP
+│   ├── t2/                       # Hồi quy trên Chromium
+│   ├── t4/                       # specs/ theo issue và helpers/ dùng chung
+│   ├── t5/                       # Dành cho checkpoint T5
+│   ├── package.json
+│   ├── package-lock.json
+│   └── playwright.config.js
 └── final-frontend/
     ├── .npmrc
     ├── .nvmrc
     ├── index.html
     ├── package.json
     ├── package-lock.json
+    ├── tests/                    # Unit test Vue và API client
     ├── vite.config.js
     └── src/
         ├── App.vue               # Component gốc của ứng dụng

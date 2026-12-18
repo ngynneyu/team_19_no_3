@@ -138,7 +138,9 @@ jobs:
         with:
           node-version-file: final-frontend/.nvmrc
           cache: npm
-          cache-dependency-path: final-frontend/package-lock.json
+          cache-dependency-path: |
+            final-frontend/package-lock.json
+            tests/package-lock.json
       - name: Select T4 issues and keep merged regression suites
         if: matrix.suite == 't4'
         run: |
@@ -146,8 +148,9 @@ jobs:
           node tests/t4/select.mjs
       - name: Install locked frontend and headless Chromium
         if: matrix.suite == 'e2e' || matrix.suite == 't4'
-        working-directory: final-frontend
+        working-directory: tests
         run: |
+          npm ci --prefix ../final-frontend
           npm ci
           npx --no-install playwright install --with-deps --only-shell chromium
       - name: Install test clock for registration, activation and rate limits

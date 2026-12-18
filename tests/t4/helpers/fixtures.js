@@ -14,7 +14,7 @@ export const day = (offset = 0) =>
 
 function sql(query, ...values) {
   return JSON.parse(
-    execFileSync('php', ['../tests/t4/db.php'], {
+    execFileSync('php', [join(import.meta.dirname, '../db.php')], {
       input: JSON.stringify([query, values]),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],

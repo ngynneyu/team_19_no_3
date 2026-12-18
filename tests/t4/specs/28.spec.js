@@ -1,5 +1,5 @@
-import { test, expect, call, password, invalid } from './fixtures.js'
-import { signup, register, activation, picture, files, messages } from './mail.js'
+import { test, expect, call, password, invalid } from '../helpers/fixtures.js'
+import { signup, register, activation, picture, files, messages } from '../helpers/mail.js'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

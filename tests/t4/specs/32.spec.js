@@ -1,5 +1,5 @@
-import { test, expect, privateApi } from './fixtures.js'
-import { form, save, validateCustomer, customerUI } from './customer.js'
+import { test, expect, privateApi } from '../helpers/fixtures.js'
+import { form, save, validateCustomer, customerUI } from '../helpers/customer.js'
 
 privateApi(32, 'customer', 'POST', () => form)
 test('#32 · giới hạn No7, liên hệ và trùng ở hai bước', ({ crm: c }) => validateCustomer(c, false))

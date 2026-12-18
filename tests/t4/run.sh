@@ -42,6 +42,6 @@ for port in 8000 8001 8002 8003; do
 done
 for pid in "${pids[@]}"; do kill -0 "$pid"; done
 export VITE_API_BASE_URL=http://127.0.0.1:8000/app/controller/
-cd final-frontend
+cd tests
 node t4/check.mjs
-npx --no-install playwright test --config t4/config.js
+npm run test:t4

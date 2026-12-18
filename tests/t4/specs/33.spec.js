@@ -1,5 +1,5 @@
-import { test, expect, call, privateApi } from './fixtures.js'
-import { form, save, validateCustomer, customerUI } from './customer.js'
+import { test, expect, call, privateApi } from '../helpers/fixtures.js'
+import { form, save, validateCustomer, customerUI } from '../helpers/customer.js'
 
 privateApi(33, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id) }))
 privateApi(33, 'customer', 'POST', (c) => ({ ...form, id: c.customer(c.a.id), code: 'KH00001' }))

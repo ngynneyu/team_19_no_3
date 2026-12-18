@@ -10,6 +10,8 @@ dist/
 coverage/
 /final-frontend/test-results/
 /final-frontend/playwright-report/
+/tests/test-results/
+/tests/playwright-report/
 
 # Cấu hình máy riêng và bí mật.
 .env

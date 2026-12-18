@@ -1,5 +1,5 @@
-import { test, expect, call, enter, origin, password } from './fixtures.js'
-import { signup, register, activation, picture, messages } from './mail.js'
+import { test, expect, call, enter, origin, password } from '../helpers/fixtures.js'
+import { signup, register, activation, picture, messages } from '../helpers/mail.js'
 
 const success = 'Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.'
 const expired = 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.'

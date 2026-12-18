@@ -1,5 +1,5 @@
-import { test, expect, call, privateApi, enter } from './fixtures.js'
-import { money, search, removeUI, lastPage } from './lists.js'
+import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
+import { money, search, removeUI, lastPage } from '../helpers/lists.js'
 
 test('#39 · xóa đơn duy nhất trang 2 trở lại trang 1', ({ crm: c, page }) => lastPage(page, c, 'orders'))
 

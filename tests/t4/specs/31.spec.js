@@ -1,5 +1,5 @@
-import { test, expect, call, privateApi, denied, password, enter } from './fixtures.js'
-import { letter, messages, files, picture } from './mail.js'
+import { test, expect, call, privateApi, denied, password, enter } from '../helpers/fixtures.js'
+import { letter, messages, files, picture } from '../helpers/mail.js'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

@@ -1,4 +1,4 @@
-import { test, expect, call, enter, clock, rejectUpdate } from './fixtures.js'
+import { test, expect, call, enter, clock, rejectUpdate } from '../helpers/fixtures.js'
 
 test('Hạ tầng T4 · PHP, hai tiến trình độc lập, MySQL, đồng hồ và Mailpit', async ({ crm: c }) => {
   const ctx = await c.actor()

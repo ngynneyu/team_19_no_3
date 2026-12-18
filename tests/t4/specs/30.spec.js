@@ -1,5 +1,5 @@
-import { test, expect, call, clock, invalid } from './fixtures.js'
-import { messages } from './mail.js'
+import { test, expect, call, clock, invalid } from '../helpers/fixtures.js'
+import { messages } from '../helpers/mail.js'
 
 const notice =
   'Đã ghi nhận yêu cầu. Nếu email đã đăng ký, mật khẩu mới sẽ được gửi tới email sau khi quản trị viên xác nhận.'

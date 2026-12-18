@@ -91,7 +91,7 @@ if [[ "$suite" == integration ]]; then
     CRM_RUN_DB_TESTS=1 CRM_TEST_DB_MARKER="$marker" php "$file"
   done
 else
-  cd final-frontend
-  test -s e2e/t2.spec.js
-  VITE_API_BASE_URL=http://127.0.0.1:8000/app/controller/ npm run test:e2e
+  cd tests
+  test -s t2/t2.spec.js
+  VITE_API_BASE_URL=http://127.0.0.1:8000/app/controller/ npm run test:t2
 fi

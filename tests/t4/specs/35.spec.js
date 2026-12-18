@@ -1,5 +1,5 @@
-import { test, expect, privateApi } from './fixtures.js'
-import { order, save, rows, customer, validateOrder, failedConversion, orderUI } from './order.js'
+import { test, expect, privateApi } from '../helpers/fixtures.js'
+import { order, save, rows, customer, validateOrder, failedConversion, orderUI } from '../helpers/order.js'
 
 privateApi(35, 'order', 'POST', (c) => order(c.customer(c.a.id)))
 test('#35 · biên No12 và trần tiền', ({ crm: c }) => validateOrder(c, false))
