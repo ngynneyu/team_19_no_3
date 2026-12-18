@@ -30,7 +30,8 @@ server() {
   local port=$1
   shift
   env -u CRM_TEST_DB_MARKER -u CRM_RUN_DB_TESTS "$@" php -d date.timezone=Asia/Ho_Chi_Minh \
-    -d upload_max_filesize=4M -d post_max_size=8M -S "127.0.0.1:$port" -t "$api" >"$work/php-$port.log" 2>&1 &
+    -d upload_max_filesize=4M -d post_max_size=8M -S "127.0.0.1:$port" -t "$api" \
+    > >(sed -E 's/\?[^[:space:]]*/?[redacted]/g' >"$work/php-$port.log") 2>&1 &
   pids+=("$!")
 }
 server 8000
@@ -44,4 +45,4 @@ for pid in "${pids[@]}"; do kill -0 "$pid"; done
 export VITE_API_BASE_URL=http://127.0.0.1:8000/app/controller/
 cd tests
 node t4/check.mjs
-T4_ENFORCE=1 npm run test:t4
+npm run test:t4

@@ -88,7 +88,18 @@ if [[ "$suite" == integration ]]; then
   for file in "$api"/tests/**/*_test.php; do
     echo "Running ${file#"$api"/}"
     test -s "$file"
-    CRM_RUN_DB_TESTS=1 CRM_TEST_DB_MARKER="$marker" php "$file"
+    CRM_RUN_DB_TESTS=1 CRM_TEST_DB_MARKER="$marker" php "$file" | tee "$work/integration.txt"
+    case "$file" in
+      "$api/tests/auth_session_test.php") minimum=11 ;;
+      "$api/tests/logout_home_test.php") minimum=6 ;;
+      *) continue ;;
+    esac
+    for ((i=1; i<=minimum; i++)); do
+      grep -Fq "[PASS] $i. " "$work/integration.txt" || {
+        echo "Missing integration check $i in $(basename "$file")" >&2
+        exit 1
+      }
+    done
   done
 else
   cd tests

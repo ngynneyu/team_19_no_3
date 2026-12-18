@@ -72,8 +72,9 @@ test('#28 · biên hợp lệ, không ghi sớm, hash, avatar và thư kích ho�
       expect(files()).toContain(row.avatar)
     }
     const link = await activation(form)
+    const token = new URL(link).searchParams.get('token')
     expect(
-      c.one('SELECT activation_token=? AS ok FROM users WHERE email=?', link.slice(7), form.email).ok,
+      c.one('SELECT activation_token=? AS ok FROM users WHERE email=?', token, form.email).ok,
     ).toBe(1)
     const login = await call(ctx, 'login', 'POST', { identifier: form.email, password: pass }, 403)
     expect(login.message).toContain('chưa được kích hoạt')

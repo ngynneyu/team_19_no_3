@@ -1,4 +1,5 @@
-import { expect, call, origin, password } from './fixtures.js'
+import { expect, call, password } from './fixtures.js'
+import { activationUrl } from './activation.js'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
@@ -48,7 +49,5 @@ export function picture(size = 1024) {
 export async function activation(form) {
   const text = await letter(form.email, 'Kích hoạt tài khoản')
   expect(text.includes(form.name) && text.includes('24 giờ')).toBe(true)
-  const match = text.match(/https?:\/\/[^\s"<>]+\/user\/activate\.php\?token=[a-f0-9]{64}/)
-  if (!match || new URL(match[0]).origin !== origin(8000)) throw Error('Sai liên kết kích hoạt')
-  return new URL(match[0]).search
+  return activationUrl(text)
 }

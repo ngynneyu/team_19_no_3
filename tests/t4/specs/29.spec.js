@@ -4,10 +4,11 @@ import { signup, register, activation, picture, messages } from '../helpers/mail
 const success = 'Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.'
 const expired = 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.'
 const invalid = 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.'
-async function open(page, query, port = 8000) {
+async function open(page, link, port = 8000) {
   // Prevent Playwright from including the URL or token in failure output.
   try {
-    await page.goto(origin(port) + '/user/activate.php' + query)
+    // Only clock and concurrency cases swap the port of the verified link.
+    await page.goto(port === 8000 ? link : link.replace(origin(8000), origin(port)))
     await page
       .getByText(/Kích hoạt tài khoản thành công|Liên kết kích hoạt/)
       .first()
@@ -61,7 +62,7 @@ for (const late of [false, true])
 test('#29 · thiếu, rỗng, sai kiểu, đã khóa và đã xóa', async ({ crm: c, page }) => {
   const link = await issue(c)
   for (const query of ['', '?token=', '?token[]=x', '?token=' + '0'.repeat(64)])
-    expect(await open(page, query)).toBe(invalid)
+    expect(await open(page, origin(8000) + '/user/activate.php' + query)).toBe(invalid)
   expect(c.one('SELECT status FROM users WHERE email=?', c.email()).status).toBe(0)
   c.sql('UPDATE users SET status=2 WHERE email=?', c.email())
   expect(await open(page, link)).toBe(invalid)

@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, appendFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
+import { loadRequired, requireTitles } from '../ci/required.js'
 
 const cv = [28, 29, 30, 31, 32, 33, 36, 38, 34, 35, 37, 39]
 const registry = 'tests/t4/enabled.txt'
+const outside = /^[ \t]*Ngoài T4:(.*)$/i
+const bodyLines = (pr) => (pr.body || '').split(/\r?\n/)
 
 export function parse(text) {
   const ids = text
@@ -26,13 +29,13 @@ export function select(pr = {}, enabled = [], previous = []) {
   const ids = new Set(enabled)
   const branch = pr.head?.ref || ''
   const title = pr.title || ''
-  const text = [title, pr.body || '']
+  const text = [title, ...bodyLines(pr).filter((line) => !outside.test(line))]
     .join('\n')
     .replace(/https:\/\/github\.com\/ngynneyu\/team_19_no_3\/issues\/(\d+)/gi, '#$1')
   for (const [, code] of (branch + '\n' + title).matchAll(/\bCV-T4-(0[1-9]|1[012])\b/gi))
     ids.add(cv[Number(code) - 1])
   for (const [, list] of text.matchAll(
-    /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|refs?|t4)\s*:?\s*((?:#\d+[\t ,]*)+)/gi,
+    /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|refs?|t4)[ \t]*:?[ \t]*(#\d+(?:[ \t]*(?:(?:,|&|và|and)[ \t]*)?#\d+)*)/gi,
   )) {
     for (const n of list.match(/\d+/g)) if (cv.includes(Number(n))) ids.add(Number(n))
   }
@@ -47,9 +50,10 @@ export function requireScope(pr, files, added) {
   if (!pr || added || select(pr).length) return
   const app = files.some(
     (path) =>
-      /^(final-api\/app|final-api\/user|final-frontend\/src|database)\//.test(path) && !path.endsWith('.md'),
+      /^(final-api\/(app|user|web)\/|final-frontend\/(src\/|[^/]+\.html$)|database\/)/.test(path) &&
+      !path.endsWith('.md'),
   )
-  if (app && !/^Ngoài T4: .+$/im.test(pr.body || ''))
+  if (app && !bodyLines(pr).some((line) => line.match(outside)?.[1].trim()))
     throw Error('Thiếu issue T4. Ghi Refs #<số> hoặc một dòng Ngoài T4: <lý do> cho thay đổi khác.')
 }
 
@@ -63,12 +67,17 @@ if (import.meta.main) {
     assert(/^[a-f0-9]{40}$/.test(base))
     if (git('ls-tree', '--name-only', base, '--', registry).trim())
       prior = parse(git('show', base + ':' + registry))
+    for (const suite of ['t2', 't4']) {
+      const file = 'tests/' + suite + '/required.json'
+      if (git('ls-tree', '--name-only', base, '--', file).trim())
+        requireTitles(loadRequired(suite), JSON.parse(git('show', base + ':' + file)))
+    }
   }
   const enabled = parse(readFileSync(registry, 'utf8'))
   if (event.pull_request)
     requireScope(
       event.pull_request,
-      git('diff', '--name-only', base, 'HEAD').split('\n'),
+      git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD').split('\0'),
       enabled.some((id) => !prior.includes(id)),
     )
   const selected = select(event.pull_request, enabled, prior)

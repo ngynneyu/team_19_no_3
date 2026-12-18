@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { loadRequired, requireTitles } from '../ci/required.js'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 
@@ -10,26 +10,20 @@ const listing = JSON.parse(
     { env: { ...process.env, T4_LIST: '1' }, encoding: 'utf8' },
   ),
 )
-const required = JSON.parse(readFileSync(new URL('./required.json', import.meta.url)))
-for (const key of ['baseline', ...Array.from({ length: 12 }, (_, i) => String(28 + i))])
-  assert(required[key + '.spec.js']?.length, 'Thiếu danh sách ' + key)
-for (const [name, titles] of Object.entries(required)) {
-  const specs = listing.suites.find((s) => s.file === name)?.specs || []
-  for (const title of titles)
+const required = loadRequired('t4')
+const collected = {}
+function collect(suite) {
+  return [...suite.specs, ...(suite.suites || []).flatMap(collect)]
+}
+for (const suite of listing.suites) {
+  const specs = collect(suite)
+  for (const spec of specs)
     assert(
-      specs.some(
-        (s) => s.title === title && s.tests.length && s.tests.every((t) => t.expectedStatus === 'passed'),
-      ),
-      name + ' thiếu hoặc bỏ qua ' + title,
+      spec.tests.length && spec.tests.every((test) => test.expectedStatus === 'passed'),
+      suite.file + ' có skip/fixme/fail ở ' + spec.title,
     )
+  collected[suite.file] = specs.map((spec) => spec.title)
+  console.log(suite.file + ' có ' + specs.length + ' ca được nhận diện (chưa chạy)')
 }
-for (let id = 28; id <= 39; id++) {
-  const file = listing.suites.find((s) => s.file.endsWith(id + '.spec.js'))
-  assert(file, 'Thiếu bộ #' + id)
-  const tests = file.specs.flatMap((s) => s.tests)
-  assert(
-    tests.length >= 3 && tests.every((t) => t.expectedStatus === 'passed'),
-    'Thiếu ca hoặc có skip/fixme/fail ở #' + id,
-  )
-  console.log('#' + id + ' có ' + tests.length + ' ca được nhận diện (chưa chạy)')
-}
+requireTitles(collected, required)
+requireTitles(required, collected)

@@ -74,7 +74,11 @@ test('#37 · đơn và khách khác chủ, đơn biến mất giữa hai bước
     await save(ctx, { ...order(b, id), step }, [404, 422])
   }
   expect(c.one('SELECT customer_id FROM orders WHERE id=?', foreign).customer_id).toBe(b)
+  const before = rows(c)
+  const lead = customer(c, a)
   await save(ctx, { ...order(a, id), step: 'confirm' })
+  expect(rows(c)).toEqual(before)
+  expect(customer(c, a)).toEqual(lead)
   c.sql('DELETE FROM orders WHERE id=?', id)
   await save(ctx, order(a, id), 404)
   expect(rows(c)).toEqual([])

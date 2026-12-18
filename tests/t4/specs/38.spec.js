@@ -1,6 +1,6 @@
-import { confirmAction } from '../helpers/lists.js'
+import { errors } from '@playwright/test'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
-import { activity, money, search } from '../helpers/lists.js'
+import { activity, confirmAction, money, search } from '../helpers/lists.js'
 
 privateApi(38, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id), detail: 1 }))
 const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })
@@ -13,7 +13,8 @@ function sample(c) {
   )
   const oid = c.order(c.a.id, id, 1, 2, 200000)
   c.sql('UPDATE orders SET quantity=2,unit_price=100000 WHERE id=?', oid)
-  c.order(c.a.id, id, 2, 4, 900000, '2025-01-02')
+  const other = c.order(c.a.id, id, 2, 4, 900000, '2025-01-02')
+  c.sql("UPDATE orders SET product_name='Trà sen' WHERE id=?", other)
   activity(c, id)
   activity(c, id, 2)
   return id
@@ -88,6 +89,7 @@ test('#38 · mở sửa khách, sửa đơn và trở về tìm kiếm khi sai c
   await page.goto('/#customer?id=' + id)
   await page.getByText('DH000001', { exact: true }).click()
   await expect(page.getByLabel('Tên sản phẩm')).toHaveValue('Cà phê')
+  await expect(page.getByLabel('Ngày đặt hàng')).toHaveValue('2025-01-01')
   await page.goto('/#customer?id=' + id)
   await page
     .getByText(/^Sửa( khách hàng)?$/)
@@ -122,26 +124,37 @@ test('#38 · phản hồi chậm không ghi đè khách vừa mở', async ({ cr
   const first = c.customer(c.a.id, 'ONE'),
     second = c.customer(c.a.id, 'TWO')
   await enter(page, c.a.email)
-  let release, started
-  const hold = new Promise((resolve) => {
-    release = resolve
-  })
-  const ready = new Promise((resolve) => {
-    started = resolve
-  })
+  const ready = Promise.withResolvers()
+  const hold = Promise.withResolvers()
+  const settled = Promise.withResolvers()
   await page.route('**/customer.php?*', async (route) => {
-    if (new URL(route.request().url()).searchParams.get('id') !== String(first)) return route.continue()
+    const request = route.request()
+    if (new URL(request.url()).searchParams.get('id') !== String(first)) return route.continue()
+    const finish = (completed) => {
+      if (completed !== request) return
+      page.off('requestfinished', finish)
+      page.off('requestfailed', finish)
+      settled.resolve()
+    }
+    page.on('requestfinished', finish)
+    page.on('requestfailed', finish)
     const response = await route.fetch()
-    started()
-    await hold
+    ready.resolve()
+    await hold.promise
     await route.fulfill({ response })
   })
   await page.goto('/#customer?id=' + first)
-  await ready
-  await page.goto('/#customer?id=' + second)
-  await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
-  release()
-  await page.waitForLoadState('networkidle')
-  await expect(page.getByText('Khách ONE', { exact: true })).toHaveCount(0)
+  await ready.promise
+  try {
+    await page.goto('/#customer?id=' + second)
+    await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
+  } finally {
+    hold.resolve()
+  }
+  await settled.promise
+  // Hash navigation can already be idle. Observe late renders after this exact request.
+  const stale = page.getByText('Khách ONE', { exact: true })
+  await expect(stale.waitFor({ state: 'visible', timeout: 500 })).rejects.toBeInstanceOf(errors.TimeoutError)
+  await expect(stale).toHaveCount(0)
   await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
 })

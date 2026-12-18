@@ -9,15 +9,20 @@ const list = (ctx, filters) => search(ctx, 'customers', filters)
 const remove = (ctx, id, status = 200) => call(ctx, 'customer', 'DELETE', { id }, status)
 
 test('#36 · seed hai chủ, tìm bốn trường, phân trang và đếm', async ({ crm: c }) => {
-  for (const [index, name] of ['Nguyễn Văn An', 'Nguyễn Hải An'].entries()) {
+  const names = ['Nguyễn Văn An', 'Nguyễn Hải An']
+  for (const [index, name] of names.entries()) {
     const ctx = await c.client('user0' + (index + 1) + '@example.test')
     const first = await list(ctx, {})
     expect(first.total).toBe(24)
     expect(first.items).toHaveLength(10)
     const last = await list(ctx, { page: 2, per_page: 20, customer_type: [1, 2] })
     expect(last.items.map((x) => x.id)).toEqual([4, 3, 2, 1].map((x) => x + 24 * index))
-    for (const q of ['KH00001', name, 'customer001@', '900000001'])
-      expect((await list(ctx, { q })).items.map((x) => x.id)).toContain(1 + 24 * index)
+    for (const q of ['KH00001', name, 'customer001@', '900000001']) {
+      const result = await list(ctx, { q })
+      expect(result.total).toBe(1)
+      expect(result.items.map((x) => x.id)).toEqual([1 + 24 * index])
+    }
+    expect(await list(ctx, { q: names[1 - index] })).toMatchObject({ total: 0, items: [] })
     expect((await list(ctx, { q: 'NONE-123' })).total).toBe(0)
   }
 })

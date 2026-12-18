@@ -42,7 +42,12 @@ jobs:
           test -s tests/api.test.js
           test -s tests/session-avatar.test.js
       - name: Run frontend tests
-        run: node --test --test-forbid-only "tests/**/*.test.js"
+        run: |
+          report="$RUNNER_TEMP/frontend.tap"
+          NODE_OPTIONS=--test-reporter=tap npm test | tee "$report"
+          test "$(awk '/^# pass / {print $3}' "$report")" -ge 25
+          grep -Fxq '# skipped 0' "$report"
+          grep -Fxq '# todo 0' "$report"
       - run: npm run build
 
   backend:
@@ -59,10 +64,11 @@ jobs:
           extensions: mbstring, pdo_mysql, fileinfo, openssl, session
           coverage: none
       - name: Check PHP syntax
-        run: find final-api tests/php -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
+        run: find final-api tests/php tests/t4 -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
       - name: Test input validation and pagination
         run: |
-          php tests/php/helpers.php
+          php tests/php/helpers.php | tee "$RUNNER_TEMP/helpers.txt"
+          test "$(grep -c '^OK  ' "$RUNNER_TEMP/helpers.txt")" -ge 12
           shopt -s globstar nullglob
           for suite in tests/php/**/*_test.php; do
             php "$suite"
@@ -144,7 +150,7 @@ jobs:
       - name: Select T4 issues and keep merged regression suites
         if: matrix.suite == 't4'
         run: |
-          node --test tests/t4/select.test.mjs
+          node --test --test-forbid-only tests/t4/*.test.mjs tests/ci/*.test.mjs
           node tests/t4/select.mjs
       - name: Install locked frontend and headless Chromium
         if: matrix.suite == 'e2e' || matrix.suite == 't4'

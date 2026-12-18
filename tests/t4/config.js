@@ -1,10 +1,10 @@
-import base from '../playwright.config.js'
+import base, { reports } from '../playwright.config.js'
 
 const ids = process.env.T4_IDS?.split(',').filter(Boolean) || []
 if (ids.some((id) => !/^(2[89]|3[0-9])$/.test(id))) throw Error('T4_IDS không hợp lệ')
 export default {
   ...base,
-  reporter: process.env.T4_ENFORCE === '1' && !process.argv.includes('--list') ? [['list'], ['./required-reporter.js']] : base.reporter,
+  reporter: reports('t4'),
   testDir: './specs',
   testMatch:
     process.env.T4_LIST === '1'

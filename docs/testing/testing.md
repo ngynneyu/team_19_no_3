@@ -4,7 +4,7 @@
 
 Unit test của Vue nằm trong `final-frontend/tests/`. Playwright và lockfile kiểm thử nằm ở `tests/`. Cài riêng bằng `npm ci --prefix final-frontend` và `npm ci --prefix tests` từ gốc repo. [Cấu hình Playwright](../../tests/playwright.config.js) khởi động Vite trong thư mục Vue. [Cấu hình T4](../../tests/t4/config.js) dùng lại cấu hình này và chọn các file trong `tests/t4/specs/`.
 
-Uyên (`ngynneyu`) phụ trách [workflow CRM CI](../../.github/workflows/ci.yml). Khi mở, mở lại, chuyển sang trạng thái sẵn sàng review hoặc đẩy commit mới lên PR đích `main`, xem kết quả trong **Checks**. Workflow cũng chạy khi push vào `main` và có thể chạy thủ công. Lượt mới hủy lượt cũ của cùng PR.
+Uyên (`ngynneyu`) phụ trách [workflow CRM CI](../../.github/workflows/ci.yml). Khi mở, sửa mô tả hoặc tiêu đề, mở lại, chuyển sang trạng thái sẵn sàng review hoặc đẩy commit mới lên PR đích `main`, xem kết quả trong **Checks**. Workflow cũng chạy khi push vào `main` và có thể chạy thủ công. Lượt mới hủy lượt cũ của cùng PR.
 
 | Job | Phạm vi | Cách thêm test để CI tự nhận |
 |---|---|---|
@@ -12,8 +12,10 @@ Uyên (`ngynneyu`) phụ trách [workflow CRM CI](../../.github/workflows/ci.yml
 | PHP / syntax, helpers and HTTP | Lint PHP, chạy helper, kiểm OPTIONS 204 và GET 422 | `tests/php/**/*_test.php` chạy độc lập bằng CLI, không cần DB |
 | CRM / database | Nạp 01 → 02 → test 02 → 03 → test 03 → test 04, đối chiếu kết quả chuẩn T2 | `database/tests/**/*.test.sql` bổ sung chạy sau test 04, dùng SIGNAL khi sai và hoàn tác dữ liệu thử |
 | CRM / integration | Kiểm SMTP nội bộ, chạy PHP trên DB mẫu, kiểm đăng nhập, phân quyền, phiên và logout | `final-api/tests/**/*_test.php` tự kiểm DB thử và trả mã thoát khác 0 khi thất bại |
-| CRM / e2e | Chromium mở Vue, đăng nhập Admin và hai User, tải lại, tìm khách và đơn cùng mã, đối chiếu ID theo chủ và logout | `tests/t2/**/*.spec.js` với Playwright |
+| CRM / e2e | Chromium mở Vue, đăng nhập Admin và hai User, tải lại, tìm khách và đơn cùng mã, đối chiếu ID theo chủ và logout | Thêm Playwright vào `tests/t2/**/*.spec.js` và ghi tên vào [danh sách T2](../../tests/t2/required.json) |
 | CRM / t4 | Kiểm bộ chọn, nạp cả 12 bộ, chạy thử hạ tầng và chạy các issue đã bật | [Cách bật test và hợp đồng dự kiến](t4.md) |
+
+CI kiểm tra kết quả của `npm test` ở Vue với ít nhất 25 ca đạt, không có `skip` hoặc `todo`. PHP cần đủ 12 kết quả helper, 11 bước kiểm tra xác thực và 6 bước kiểm tra Home, logout. Playwright kiểm tra cả tên ca lẫn kết quả thực chạy theo [quy tắc hồi quy T2 và T4](t4.md#kiểm-tra-hồi-quy-và-giao-diện).
 
 Bốn job CRM chạy độc lập trên MySQL 8.4 riêng. [Script CI](../../tests/ci/run.sh) chỉ dùng schema trống `crm_ci` trên cổng 13306 và cấu hình bản sao tạm của PHP. Không trỏ vào DB ứng dụng. Với test PHP có ghi dữ liệu, chặn gọi qua HTTP, kiểm `CRM_RUN_DB_TESTS=1` và cùng `CRM_TEST_DB_MARKER` ở CLI và server trước khi ghi, dọn đúng dữ liệu đã tạo trong `finally`. Xem [test phiên T2](../../final-api/tests/auth_session_test.php).
 
