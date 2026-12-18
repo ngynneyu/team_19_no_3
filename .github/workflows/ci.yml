@@ -3,6 +3,7 @@ name: CRM CI
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -36,8 +37,10 @@ jobs:
           cache: npm
           cache-dependency-path: final-frontend/package-lock.json
       - run: npm ci
-      - name: Check the API test file is present
-        run: test -s tests/api.test.js
+      - name: Require both T2 frontend suites
+        run: |
+          test -s tests/api.test.js
+          test -s tests/session-avatar.test.js
       - name: Run frontend tests
         run: node --test --test-forbid-only "tests/**/*.test.js"
       - run: npm run build
@@ -56,9 +59,14 @@ jobs:
           extensions: mbstring, pdo_mysql, fileinfo, openssl, session
           coverage: none
       - name: Check PHP syntax
-        run: find final-api tests/php -type f -name '*.php' -exec php -l {} +
+        run: find final-api tests/php -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
       - name: Test input validation and pagination
-        run: php tests/php/helpers.php
+        run: |
+          php tests/php/helpers.php
+          shopt -s globstar nullglob
+          for suite in tests/php/**/*_test.php; do
+            php "$suite"
+          done
       - name: Test CORS and validation before any database connection
         run: |
           php -S 127.0.0.1:18080 -t final-api &
@@ -86,3 +94,54 @@ jobs:
                 throw new RuntimeException("Expected a JSON validation error for id.");
             }
           ' "$RUNNER_TEMP/error.json"
+
+  crm:
+    name: CRM / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [database, integration, e2e]
+    # Each matrix runner gets a new database. No repository secrets or real SMTP.
+    services:
+      mysql:
+        image: mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: crm_ci
+          MYSQL_USER: crm_ci
+          MYSQL_PASSWORD: local_ci_only
+        options: >-
+          --publish 127.0.0.1:13306:3306
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=3s --health-timeout=5s --health-retries=30
+      mailpit:
+        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        options: >-
+          --publish 127.0.0.1:1025:1025
+          --publish 127.0.0.1:8025:8025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        if: matrix.suite != 'database'
+        with:
+          php-version: '8.6'
+          extensions: mbstring, pdo_mysql, fileinfo, openssl, session
+          coverage: none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.suite == 'e2e'
+        with:
+          node-version-file: final-frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: final-frontend/package-lock.json
+      - name: Install locked frontend and headless Chromium
+        if: matrix.suite == 'e2e'
+        working-directory: final-frontend
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Run ${{ matrix.suite }} against a fresh MySQL service
+        run: bash tests/ci/run.sh "${{ matrix.suite }}"

@@ -1,5 +1,23 @@
 # Kế hoạch kiểm thử CRM
 
+## GitHub Actions trên PR
+
+Uyên (`ngynneyu`) phụ trách [workflow CRM CI](../../.github/workflows/ci.yml). Khi mở, mở lại, chuyển sang trạng thái sẵn sàng review hoặc đẩy commit mới lên PR đích `main`, xem kết quả trong **Checks**. Workflow cũng chạy khi push vào `main` và có thể chạy thủ công. Lượt mới hủy lượt cũ của cùng PR.
+
+| Job | Phạm vi | Cách thêm test để CI tự nhận |
+|---|---|---|
+| Vue / API client and build | Cài từ lockfile, kiểm API client, phiên và avatar, build Vue | `final-frontend/tests/**/*.test.js` với Node Test Runner |
+| PHP / syntax, helpers and HTTP | Lint PHP, chạy helper, kiểm OPTIONS 204 và GET 422 | `tests/php/**/*_test.php` chạy độc lập bằng CLI, không cần DB |
+| CRM / database | Nạp 01 → 02 → test 02 → 03 → test 03 → test 04, đối chiếu kết quả chuẩn T2 | `database/tests/**/*.test.sql` bổ sung chạy sau test 04, dùng SIGNAL khi sai và hoàn tác dữ liệu thử |
+| CRM / integration | Kiểm SMTP nội bộ, chạy PHP trên DB mẫu, kiểm đăng nhập, phân quyền, phiên và logout | `final-api/tests/**/*_test.php` tự kiểm DB thử và trả mã thoát khác 0 khi thất bại |
+| CRM / e2e | Chromium mở Vue, đăng nhập Admin và hai User, tải lại, tìm khách và đơn cùng mã, đối chiếu ID theo chủ và logout | `final-frontend/e2e/**/*.spec.js` với Playwright |
+
+Ba job CRM chạy độc lập trên MySQL 8.4 riêng. [Script CI](../../tests/ci/run.sh) chỉ dùng schema trống `crm_ci` trên cổng 13306 và cấu hình bản sao tạm của PHP. Không trỏ vào DB ứng dụng. Với test PHP có ghi dữ liệu, chặn gọi qua HTTP, kiểm `CRM_RUN_DB_TESTS=1` và cùng `CRM_TEST_DB_MARKER` ở CLI và server trước khi ghi, dọn đúng dữ liệu đã tạo trong `finally`. Xem [test phiên T2](../../final-api/tests/auth_session_test.php).
+
+Mailpit nhận thư thử tại `127.0.0.1:1025`, API tại `http://127.0.0.1:8025`. CI chỉ kiểm đường gửi và nhận nội bộ. Khi làm #28 và #31, dùng `SMTP_HOST`, `SMTP_PORT` và `MAILPIT_URL` trong môi trường thử, lọc thư theo người nhận của từng ca. Minh chứng nhận hai thư thật và xử lý lỗi gửi vẫn cần nghiệm thu riêng theo [#40](https://github.com/ngynneyu/team_19_no_3/issues/40).
+
+## Nghiệm thu nghiệp vụ
+
 Xem [biên bản T2](../README.md#nghiệm-thu-t2) và [sổ kiểm thử KT-01 đến KT-09](../../PROGRESS.md#9-sổ-kiểm-thử). Các ca T4/T5 bên dưới là yêu cầu nghiệm thu. Mỗi PR ghi bước kiểm tra, dữ liệu, kết quả mong đợi/thực tế và lỗi còn lại. Chỉ cập nhật hoàn thành sau khi chạy và review.
 
 ## Phân công kiểm thử T4
