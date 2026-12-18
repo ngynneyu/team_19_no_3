@@ -39,6 +39,10 @@ SOURCE database/tests/04_integration.test.sql
 
 Tệp 01 chèn trực tiếp các ID cố định. Dùng DB mới cho mỗi lần chạy trọn bộ. Nạp 02 và 03 trong cùng tháng theo ngày DB vì dữ liệu trải từ 11 tháng trước đến tháng import. Khi lỗi, ghi lại phiên bản, tên tệp và mã lỗi. Giữ FK bật và giữ nguyên helper PHP. Bảng mẫu announcements nằm ngoài bộ CRM.
 
+## Bàn giao SQL ở T4
+
+- **03/01/2027** · Uyên ghép SQL cập nhật, Hưng tổng hợp bằng chứng của cả nhóm tại [#40](https://github.com/ngynneyu/team_19_no_3/issues/40). Ghi rõ thay đổi so với bộ mẫu T2 và kết quả sau khi nạp từ đầu.
+
 ## Phân công
 
 | Bàn giao T2 | Người làm | Người review | Hạn nội bộ |

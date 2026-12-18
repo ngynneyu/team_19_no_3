@@ -9,6 +9,14 @@ Xem [tiến độ nhóm](../PROGRESS.md) để biết trạng thái từng issue
 | [planning](planning/) | [Kế hoạch checkpoint](planning/checkpoint-plan.md) |
 | [testing](testing/) | [Kế hoạch kiểm thử](testing/testing.md) · [Kiểm tra khởi tạo](testing/bootstrap-check.md) |
 
+## Nghiệm thu T4
+
+[Phân công, thời hạn và phụ thuộc](planning/checkpoint-plan.md) · [Kiểm thử](testing/testing.md)
+
+| Mốc | Người chủ trì | Bàn giao |
+|---|---|---|
+| [T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) · 03/01/2027 | Hưng cùng nhóm | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) Bản ghép, SQL, checklist và lỗi còn lại · [Sơ đồ T4](../PROGRESS.md#phụ-thuộc-khi-ghép-t4) |
+
 ## Nghiệm thu T2
 
 - [Hướng dẫn nạp SQL](../database/README.md) và [kết quả đối chiếu mẫu](../database/04_integration.md)

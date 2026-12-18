@@ -1,18 +1,18 @@
 # Tiến độ nhóm 19 · Đề No.3 — Quản lý khách hàng (CRM)
 
-**Cập nhật ngày 12/12/2026** · [Repository](https://github.com/ngynneyu/team_19_no_3) · Nhánh `main` · [Hướng dẫn chạy](README.md) · [Quy trình làm việc](CONTRIBUTING.md)
+**Cập nhật ngày 18/12/2026** · [Repository](https://github.com/ngynneyu/team_19_no_3) · Nhánh `main` · [Hướng dẫn chạy](README.md) · [Quy trình làm việc](CONTRIBUTING.md)
 
-**Mốc gần nhất là T2, dự kiến 20/12/2026.** Nhóm đã chốt phân công và có bộ khung PHP/Vue. Chưa có SQL mẫu hay luồng CRM nào đủ điều kiện demo. Ba việc cần làm trước là kiểm tra kết nối DB, chuẩn bị tài khoản và dữ liệu mẫu, thống nhất cách Vue gọi API có phiên đăng nhập.
+**Mốc tiếp theo là T4, ngày 03/01/2027.** Cả 11 issue T2 đã đóng. Nhóm đã giao 13 issue T4 và 12 issue T5. Xem [bảng T4](#t4--03012027), [bảng T5](#t5--10012027) và [phần nâng cao](#7-phần-nâng-cao).
 
 [Phân công](#2-phân-công-và-việc-chung) · [Lịch 5 tuần](#3-lịch-5-tuần) · [Hưng](#4-hưng--tài-khoản-và-phân-quyền) · [Vinh](#5-vinh--khách-hàng) · [Uyên](#6-uyên--chăm-sóc-đơn-hàng-báo-cáo-và-nhắc-việc) · [Nâng cao](#7-phần-nâng-cao) · [Checkpoint](#8-công-việc-và-hồ-sơ-từng-checkpoint) · [Kiểm thử](#9-sổ-kiểm-thử) · [Vướng mắc](#10-vướng-mắc-cần-theo-dõi)
 
 ## 1. Hiện trạng và cách cập nhật
 
-| Mốc | Kết quả cần chứng minh | Trạng thái ngày 12/12 |
+| Mốc | Kết quả cần chứng minh | Trạng thái ngày 18/12 |
 |---|---|---|
-| [T2 · 20/12/2026](#t2--20122026) | Đăng nhập, đăng xuất, quyền, hai trang chủ và tìm kiếm khách hàng, đơn hàng bằng dữ liệu mẫu | Đang chuẩn bị môi trường. Chưa demo, chưa ghi nhận đã gửi link |
-| [T4 · 03/01/2027](#t4--03012027) | Nghiệp vụ tài khoản và email thật, quản lý khách hàng, chăm sóc và đơn hàng đã tích hợp | Chưa bắt đầu |
-| [T5 · 10/01/2027](#t5--10012027) | Hồ sơ, báo cáo, nhắc việc, kiểm thử toàn bộ phần bắt buộc và hồ sơ cuối kỳ | Chưa bắt đầu |
+| [T2 · 20/12/2026](#t2--20122026) | Đăng nhập, đăng xuất, quyền, hai trang chủ và tìm kiếm khách hàng, đơn hàng bằng dữ liệu mẫu | [11/11 đã đóng](https://github.com/ngynneyu/team_19_no_3/milestone/1) · [#10](https://github.com/ngynneyu/team_19_no_3/issues/10) |
+| [T4 · 03/01/2027](#t4--03012027) | Nghiệp vụ tài khoản và email thật, quản lý khách hàng, chăm sóc và đơn hàng đã tích hợp | [13 issue đã giao](https://github.com/ngynneyu/team_19_no_3/milestone/2) · 4 việc sẵn sàng |
+| [T5 · 10/01/2027](#t5--10012027) | Hồ sơ, báo cáo, nhắc việc, kiểm thử toàn bộ phần bắt buộc và hồ sơ cuối kỳ | [7 BB và 5 NC đã giao](https://github.com/ngynneyu/team_19_no_3/milestone/3) · Chờ bàn giao |
 
 ### Căn cứ nghiệm thu
 
@@ -48,8 +48,8 @@ Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn 
 
 - [x] **CH-01 · Cả nhóm** — Chốt danh sách, mảng A/B/C và người review. [Bản phân công trên main](https://github.com/ngynneyu/team_19_no_3/commit/d8e0e0d6ea67ac59c117f60c39d3adafb55e36de).
 - [x] **CH-02 · Hưng điều phối** — [#3 đã đóng](https://github.com/ngynneyu/team_19_no_3/issues/3). Nhóm đã đối chiếu quyền làm việc trên repo và [kết quả môi trường ba máy](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7652488915), gồm PHP 8.6.0, Vue 3.5.47, Node 26.14.0 và kết nối PDO. [Hưng xác nhận CH-02](https://github.com/ngynneyu/team_19_no_3/issues/3#issuecomment-7665580759).
-- [x] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/design/database.md). [Kết quả tích hợp](database/04_integration.md) đã đạt trên hai hệ quản trị cùng máy, còn chờ Hưng và Vinh chạy độc lập.
-- [ ] **CH-04 · Hưng và Vinh** — Chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Bàn giao phần dùng chung theo bảng dưới, ưu tiên đăng nhập và gọi API ở T2.
+- [x] **CH-03 · Uyên tổng hợp SQL** — Hưng chuẩn bị `admins`, `users` ở [#11](https://github.com/ngynneyu/team_19_no_3/issues/11). Vinh chuẩn bị `customers` ở [#12](https://github.com/ngynneyu/team_19_no_3/issues/12). Uyên chuẩn bị `customer_activities`, `orders` ở [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) và tổng hợp ở [#4](https://github.com/ngynneyu/team_19_no_3/issues/4). Cả ba thử tạo DB mới, nạp dữ liệu và chạy độc lập theo [thiết kế dữ liệu](docs/design/database.md). [Kết quả tích hợp](database/04_integration.md) đã đạt trên hai hệ quản trị cùng máy, [Hưng và Vinh đã xác nhận chạy độc lập](https://github.com/ngynneyu/team_19_no_3/pull/19).
+- [ ] **CH-04 · Hưng và Vinh** — [API T2](docs/design/api-t2.md) đã ghép ở [#5](https://github.com/ngynneyu/team_19_no_3/issues/5) và [#6](https://github.com/ngynneyu/team_19_no_3/issues/6). T4 tiếp tục chốt URL, phương thức, cookie phiên, JSON, lỗi theo trường và phân trang. Kiểm phân trang 10/20 tại [#31](https://github.com/ngynneyu/team_19_no_3/issues/31), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36) và [#39](https://github.com/ngynneyu/team_19_no_3/issues/39).
 - [x] **CH-05 · Vinh bàn giao cho Uyên** — Chuẩn bị khách mẫu của từng user trước khi tạo đơn. Thử hai user có cùng mã khách để kiểm tra quan hệ giữa khách, đơn và lịch sử chăm sóc. Đã kiểm tra [KH00001 của hai chủ](database/04_integration.md) ngày 13/12/2026.
 
 **Dữ liệu mẫu đề xuất theo đề** gồm một admin, ít nhất hai user hoạt động, mỗi user vài chục khách và đơn trải trên 12 tháng. Bổ sung ca chưa kích hoạt, bị khóa, Lead chưa có đơn, đơn đủ bốn trạng thái và hẹn hôm nay/quá hạn để có dữ liệu thử. Chỉ dùng thông tin giả lập.
@@ -58,11 +58,11 @@ Mỗi thành viên phụ trách trọn luồng DB → PHP → Vue, từ chuẩn 
 
 | Phần | Người phụ trách | Bàn giao |
 |---|---|---|
-| `auth.php` | Hưng | T2 · Kiểm tra vai trò, trạng thái và trả `user_id` từ session cho B/C |
+| `app/common/session.php` | Hưng | T2 · Kiểm tra vai trò, trạng thái và trả `user_id` từ session cho B/C |
 | Header Vue và hai Home | Hưng | T2 · Tên, avatar, giờ đăng nhập, menu và logout theo vai trò. T5 · Ghép hồ sơ và nhắc việc |
 | `src/services/api.js` | Vinh | T2 · Gửi phiên đăng nhập, đọc JSON và chuyển lỗi từ API về biểu mẫu |
-| `mail.php` và upload avatar | Hưng | T4 · Gửi email kích hoạt/reset và kiểm tra ảnh. T5 · Dùng lại upload cho hồ sơ |
-| No9 · Chi tiết khách | Vinh làm trang, Uyên làm lịch sử | T4 · Chốt tên tệp và vị trí component. Sau thêm/xóa chăm sóc, làm mới lịch sử, lần gần nhất và hẹn tiếp theo |
+| `mail.php` và upload avatar | Hưng | T4 · Thư kích hoạt [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), reset [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) và kiểm tra ảnh. T5 · Dùng lại upload cho hồ sơ |
+| No9 · Chi tiết khách | Vinh làm trang, Uyên làm lịch sử | T4 · [#34](https://github.com/ngynneyu/team_19_no_3/issues/34) → [#38](https://github.com/ngynneyu/team_19_no_3/issues/38). Chốt tên tệp và vị trí component. Sau thêm/xóa chăm sóc, làm mới lịch sử, lần gần nhất và hẹn tiếp theo |
 | Home User · Nhắc việc | Uyên làm khối, Hưng ghép trang | T5 · Mở đúng khách, đơn hoặc danh sách đã lọc khi bấm liên kết |
 
 Dùng lại bộ khung giảng viên gồm [PDO](final-api/app/common/db.php), [JSON và CORS](final-api/app/common/api.php), [kiểm tra đầu vào và phân trang](final-api/app/controller/common.php) cùng [Controller](final-api/app/controller/announcement.php) và [Model mẫu](final-api/app/model/announcement.php). Giữ nguyên các phần này. `announcement` chỉ minh họa cách tổ chức API.
@@ -87,19 +87,19 @@ Dự kiến vấn đáp **sáng 14/01/2027 tại phòng máy**. Mỗi người c
 
 ### T2 · No1 với tài khoản mẫu
 
-- [ ] **A-BB-01 · Đăng nhập, quyền và đăng xuất** — Hoàn tất cả ba kiểm tra dưới đây.
-  - [ ] Tra `users.email` trước. Chỉ tra `admins.login_id` đang hoạt động khi không tìm thấy user. Sai mật khẩu user thì dừng. Phân biệt tài khoản chưa kích hoạt, đang hoạt động và bị khóa sau khi mật khẩu đúng.
-  - [ ] Tách session admin/user, đổi ID phiên khi đăng nhập và cập nhật `last_login` của user. Mỗi request kiểm tra lại trạng thái user. Khóa giữa phiên thì lần gọi tiếp theo phải mất quyền.
-  - [ ] Hiện đúng hai trang chủ, menu và thông tin đăng nhập. Admin chỉ quản lý user. Sau logout, mở lại URL hoặc gọi API cần đăng nhập phải bị chặn.
+- [x] [#6](https://github.com/ngynneyu/team_19_no_3/issues/6) [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) **A-BB-01 · Đăng nhập, quyền và đăng xuất** — Hoàn tất cả ba kiểm tra dưới đây.
+  - [x] Tra `users.email` trước. Chỉ tra `admins.login_id` đang hoạt động khi không tìm thấy user. Sai mật khẩu user thì dừng. Phân biệt tài khoản chưa kích hoạt, đang hoạt động và bị khóa sau khi mật khẩu đúng.
+  - [x] Tách session admin/user, đổi ID phiên khi đăng nhập và cập nhật `last_login` của user. Mỗi request kiểm tra lại trạng thái user. Khóa giữa phiên thì lần gọi tiếp theo phải mất quyền.
+  - [x] Hiện đúng hai trang chủ, menu và thông tin đăng nhập. Admin chỉ quản lý user. Sau logout, mở lại URL hoặc gọi API cần đăng nhập phải bị chặn.
 
 ### T4 · Tài khoản và email thật
 
-- [ ] **A-BB-02 · No1 · Quên mật khẩu** — Chỉ ghi `reset_requested` và thời điểm cho user hoạt động. Yêu cầu lặp vẫn chỉ có một cờ. Trả cùng thông báo cho email tồn tại và không tồn tại. Chặn quá 5 lần trong 10 phút trên cùng phiên. Chưa gửi thư ở bước này.
-- [ ] **A-BB-03 · No2 · Quản lý user** — Tìm theo email hoặc tên, trạng thái và cờ reset. Phân trang 10/20. Khóa hoặc mở đúng trạng thái. Chặn xóa user đã có khách. Nếu được xóa thì dọn avatar.
+- [ ] [#30](https://github.com/ngynneyu/team_19_no_3/issues/30) **A-BB-02 · No1 · Quên mật khẩu** — Chỉ ghi `reset_requested` và thời điểm cho user hoạt động. Yêu cầu lặp vẫn chỉ có một cờ. Trả cùng thông báo cho email tồn tại và không tồn tại. Chặn quá 5 lần trong 10 phút trên cùng phiên. Chưa gửi thư ở bước này.
+- [ ] [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) **A-BB-03 · No2 · Quản lý user** — Tìm theo email hoặc tên, trạng thái và cờ reset. Phân trang 10/20. Khóa hoặc mở đúng trạng thái. Chặn xóa user đã có khách. Nếu được xóa thì dọn avatar.
   - [ ] Admin chỉ reset khi còn yêu cầu. Tạo mật khẩu ngẫu nhiên 10 ký tự gồm chữ hoa, chữ thường và số. Gửi thư thật, lưu mật khẩu đã băm và xóa cờ khi thành công. Thử xử lý trùng và lỗi gửi để kiểm tra rollback.
-- [ ] **A-BB-04 · No3 · Đăng ký** — Nhập → xác nhận → hoàn tất. Kiểm email, tên, mật khẩu 8–32 ký tự có chữ và số, xác nhận mật khẩu và avatar tùy chọn. Kiểm cả đuôi lẫn MIME của JPG/JPEG/PNG/GIF, tối đa 2 MB.
+- [ ] [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) **A-BB-04 · No3 · Đăng ký** — Nhập → xác nhận → hoàn tất. Kiểm email, tên, mật khẩu 8–32 ký tự có chữ và số, xác nhận mật khẩu và avatar tùy chọn. Kiểm cả đuôi lẫn MIME của JPG/JPEG/PNG/GIF, tối đa 2 MB.
   - [ ] Email trùng phải báo lỗi, trừ tài khoản chưa kích hoạt quá một ngày được dọn cùng ảnh cũ để đăng ký lại. Gửi email kích hoạt thật. Nếu gửi lỗi, xóa bản ghi vừa tạo, ghi log và báo lỗi phù hợp.
-- [ ] **A-BB-05 · No4 · Kích hoạt** — Dùng liên kết trong thư, kiểm hạn 24 giờ. Thành công thì đổi trạng thái, xóa token và hạn dùng. Thử token sai, đã dùng và hết hạn.
+- [ ] [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) **A-BB-05 · No4 · Kích hoạt** — Dùng liên kết trong thư, kiểm hạn 24 giờ. Thành công thì đổi trạng thái, xóa token và hạn dùng. Thử token sai, đã dùng và hết hạn.
 
 ### T5 · Hồ sơ
 
@@ -109,14 +109,14 @@ Dự kiến vấn đáp **sáng 14/01/2027 tại phòng máy**. Mỗi người c
 
 **B · 8 BB · Uyên review.** Mỗi màn hình No6–No9 của B có 2 điểm. No6 có hai lần nghiệm thu. Chỉ đánh dấu xong toàn bộ B-BB-01 khi đạt cả hai.
 
-- [ ] **B-BB-01 · No6 · Tìm kiếm và quản lý danh sách**
-  - [ ] **T2** — Danh sách đọc từ DB theo user. Tìm gần đúng bằng mã, tên, email hoặc điện thoại. Thử từ khóa rỗng, không có kết quả và mã giống nhau ở hai tài khoản.
+- [ ] [#36](https://github.com/ngynneyu/team_19_no_3/issues/36) **B-BB-01 · No6 · Tìm kiếm và quản lý danh sách**
+  - [x] **T2** — [Nghiệm thu No6](docs/testing/issue-10-vinh/README.md). Danh sách đọc từ DB theo user. Tìm gần đúng bằng mã, tên, email hoặc điện thoại. Thử từ khóa rỗng, không có kết quả và mã giống nhau ở hai tài khoản.
   - [ ] **T4** — Lọc nhiều phân loại, khoảng ngày tạo, hẹn đến cuối hôm nay. Phân trang 10/20, hiển thị số đơn và doanh thu bỏ đơn hủy.
   - [ ] **T4** — Xác nhận trước khi xóa. Chặn nếu có bất kỳ đơn nào, kể cả đơn hủy. Khi được phép, xóa khách và lịch sử chăm sóc trong cùng giao dịch.
-- [ ] **B-BB-02 · No7 · T4 · Thêm khách** — Kiểm tên, phân loại và ít nhất một liên hệ. Chuẩn hóa email về chữ thường, điện thoại còn 10–11 chữ số bắt đầu bằng 0, kiểm URL Facebook. Liên hệ trống lưu `NULL`.
+- [ ] [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) **B-BB-02 · No7 · T4 · Thêm khách** — Kiểm tên, phân loại và ít nhất một liên hệ. Chuẩn hóa email về chữ thường, điện thoại còn 10–11 chữ số bắt đầu bằng 0, kiểm URL Facebook. Liên hệ trống lưu `NULL`.
   - [ ] Nếu để trống mã, sinh `KH` + 5 chữ số theo user trong giao dịch. Kiểm tra trùng mã, email và điện thoại trong phạm vi user. Thử hai yêu cầu tạo đồng thời và hai user dùng cùng mã.
-- [ ] **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.
-- [ ] **B-BB-04 · No9 · T4 · Chi tiết khách** — Hiện thông tin và sáu thẻ gồm số đơn, doanh thu, đã thu, còn phải thu, lần chăm sóc gần nhất, hẹn tiếp theo. Bảng đơn xếp theo ngày đặt giảm dần. Cho sửa khách, mở đơn và tạo đơn với khách đã chọn.
+- [ ] [#33](https://github.com/ngynneyu/team_19_no_3/issues/33) **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.
+- [ ] [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) **B-BB-04 · No9 · T4 · Chi tiết khách** — Hiện thông tin và sáu thẻ gồm số đơn, doanh thu, đã thu, còn phải thu, lần chăm sóc gần nhất, hẹn tiếp theo. Bảng đơn xếp theo ngày đặt giảm dần. Cho sửa khách, mở đơn và tạo đơn với khách đã chọn.
   - [ ] Ghép lịch sử do Uyên làm. Đối chiếu tiền với No11 và cập nhật hai thẻ chăm sóc sau khi thêm hoặc xóa lịch sử. ID của user khác xử lý như không tìm thấy.
 
 No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay lại sửa, giữ dữ liệu. PHP kiểm tra ở bước xác nhận và kiểm lại các điều kiện trước khi lưu.
@@ -127,18 +127,18 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
 
 ### T2 và T4 · Danh sách đơn hàng
 
-- [ ] **C-BB-02 · No11 · Tìm kiếm, tổng tiền và xóa**
+- [ ] [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) **C-BB-02 · No11 · Tìm kiếm, tổng tiền và xóa**
   - [x] **T2** — [#23](https://github.com/ngynneyu/team_19_no_3/pull/23) và [#24](https://github.com/ngynneyu/team_19_no_3/pull/24) đã ghép No11 vào Home User. [Đối chiếu SQL, API và Vue](docs/testing/issue-9-no11-t2.md) cho hai User, kết quả rỗng, thứ tự đơn, quyền và đăng xuất thật.
   - [ ] **T4** — Bổ sung nhiều trạng thái thanh toán, ngày đặt từ/đến và phân trang 10/20. Tính doanh thu, đã thu, còn phải thu trên **toàn bộ kết quả sau lọc**, kể cả các trang chưa mở. Loại đơn hủy khỏi doanh thu.
   - [ ] **T4** — Xác nhận trước khi xóa, kiểm tra đúng chủ tại PHP và tải lại tổng tiền. Xóa hoặc hủy đơn không tự đổi khách về Lead.
 
 ### T4 · Chăm sóc, tạo và sửa đơn
 
-- [ ] **C-BB-01 · No9 · Lịch sử chăm sóc** — Hiện lịch sử mới nhất trước. Thêm bằng trang Vue riêng, chọn một trong năm hình thức, nhập nội dung tối đa 1.000 ký tự. Thời gian chăm sóc không ở tương lai. Hẹn tiếp theo có thể trống, nếu có phải sau thời gian chăm sóc.
+- [ ] [#34](https://github.com/ngynneyu/team_19_no_3/issues/34) **C-BB-01 · No9 · Lịch sử chăm sóc** — Hiện lịch sử mới nhất trước. Thêm bằng trang Vue riêng, chọn một trong năm hình thức, nhập nội dung tối đa 1.000 ký tự. Thời gian chăm sóc không ở tương lai. Hẹn tiếp theo có thể trống, nếu có phải sau thời gian chăm sóc.
   - [ ] Thêm/xóa và cập nhật `customers.next_contact_at` trong cùng giao dịch. Chỉ lần có `activity_at` mới nhất quyết định hẹn. Thử thêm lùi ngày, bỏ trống hẹn, xóa lần mới nhất và xóa lần cuối cùng.
-- [ ] **C-BB-03 · No12 · Tạo đơn** — Kiểm khách thuộc user, ngày đặt không sau hôm nay, mỗi đơn một sản phẩm hoặc dịch vụ nhập tự do. Số lượng nguyên từ 1 đến 100.000, đơn giá nguyên từ 0 đến 1.000.000.000 đồng. PHP tính lại thành tiền.
+- [ ] [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) **C-BB-03 · No12 · Tạo đơn** — Kiểm khách thuộc user, ngày đặt không sau hôm nay, mỗi đơn một sản phẩm hoặc dịch vụ nhập tự do. Số lượng nguyên từ 1 đến 100.000, đơn giá nguyên từ 0 đến 1.000.000.000 đồng. PHP tính lại thành tiền.
   - [ ] Sinh mã `DH` + 6 chữ số theo user. Nếu khách là Lead và đơn không hủy, chuyển thành khách hàng và ghi `converted_at` trong cùng giao dịch với đơn.
-- [ ] **C-BB-04 · No13 · Sửa đơn** — Giữ mã, kiểm lại chủ đơn và khách, tính lại thành tiền và đã thu. Thử chuyển đơn hủy sang đơn hợp lệ của Lead, đổi số lượng và chuyển trạng thái thanh toán.
+- [ ] [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) **C-BB-04 · No13 · Sửa đơn** — Giữ mã, kiểm lại chủ đơn và khách, tính lại thành tiền và đã thu. Thử chuyển đơn hủy sang đơn hợp lệ của Lead, đổi số lượng và chuyển trạng thái thanh toán.
 
 Cả No12 và No13 đi qua nhập → xác nhận → hoàn tất. PHP kiểm tra lại khi lưu theo bảng dưới. Số tiền dùng đơn vị đồng.
 
@@ -169,7 +169,7 @@ Chỉ cân nhắc tại T5 khi phần BB của người phụ trách đã ghép 
 
 ## 8. Công việc và hồ sơ từng checkpoint
 
-T2 đã có 11 issue trong [milestone T2](https://github.com/ngynneyu/team_19_no_3/milestone/1). Mỗi người có 3 issue riêng và cùng nhận 2 issue ALL (#3, #10). T4/T5 vẫn là kế hoạch. Ngày trong bảng là hạn nội bộ, mã CV dùng để liên kết với checklist.
+Cột **Phụ thuộc để nghiệm thu** liệt kê các issue trực tiếp trong “Blocked by” trên GitHub, kể cả việc T2 đã đóng. Có thể chuẩn bị phần độc lập song song. Chỉ gỡ nhãn `blocked` khi tất cả việc tiên quyết đã đóng. Hạn tính theo giờ Việt Nam. Với việc ALL, cả ba cùng nhận và người chủ trì tổng hợp kết quả.
 
 ### T2 · 20/12/2026
 
@@ -224,32 +224,56 @@ Quan hệ “Blocked by” đã thiết lập trên GitHub. Có thể chuẩn b�
 
 **Nghiệm thu và nộp lần đầu**
 
-- [ ] **T2-01 · Bản chạy và hồ sơ** — Nộp mã PHP + Vue, SQL tạo bảng và dữ liệu mẫu, bảng phân công. Hưng demo đăng nhập, quyền, hai Home và logout. Vinh tìm khách. Uyên nạp SQL và tìm đơn. Chạy lại với user thứ hai để kiểm tra danh sách riêng.
-- [ ] **T2-02 · Gửi cho giảng viên** — Nhóm gửi [https://github.com/ngynneyu/team_19_no_3](https://github.com/ngynneyu/team_19_no_3) và nhánh **`main`**, kiểm tra đường dẫn mở được và lưu bằng chứng đã gửi. Giữ nguyên link cho T4 và T5.
+- [x] [#10](https://github.com/ngynneyu/team_19_no_3/issues/10) **T2-01 · Bản chạy và hồ sơ** — [Biên bản kiểm thử](docs/testing/issue-10-uyen/README.md). Nộp mã PHP + Vue, SQL tạo bảng và dữ liệu mẫu, bảng phân công. Hưng demo đăng nhập, quyền, hai Home và logout. Vinh tìm khách. Uyên nạp SQL và tìm đơn. Chạy lại với user thứ hai để kiểm tra danh sách riêng.
+- [x] [#10](https://github.com/ngynneyu/team_19_no_3/issues/10) **T2-02 · Gửi cho giảng viên** — Nhóm gửi [https://github.com/ngynneyu/team_19_no_3](https://github.com/ngynneyu/team_19_no_3) và nhánh **`main`**, kiểm tra đường dẫn mở được và lưu bằng chứng đã gửi. Giữ nguyên link cho T4 và T5.
 
 ### T4 · 03/01/2027
 
-Giữ các luồng T2 hoạt động. Hoàn tất phần nghiệp vụ khó trước khi chuyển sang hồ sơ, báo cáo và nhắc việc.
+[Milestone T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) gồm 12 việc chức năng và [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) do Hưng chủ trì. Mỗi người nhận 4 việc riêng. Hưng có thể bắt đầu [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) và [#30](https://github.com/ngynneyu/team_19_no_3/issues/30), Vinh bắt đầu [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), Uyên bắt đầu [#34](https://github.com/ngynneyu/team_19_no_3/issues/34). No1, No6 và No11 tiếp nối T2, mỗi chức năng chỉ tính điểm một lần.
 
-| Mã | Việc dự kiến | Chủ trì | Hạn | Điều kiện cần kiểm tra |
+| Issue · Mã | Công việc | Người nhận | Hạn | Phụ thuộc để nghiệm thu |
 |---|---|---|---|---|
-| CV-T4-01 | A-BB-04 · Đăng ký | Hưng | 24/12 | Hộp thư thử nhận được thư thật, xử lý email trùng và lỗi gửi |
-| CV-T4-02 | A-BB-05 · Kích hoạt | Hưng | 25/12 | Link của 01 dùng được đúng một lần trong hạn |
-| CV-T4-03 | A-BB-02 · Quên mật khẩu | Hưng | 26/12 | Chỉ ghi yêu cầu, thử giới hạn gửi |
-| CV-T4-04 | A-BB-03 · Quản lý user và reset | Hưng | 30/12 | Có yêu cầu từ 03 và mail từ 01, kiểm tra rollback |
-| CV-T4-05 | B-BB-02 · Thêm khách | Vinh | 23/12 | Sinh mã, kiểm liên hệ và trùng trong cùng user |
-| CV-T4-06 | B-BB-03 · Sửa khách | Vinh | 25/12 | Dùng khách từ 05, kiểm trùng trừ chính bản ghi |
-| CV-T4-07 | B-BB-01 · Lọc, thống kê và xóa | Vinh | 28/12 | Thử khách chưa có đơn và khách chỉ có đơn hủy |
-| CV-T4-08 | B-BB-04 · Chi tiết khách | Vinh | 30/12 | Ghép khách từ 05, lịch sử từ 09 và đơn từ 10 |
-| CV-T4-09 | C-BB-01 · Lịch sử và hẹn | Uyên | 24/12 | Có khách mẫu, kiểm hẹn sau khi thêm lùi ngày và xóa |
-| CV-T4-10 | C-BB-03 · Tạo đơn | Uyên | 27/12 | Mã riêng từng user, tiền và chuyển Lead trong giao dịch |
-| CV-T4-11 | C-BB-04 · Sửa đơn | Uyên | 29/12 | Sửa đơn từ 10, giữ mã và tính lại tiền |
-| CV-T4-12 | C-BB-02 · Lọc, tổng và xóa | Uyên | 31/12 | Kiểm kết quả của 10–11 trên nhiều trang, đủ bốn trạng thái |
-| CV-T4-13 | Tích hợp và nộp T4 | Hưng cùng nhóm | 03/01 | Chạy lại T2, kiểm tra 01–12 và tổng hợp lỗi |
+| [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) · CV-T4-01 | A-BB-04 No3 Đăng ký và mail thật | Hưng (A) | 24/12/2026 | [#6](https://github.com/ngynneyu/team_19_no_3/issues/6), [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) |
+| [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) · CV-T4-02 | A-BB-05 No4 Kích hoạt | Hưng (A) | 25/12/2026 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) |
+| [#30](https://github.com/ngynneyu/team_19_no_3/issues/30) · CV-T4-03 | A-BB-02 No1 Quên mật khẩu | Hưng (A) | 26/12/2026 | [#6](https://github.com/ngynneyu/team_19_no_3/issues/6), [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) |
+| [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) · CV-T4-04 | A-BB-03 No2 Quản lý và reset | Hưng (A) | 30/12/2026 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#30](https://github.com/ngynneyu/team_19_no_3/issues/30) |
+| [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) · CV-T4-05 | B-BB-02 No7 Thêm khách | Vinh (B) | 23/12/2026 | [#8](https://github.com/ngynneyu/team_19_no_3/issues/8) |
+| [#33](https://github.com/ngynneyu/team_19_no_3/issues/33) · CV-T4-06 | B-BB-03 No8 Sửa khách | Vinh (B) | 25/12/2026 | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) |
+| [#36](https://github.com/ngynneyu/team_19_no_3/issues/36) · CV-T4-07 | B-BB-01 No6 Lọc, thống kê và xóa | Vinh (B) | 28/12/2026 | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) |
+| [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) · CV-T4-08 | B-BB-04 No9 Chi tiết khách | Vinh (B) | 30/12/2026 | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#35](https://github.com/ngynneyu/team_19_no_3/issues/35), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) |
+| [#34](https://github.com/ngynneyu/team_19_no_3/issues/34) · CV-T4-09 | C-BB-01 No9 Lịch sử và hẹn | Uyên (C) | 24/12/2026 | [#8](https://github.com/ngynneyu/team_19_no_3/issues/8), [#13](https://github.com/ngynneyu/team_19_no_3/issues/13) |
+| [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) · CV-T4-10 | C-BB-03 No12 Tạo đơn | Uyên (C) | 27/12/2026 | [#9](https://github.com/ngynneyu/team_19_no_3/issues/9), [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) |
+| [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · CV-T4-11 | C-BB-04 No13 Sửa đơn | Uyên (C) | 29/12/2026 | [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) |
+| [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) · CV-T4-12 | C-BB-02 No11 Lọc, tổng và xóa | Uyên (C) | 31/12/2026 | [#35](https://github.com/ngynneyu/team_19_no_3/issues/35), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) |
+| [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) · CV-T4-13 | Tích hợp, kiểm thử và nộp T4 | ALL · Hưng chủ trì | 03/01/2027 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#30](https://github.com/ngynneyu/team_19_no_3/issues/30), [#31](https://github.com/ngynneyu/team_19_no_3/issues/31), [#32](https://github.com/ngynneyu/team_19_no_3/issues/32), [#33](https://github.com/ngynneyu/team_19_no_3/issues/33), [#34](https://github.com/ngynneyu/team_19_no_3/issues/34), [#35](https://github.com/ngynneyu/team_19_no_3/issues/35), [#36](https://github.com/ngynneyu/team_19_no_3/issues/36), [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) |
+
+#### Phụ thuộc khi ghép T4
+
+Các mũi tên đi từ việc bàn giao đến việc nhận. Sơ đồ rút gọn các đường đi đã thể hiện qua việc trung gian. Bảng trên ghi đủ mọi phụ thuộc trực tiếp của từng issue.
+
+```mermaid
+flowchart TD
+    A28["#28 · Hưng · Đăng ký"] --> A29["#29 · Kích hoạt"]
+    A29 --> A31["#31 · Quản lý user và reset"]
+    A30["#30 · Hưng · Quên mật khẩu"] --> A31
+    B32["#32 · Vinh · Thêm khách"] --> B33["#33 · Sửa khách"]
+    B32 --> C35["#35 · Uyên · Tạo đơn"]
+    B33 --> B36["#36 · Vinh · Lọc và xóa khách"]
+    C34["#34 · Uyên · Chăm sóc"] --> B36
+    C35 --> B36
+    C35 --> C37["#37 · Sửa đơn"]
+    B36 --> B38["#38 · Vinh · Chi tiết khách"]
+    C37 --> B38
+    B38 --> C39["#39 · Uyên · Tổng và xóa đơn"]
+    A31 --> I40["#40 · ALL · Nộp T4"]
+    C39 --> I40
+```
+
+Vinh và Uyên chốt vị trí component No9 ngay từ đầu. Uyên dùng khách mẫu T2 cho [#34](https://github.com/ngynneyu/team_19_no_3/issues/34). Vinh ghép lịch sử, các thẻ và liên kết sửa đơn ở [#38](https://github.com/ngynneyu/team_19_no_3/issues/38). Cả nhóm dùng mẫu bằng chứng PR trong [#40](https://github.com/ngynneyu/team_19_no_3/issues/40).
 
 **Nghiệm thu và nộp tại cùng repo**
 
-- [ ] **T4-01 · Bản tích hợp** — PHP + Vue trên `main` chạy với SQL cập nhật. Kiểm tra lại quyền sau khi khóa user và đổi ID.
+- [ ] [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) **T4-01 · Bản tích hợp** — PHP + Vue trên `main` chạy với SQL cập nhật. Kiểm tra lại quyền sau khi khóa user và đổi ID.
   - [ ] Hưng trình bày hai thư đã nhận, kích hoạt một lần và kết quả khi gửi email thất bại. Che mật khẩu, token và thông tin SMTP trong minh chứng.
   - [ ] Vinh và Uyên demo tạo khách → tạo/sửa đơn → ghi chăm sóc → xem lại No9. Kiểm tra Lead, hẹn, tiền, điều kiện xóa và kết quả lọc.
   - [ ] Nộp checklist A/B/C và danh sách lỗi còn lại. Mỗi lỗi có bước tái hiện, ảnh hưởng, người xử lý và hạn sửa.
