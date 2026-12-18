@@ -9,12 +9,15 @@ export async function messages(email) {
   const list = await (await fetch(mailbox + '?limit=500')).json()
   return list.messages.filter((m) => !email || m.To.some((to) => to.Address === email))
 }
-export async function letter(email, subject) {
+async function readLetter(email, subject) {
   await expect.poll(async () => (await messages(email)).length).toBe(1)
   const [mail] = await messages(email)
   expect(mail.To.map((to) => to.Address)).toEqual([email])
   expect(mail.Subject).toBe('[Quản lý khách hàng (CRM)] ' + subject)
-  const full = await (await fetch('http://127.0.0.1:8025/api/v1/message/' + mail.ID)).json()
+  return (await fetch('http://127.0.0.1:8025/api/v1/message/' + mail.ID)).json()
+}
+export async function letter(email, subject) {
+  const full = await readLetter(email, subject)
   return full.Text || full.HTML
 }
 export const signup = (email) => ({
@@ -47,7 +50,8 @@ export function picture(size = 1024) {
   return { name: 'test.png', mimeType: 'image/png', buffer }
 }
 export async function activation(form) {
-  const text = await letter(form.email, 'Kích hoạt tài khoản')
+  const full = await readLetter(form.email, 'Kích hoạt tài khoản')
+  const text = full.Text || full.HTML || ''
   expect(text.includes(form.name) && text.includes('24 giờ')).toBe(true)
-  return activationUrl(text)
+  return activationUrl(full)
 }

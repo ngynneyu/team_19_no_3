@@ -1,6 +1,7 @@
 import { confirmAction } from '../helpers/lists.js'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
 import { money, search, removeUI, lastPage } from '../helpers/lists.js'
+import { totalsUI } from '../helpers/ui.js'
 
 test('#39 · xóa đơn duy nhất trang 2 trở lại trang 1', ({ crm: c, page }) => lastPage(page, c, 'orders'))
 
@@ -28,13 +29,7 @@ test('#39 · 14 đơn, tổng mọi trang, chỉ hủy, sau xóa và đối chi�
   await remove(await c.client(c.b.email), partial, 404)
   await enter(page, c.a.email)
   await page.getByRole('navigation').getByText('Đơn hàng').click()
-  async function totals(values) {
-    for (const [i, key] of ['revenue', 'paid', 'debt'].entries()) {
-      await expect
-        .poll(async () => (await page.getByTestId('orders-' + key).innerText()).replace(/[^0-9]/g, ''))
-        .toBe(String(values[i]))
-    }
-  }
+  const totals = (values) => totalsUI(page, 'orders', values)
   await totals([1600000, 350000, 1250000])
   for (const number of [2, 1]) {
     await page.getByRole('button', { name: new RegExp('^(Trang )?' + number + '$', 'i') }).click()

@@ -1,4 +1,5 @@
 import { call, expect, invalid, enter, day, rejectUpdate } from './fixtures.js'
+import { chooseCustomer, customerPicker } from './ui.js'
 
 export const order = (customer_id, id) => ({
   customer_id,
@@ -75,6 +76,8 @@ export async function failedConversion(c, edit) {
 }
 export async function orderUI(page, c, edit) {
   const cid = c.customer(c.a.id)
+  // Sort order by name must differ from sort order by code.
+  c.sql("UPDATE customers SET name='Anh Nguyễn' WHERE id=?", cid)
   c.customer(c.a.id, 'ABC')
   if (edit) c.order(c.a.id, cid, 1)
   await enter(page, c.a.email)
@@ -85,20 +88,11 @@ export async function orderUI(page, c, edit) {
       .getByText(/Thêm mới|Thêm đơn|Tạo đơn/)
       .first()
       .click()
-  const picker = page.getByLabel('Khách hàng', { exact: true })
+  const picker = customerPicker(page)
   if (!edit) {
     await expect(page.getByLabel('Ngày đặt hàng')).toHaveValue(day())
     await expect(page.getByLabel('Trạng thái thanh toán')).toHaveValue('1')
-    if (await picker.evaluate((el) => el.tagName === 'SELECT')) {
-      const labels = (await picker.locator('option').allTextContents()).filter((s) => /KH00001|ABC/.test(s))
-      expect(labels).toMatchObject(
-        [/ABC.*Khách ABC/, /KH00001.*Khách KH00001/].map((x) => expect.stringMatching(x)),
-      )
-      await picker.selectOption(String(cid))
-    } else {
-      await picker.fill('KH00001')
-      await page.getByRole('option', { name: /KH00001.*Khách KH00001/ }).click()
-    }
+    await chooseCustomer(page, cid)
   }
   await expect(picker).toHaveValue(new RegExp('^' + cid + '$|KH00001'))
   await page.getByLabel('Tên sản phẩm').fill('Gạo')

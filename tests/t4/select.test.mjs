@@ -51,3 +51,32 @@ test('chọn đủ các issue triển khai chung, không lấy dòng phụ thu�
   assert.deepEqual(select({ body: 'Refs #32 và #35, #37 & #38\nXem #39' }), [32, 35, 37, 38])
   assert.deepEqual(select({ body: 'T4\n#29 là ví dụ' }), [])
 })
+
+test('số đầu tiêu đề vẫn bật bộ mới khi đã có issue hồi quy khác', () => {
+  for (const prefix of ['32', '#32', '[32]', '[#32]', '32:', '32-']) {
+    assert.deepEqual(select({ title: prefix + ' Thêm khách', body: 'Refs #35' }, [35], [35]), [32, 35])
+  }
+  for (const title of ['320 khách', '32.5%', '32bit', '32/100']) assert.deepEqual(select({ title }), [])
+})
+
+test('bỏ qua ví dụ, mã và bình luận Markdown nhưng giữ khai báo thật', () => {
+  const body = [
+    '<!-- Refs #35 -->',
+    'Ví dụ: `Closes #32`',
+    '~~~md',
+    'Refs #33',
+    '~~~',
+    '```',
+    'Closes #29',
+    '```',
+    '<!--',
+    'Ngoài T4: chỉ là mẫu',
+    'Refs #30',
+    '-->',
+    '> Refs #31',
+  ].join('\n')
+  assert.deepEqual(select({ body }), [])
+  assert.throws(() => requireScope({ body }, ['final-api/app/model/order.php'], false))
+  assert.deepEqual(select({ body: body + '\n\n- **Refs #37**\n- Closes #39' }), [37, 39])
+  assert.deepEqual(select({ body: 'Closes #32 <!-- Refs #35 -->' }), [32])
+})

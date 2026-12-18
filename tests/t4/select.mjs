@@ -1,12 +1,24 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, appendFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
+import { Lexer } from 'marked'
 import { loadRequired, requireTitles } from '../ci/required.js'
 
 const cv = [28, 29, 30, 31, 32, 33, 36, 38, 34, 35, 37, 39]
 const registry = 'tests/t4/enabled.txt'
 const outside = /^[ \t]*Ngoài T4:(.*)$/i
-const bodyLines = (pr) => (pr.body || '').split(/\r?\n/)
+
+// Only visible prose declares scope. Code, HTML comments and quoted examples
+// must not select a suite or excuse a missing declaration.
+function prose(tokens) {
+  return tokens.map((token) => {
+    if (['code', 'codespan', 'html', 'blockquote', 'image'].includes(token.type)) return '\n'
+    if (token.type === 'list') return token.items.map((item) => prose(item.tokens)).join('\n')
+    if (token.tokens) return prose(token.tokens) + (['heading', 'paragraph'].includes(token.type) ? '\n' : '')
+    return token.text ?? token.raw
+  }).join('')
+}
+const bodyLines = (pr) => prose(Lexer.lex(pr.body || '')).split('\n')
 
 export function parse(text) {
   const ids = text
@@ -28,7 +40,7 @@ export function select(pr = {}, enabled = [], previous = []) {
   )
   const ids = new Set(enabled)
   const branch = pr.head?.ref || ''
-  const title = pr.title || ''
+  const title = prose(Lexer.lexInline(pr.title || '')).trim()
   const text = [title, ...bodyLines(pr).filter((line) => !outside.test(line))]
     .join('\n')
     .replace(/https:\/\/github\.com\/ngynneyu\/team_19_no_3\/issues\/(\d+)/gi, '#$1')
@@ -39,10 +51,10 @@ export function select(pr = {}, enabled = [], previous = []) {
   )) {
     for (const n of list.match(/\d+/g)) if (cv.includes(Number(n))) ids.add(Number(n))
   }
-  for (const [, n] of (title + '\n' + branch).matchAll(
-    /(?:^\[?#|^(?:feature|fix)\/(?:issue-)?)(2[89]|3\d)(?!\d)/gm,
-  ))
-    ids.add(Number(n))
+  const leading = title.match(/^\[?#?(2[89]|3\d)(?=$|[\]\s:–—-])/)
+  const feature = branch.match(/^(?:feature|fix)\/(?:issue-)?(2[89]|3\d)(?!\d)/)
+  if (leading) ids.add(Number(leading[1]))
+  if (feature) ids.add(Number(feature[1]))
   return [...ids].sort((a, b) => a - b)
 }
 

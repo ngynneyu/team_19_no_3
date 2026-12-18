@@ -28,7 +28,9 @@ export function loadRequired(suite) {
 
 export function requireTitles(actual, required) {
   for (const [file, titles] of Object.entries(required)) {
-    const found = new Set(actual[file])
+    const names = actual[file] ?? []
+    const found = new Set(names)
+    assert.equal(found.size, names.length, 'Trùng tên ca trong ' + file)
     for (const title of titles) assert(found.has(title), file + ' thiếu ca bắt buộc ' + title)
   }
 }

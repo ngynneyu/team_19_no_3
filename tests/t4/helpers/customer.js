@@ -12,11 +12,17 @@ export const form = {
 }
 export const save = (ctx, patch, status = 200, port = 8000) =>
   call(ctx, 'customer', 'POST', { ...form, ...patch }, status, port)
+
+export function checkDuplicate(errors, field) {
+  const label = field === 'email' ? 'Email' : 'Số điện thoại'
+  expect(errors[field]).toMatch(new RegExp('^' + label + ' đã có ở khách hàng DUP\\s*[-–—]\\s*Mai Linh\\.$'))
+}
+
 export async function validateCustomer(c, edit) {
   const ctx = await c.actor()
   const original = edit ? { id: c.customer(c.a.id), code: 'KH00001' } : {}
   c.customer(c.a.id, 'DUP')
-  c.sql("UPDATE customers SET phone='0901234567' WHERE code='DUP' AND user_id=?", c.a.id)
+  c.sql("UPDATE customers SET name='Mai Linh',phone='0901234567' WHERE code='DUP' AND user_id=?", c.a.id)
   const snapshot = () => c.sql('SELECT * FROM customers WHERE user_id=? ORDER BY id', c.a.id)
   const before = snapshot()
   const cases = [
@@ -39,9 +45,9 @@ export async function validateCustomer(c, edit) {
   if (edit) cases.push(['code', { code: '' }])
   for (const step of ['confirm', 'save']) {
     await invalid(ctx, 'customer', { ...form, ...original, step }, cases)
-    for (const patch of [{ email: 'DUP@EXAMPLE.TEST' }, { phone: '0901 234 567' }]) {
-      const res = await save(ctx, { ...original, ...patch, step }, 422)
-      expect(JSON.stringify(res.errors)).toContain('Khách DUP')
+    for (const [field, value] of Object.entries({ email: 'DUP@EXAMPLE.TEST', phone: '0901 234 567' })) {
+      const res = await save(ctx, { ...original, [field]: value, step }, 422)
+      checkDuplicate(res.errors, field)
     }
   }
   expect(snapshot()).toEqual(before)

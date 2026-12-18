@@ -45,9 +45,7 @@ jobs:
         run: |
           report="$RUNNER_TEMP/frontend.tap"
           NODE_OPTIONS=--test-reporter=tap npm test | tee "$report"
-          test "$(awk '/^# pass / {print $3}' "$report")" -ge 25
-          grep -Fxq '# skipped 0' "$report"
-          grep -Fxq '# todo 0' "$report"
+          node ../tests/ci/check-tap.mjs "$report" 25
       - run: npm run build
 
   backend:
@@ -147,11 +145,6 @@ jobs:
           cache-dependency-path: |
             final-frontend/package-lock.json
             tests/package-lock.json
-      - name: Select T4 issues and keep merged regression suites
-        if: matrix.suite == 't4'
-        run: |
-          node --test --test-forbid-only tests/t4/*.test.mjs tests/ci/*.test.mjs
-          node tests/t4/select.mjs
       - name: Install locked frontend and headless Chromium
         if: matrix.suite == 'e2e' || matrix.suite == 't4'
         working-directory: tests
@@ -159,6 +152,13 @@ jobs:
           npm ci --prefix ../final-frontend
           npm ci
           npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Check CI helpers and select T4 regression suites
+        if: matrix.suite == 't4'
+        run: |
+          report="$RUNNER_TEMP/ci.tap"
+          node --test --test-forbid-only --test-reporter=tap tests/t4/*.test.mjs tests/ci/*.test.mjs | tee "$report"
+          node tests/ci/check-tap.mjs "$report" 24
+          node tests/t4/select.mjs
       - name: Install test clock for registration, activation and rate limits
         if: matrix.suite == 't4'
         run: sudo apt-get install -y libfaketime

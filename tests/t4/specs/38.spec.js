@@ -1,6 +1,7 @@
 import { errors } from '@playwright/test'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
 import { activity, confirmAction, money, search } from '../helpers/lists.js'
+import { customerCards, customerPicker } from '../helpers/ui.js'
 
 privateApi(38, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id), detail: 1 }))
 const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })
@@ -80,7 +81,7 @@ test('#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi t
   for (const text of ['DH000001', 'DH000002', 'Gọi 1', 'Gọi 2'])
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
-  await expect(page.getByLabel('Khách hàng', { exact: true })).toHaveValue(new RegExp('^' + id + '$|KH00001'))
+  await expect(customerPicker(page)).toHaveValue(new RegExp('^' + id + '$|KH00001'))
 })
 test('#38 · mở sửa khách, sửa đơn và trở về tìm kiếm khi sai chủ', async ({ crm: c, page }) => {
   const id = sample(c)
@@ -106,16 +107,12 @@ test('#38 · kiểm tra xác nhận và cập nhật lịch sử sau khi xóa', 
   await enter(page, c.a.email)
   await page.goto('/#customer?id=' + id)
   const row = page.getByRole('row').filter({ hasText: 'Gọi 2' })
-  const cards = async (day) => {
-    await expect(page.getByTestId('last-activity')).toContainText('2025-01-0' + day)
-    await expect(page.getByTestId('next-contact')).toContainText('2025-02-0' + day)
-  }
-  await cards(2)
+  await customerCards(page, 2)
   for (const accept of [false, true]) {
     await confirmAction(page, row.getByText('Xóa'), ['2025-01-02 10:00', 'Gọi điện'], accept)
     if (!accept) await expect(row).toBeVisible()
   }
-  await cards(1)
+  await customerCards(page, 1)
   await expect(row).toHaveCount(0)
   await expect(page.getByText('Gọi 1', { exact: true })).toBeVisible()
   await expect.poll(() => c.sql('SELECT id FROM customer_activities WHERE customer_id=?', id).length).toBe(1)
