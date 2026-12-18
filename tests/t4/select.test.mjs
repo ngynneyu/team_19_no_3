@@ -2,6 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { select, parse, requireScope } from './select.mjs'
 
+test('bảng Markdown chỉ lấy khai báo hiển thị trong từng ô', () => {
+  const body = [
+    'Refs #32', '', '| `Refs #35` | **Refs #36** |', '| --- | --- |',
+    '| <!-- Closes #34 --> | `Refs #31` |', '| Refs | #39 |', '| **Refs #38** | x |',
+  ].join('\n')
+  assert.deepEqual(select({ body }), [32, 36, 38])
+  assert.throws(() => requireScope({ body: '| Ví dụ |\n| --- |\n| `Refs #35` |' }, ['database/a.sql'], false))
+})
+
+test('mã, ảnh và chú thích nội dòng không tách dòng Ngoài T4', () => {
+  for (const inline of ['`orders.php`', '<!-- xem -->', '![ảnh](x.png)', '<b>tệp</b>']) {
+    const body = 'Ngoài T4: sửa ' + inline + ', xem Refs #35\nRefs #37'
+    assert.deepEqual(select({ body }), [37])
+    assert.throws(() => requireScope({ body: 'Ví dụ ' + inline + 'Ngoài T4: sửa T2' }, ['database/a.sql'], false))
+  }
+  assert.throws(() => requireScope({ body: 'Ngoài T4: <!-- mẫu -->' }, ['database/a.sql'], false))
+})
+
 test('PR hạ tầng và liên kết tham khảo không bật nghiệp vụ', () => {
   assert.deepEqual(select({ body: 'Xem #28, #39 và CV-T4-01', head: { ref: 'ci/crm-integration-e2e' } }), [])
 })

@@ -1,7 +1,7 @@
 import { errors } from '@playwright/test'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
 import { activity, confirmAction, money, search } from '../helpers/lists.js'
-import { customerCards, customerPicker } from '../helpers/ui.js'
+import { checkFirstCustomer, customerCards, customerPicker, hasCustomerId } from '../helpers/ui.js'
 
 privateApi(38, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id), detail: 1 }))
 const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })
@@ -67,6 +67,7 @@ test('#38 · sáu thẻ và hai bảng, so No6 và cập nhật hẹn sau thêm/
   expect((await detail(ctx, id)).next_contact_at).toBe(row.next_contact_at)
 })
 test('#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi tạo đơn', async ({ crm: c, page }) => {
+  c.customer(c.a.id, 'AAA', 2)
   const id = sample(c)
   await enter(page, c.a.email)
   await page.getByRole('navigation').getByText('Khách hàng').click()
@@ -81,7 +82,10 @@ test('#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi t
   for (const text of ['DH000001', 'DH000002', 'Gọi 1', 'Gọi 2'])
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
-  await expect(customerPicker(page)).toHaveValue(new RegExp('^' + id + '$|KH00001'))
+  await expect(page).toHaveURL((url) => hasCustomerId(url, id))
+  const picker = customerPicker(page)
+  const isSelect = await picker.evaluate((el) => el.tagName === 'SELECT')
+  await expect(picker).toHaveValue(isSelect ? String(id) : /\bKH00001\b/)
 })
 test('#38 · mở sửa khách, sửa đơn và trở về tìm kiếm khi sai chủ', async ({ crm: c, page }) => {
   const id = sample(c)
@@ -131,24 +135,33 @@ test('#38 · phản hồi chậm không ghi đè khách vừa mở', async ({ cr
       if (completed !== request) return
       page.off('requestfinished', finish)
       page.off('requestfailed', finish)
-      settled.resolve()
+      settled.resolve(completed.failure()?.errorText ?? null)
     }
     page.on('requestfinished', finish)
     page.on('requestfailed', finish)
-    const response = await route.fetch()
-    ready.resolve()
+    let response
+    try {
+      response = await route.fetch({ maxRedirects: 0 })
+    } catch (error) {
+      ready.resolve({ error })
+      return route.abort()
+    }
+    ready.resolve({ response })
     await hold.promise
     await route.fulfill({ response })
   })
   await page.goto('/#customer?id=' + first)
-  await ready.promise
   try {
+    const { response, error } = await ready.promise
+    if (error) throw error
+    await checkFirstCustomer(response, first)
     await page.goto('/#customer?id=' + second)
     await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
   } finally {
     hold.resolve()
   }
-  await settled.promise
+  // Chromium reports ERR_ABORTED if the app cancels the obsolete request.
+  expect([null, 'net::ERR_ABORTED']).toContain(await settled.promise)
   // Hash navigation can already be idle. Observe late renders after this exact request.
   const stale = page.getByText('Khách ONE', { exact: true })
   await expect(stale.waitFor({ state: 'visible', timeout: 500 })).rejects.toBeInstanceOf(errors.TimeoutError)

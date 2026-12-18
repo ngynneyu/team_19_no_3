@@ -157,7 +157,7 @@ jobs:
         run: |
           report="$RUNNER_TEMP/ci.tap"
           node --test --test-forbid-only --test-reporter=tap tests/t4/*.test.mjs tests/ci/*.test.mjs | tee "$report"
-          node tests/ci/check-tap.mjs "$report" 24
+          node tests/ci/check-tap.mjs "$report" 28
           node tests/t4/select.mjs
       - name: Install test clock for registration, activation and rate limits
         if: matrix.suite == 't4'

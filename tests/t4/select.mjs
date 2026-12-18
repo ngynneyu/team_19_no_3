@@ -12,7 +12,11 @@ const outside = /^[ \t]*Ngoài T4:(.*)$/i
 // must not select a suite or excuse a missing declaration.
 function prose(tokens) {
   return tokens.map((token) => {
-    if (['code', 'codespan', 'html', 'blockquote', 'image'].includes(token.type)) return '\n'
+    if (token.type === 'table')
+      return [token.header, ...token.rows].flat().map((cell) => prose(cell.tokens)).join('\n') + '\n'
+    if (token.type === 'html' && !token.block) return token.raw.replace(/[^\n]/g, ' ')
+    if (['codespan', 'image'].includes(token.type)) return ' … '
+    if (['code', 'html', 'blockquote'].includes(token.type)) return '\n'
     if (token.type === 'list') return token.items.map((item) => prose(item.tokens)).join('\n')
     if (token.tokens) return prose(token.tokens) + (['heading', 'paragraph'].includes(token.type) ? '\n' : '')
     return token.text ?? token.raw

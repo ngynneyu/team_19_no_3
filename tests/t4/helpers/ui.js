@@ -1,5 +1,18 @@
 import { expect } from '@playwright/test'
 
+export function hasCustomerId(url, id) {
+  const hash = new URLSearchParams(url.hash.split('?')[1] || '')
+  const ids = [...url.searchParams.getAll('customer_id'), ...hash.getAll('customer_id')]
+  return ids.length === 1 && ids[0] === String(id)
+}
+
+export async function checkFirstCustomer(response, id) {
+  expect(response.status()).toBe(200)
+  expect(await response.json()).toMatchObject({
+    success: true, code: 200, data: { id, name: 'Khách ONE' },
+  })
+}
+
 export function customerPicker(page) {
   const options = { name: /^Khách hàng\s*\*?$/ }
   return page.getByRole('combobox', options)
