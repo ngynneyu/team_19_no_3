@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [database, integration, e2e]
+        suite: [database, integration, e2e, t4]
     # Each matrix runner gets a new database. No repository secrets or real SMTP.
     services:
       mysql:
@@ -112,6 +112,7 @@ jobs:
           MYSQL_DATABASE: crm_ci
           MYSQL_USER: crm_ci
           MYSQL_PASSWORD: local_ci_only
+          TZ: ${{ matrix.suite == 't4' && 'Asia/Ho_Chi_Minh' || 'UTC' }}
         options: >-
           --publish 127.0.0.1:13306:3306
           --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
@@ -125,6 +126,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ matrix.suite == 't4' && '0' || '1' }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         if: matrix.suite != 'database'
         with:
@@ -132,16 +134,27 @@ jobs:
           extensions: mbstring, pdo_mysql, fileinfo, openssl, session
           coverage: none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: matrix.suite == 'e2e'
+        if: matrix.suite == 'e2e' || matrix.suite == 't4'
         with:
           node-version-file: final-frontend/.nvmrc
           cache: npm
           cache-dependency-path: final-frontend/package-lock.json
+      - name: Select T4 issues and keep merged regression suites
+        if: matrix.suite == 't4'
+        run: |
+          node --test tests/t4/select.test.mjs
+          node tests/t4/select.mjs
       - name: Install locked frontend and headless Chromium
-        if: matrix.suite == 'e2e'
+        if: matrix.suite == 'e2e' || matrix.suite == 't4'
         working-directory: final-frontend
         run: |
           npm ci
           npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Install test clock for registration, activation and rate limits
+        if: matrix.suite == 't4'
+        run: sudo apt-get install -y libfaketime
       - name: Run ${{ matrix.suite }} against a fresh MySQL service
         run: bash tests/ci/run.sh "${{ matrix.suite }}"
+      - name: Require registration for subsequent PRs
+        if: matrix.suite == 't4' && always()
+        run: test -z "$T4_MISSING"

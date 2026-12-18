@@ -1,0 +1,109 @@
+import { test, expect, call, privateApi, enter } from './fixtures.js'
+import { activity, money, search } from './lists.js'
+
+privateApi(38, 'customer', 'GET', (c) => ({ id: c.customer(c.a.id), detail: 1 }))
+const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })
+function sample(c) {
+  const id = c.customer(c.a.id, 'KH00001', 2)
+  c.sql(
+    "UPDATE customers SET phone='0901234567',facebook_url='https://fb.com/abc',note=?,next_contact_at='2025-02-01 12:00:00' WHERE id=?",
+    'Dòng 1\nDòng 2',
+    id,
+  )
+  const oid = c.order(c.a.id, id, 1, 2, 200000)
+  c.sql('UPDATE orders SET quantity=2,unit_price=100000 WHERE id=?', oid)
+  c.order(c.a.id, id, 2, 4, 900000, '2025-01-02')
+  activity(c, id)
+  activity(c, id, 2)
+  return id
+}
+test('#38 · sáu thẻ rỗng, ID không tồn tại và sai chủ', async ({ crm: c }) => {
+  const ctx = await c.actor(),
+    id = c.customer(c.a.id),
+    foreign = c.customer(c.b.id)
+  const data = await detail(ctx, id)
+  expect(data).toMatchObject({
+    id,
+    order_count: 0,
+    last_activity_at: null,
+    next_contact_at: null,
+    orders: [],
+    activities: [],
+  })
+  money(data, [0, 0, 0])
+  for (const key of [foreign, 9999999]) {
+    const res = await call(ctx, 'customer', 'GET', { id: key, detail: 1 }, 404)
+    expect(res.message).toBe('Không tìm thấy khách hàng.')
+  }
+})
+test('#38 · sáu thẻ và hai bảng, so No6 và cập nhật hẹn sau thêm/xóa', async ({ crm: c }) => {
+  const ctx = await c.actor(),
+    id = sample(c)
+  const row = await detail(ctx, id)
+  expect(row).toMatchObject({
+    id,
+    order_count: 1,
+    last_activity_at: '2025-01-02 10:00:00',
+    next_contact_at: '2025-02-01 12:00:00',
+  })
+  money(row, [200000, 50000, 150000])
+  expect(row.orders.map((x) => x.order_code)).toEqual(['DH000002', 'DH000001'])
+  expect(row.activities.map((x) => x.content)).toEqual(['Gọi 2', 'Gọi 1'])
+  const brief = (await search(ctx, 'customers')).items[0]
+  expect([brief.order_count, Number(brief.revenue)]).toEqual([1, 200000])
+  await call(ctx, 'activity', 'POST', {
+    customer_id: id,
+    activity_type: 2,
+    activity_at: '2025-01-03 10:00:00',
+    content: 'Mới',
+    next_contact_at: null,
+  })
+  const updated = await detail(ctx, id)
+  expect(updated.next_contact_at).toBeNull()
+  await call(ctx, 'activity', 'DELETE', { customer_id: id, id: updated.activities[0].id })
+  expect((await detail(ctx, id)).next_contact_at).toBe(row.next_contact_at)
+})
+test('#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi tạo đơn', async ({ crm: c, page }) => {
+  const id = sample(c)
+  await enter(page, c.a.email)
+  await page.getByRole('navigation').getByText('Khách hàng').click()
+  await page.getByText('Khách KH00001', { exact: true }).click()
+  await page.reload()
+  await expect(page.locator('a[href="mailto:kh00001@example.test"]')).toBeVisible()
+  await expect(page.locator('a[href="tel:0901234567"]')).toBeVisible()
+  const fb = page.locator('a[href="https://fb.com/abc"]')
+  await expect(fb).toHaveAttribute('target', '_blank')
+  await expect(fb).toHaveAttribute('rel', /noopener/)
+  await expect(page.getByText(/Dòng 1\s+Dòng 2/)).toBeVisible()
+  for (const text of ['DH000001', 'DH000002', 'Gọi 1', 'Gọi 2'])
+    await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
+  await page.getByText('Tạo đơn hàng', { exact: true }).click()
+  await expect(page.getByLabel('Khách hàng', { exact: true })).toHaveValue(String(id))
+})
+test('#38 · phản hồi chậm không ghi đè khách vừa mở', async ({ crm: c, page }) => {
+  const first = c.customer(c.a.id, 'ONE'),
+    second = c.customer(c.a.id, 'TWO')
+  await enter(page, c.a.email)
+  let release, started
+  const hold = new Promise((resolve) => {
+    release = resolve
+  })
+  const ready = new Promise((resolve) => {
+    started = resolve
+  })
+  await page.route('**/customer.php?*', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('id') !== String(first)) return route.continue()
+    const response = await route.fetch()
+    started()
+    await hold
+    await route.fulfill({ response })
+  })
+  await page.goto('/#customer?id=' + first)
+  await ready
+  await page.goto('/#customer?id=' + second)
+  await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
+  release()
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText('Khách ONE', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Khách TWO', { exact: true })).toBeVisible()
+})

@@ -1,0 +1,72 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync, appendFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const cv = [28, 29, 30, 31, 32, 33, 36, 38, 34, 35, 37, 39]
+const registry = 'tests/t4/enabled.txt'
+
+export function parse(text) {
+  const ids = text
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s && !s.startsWith('#'))
+  assert(
+    ids.every((s) => cv.some((id) => String(id) === s)),
+    'Chỉ nhận số issue 28–39, mỗi dòng một số',
+  )
+  assert.equal(new Set(ids).size, ids.length, 'Issue lặp')
+  return ids.map(Number)
+}
+
+export function select(pr = {}, enabled = [], previous = []) {
+  assert(
+    previous.every((id) => enabled.includes(id)),
+    'Không được gỡ test đã bật trên nhánh gốc',
+  )
+  const ids = new Set(enabled)
+  const branch = pr.head?.ref || ''
+  const title = pr.title || ''
+  const text = [branch, title, pr.body || ''].join('\n')
+  for (const [, code] of (branch + '\n' + title).matchAll(/\bCV-T4-(0[1-9]|1[012])\b/gi))
+    ids.add(cv[Number(code) - 1])
+  for (const [, list] of text.matchAll(
+    /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|t4)\s*:?\s*((?:#\d+[\t ,]*)+)/gi,
+  )) {
+    for (const n of list.match(/\d+/g)) if (cv.includes(Number(n))) ids.add(Number(n))
+  }
+  for (const [, n] of (title + '\n' + branch).matchAll(
+    /(?:#|^(?:feature|fix)\/(?:issue-)?)(2[89]|3\d)(?!\d)/gm,
+  ))
+    ids.add(Number(n))
+  return [...ids].sort((a, b) => a - b)
+}
+
+if (import.meta.main) {
+  const event = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH)) : {}
+  const base =
+    event.pull_request?.base.sha ?? (process.env.GITHUB_EVENT_NAME === 'push' ? event.before : null)
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+  let prior = []
+  if (base && !/^0+$/.test(base)) {
+    assert(/^[a-f0-9]{40}$/.test(base))
+    if (git('ls-tree', '--name-only', base, '--', registry).trim())
+      prior = parse(git('show', base + ':' + registry))
+  }
+  const enabled = parse(readFileSync(registry, 'utf8'))
+  const selected = select(event.pull_request, enabled, prior)
+  const missing = selected.filter((id) => !enabled.includes(id))
+  const summary =
+    'T4 đang chạy: ' +
+    (selected.join(', ') || 'chỉ kiểm tra hạ tầng') +
+    '\n\nChờ triển khai: ' +
+    (cv.filter((id) => !selected.includes(id)).join(', ') || 'không còn')
+  console.log(summary)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n')
+  if (missing.length)
+    console.error('::error::Thêm vào tests/t4/enabled.txt để giữ sau merge: ' + missing.join(', '))
+  if (process.env.GITHUB_ENV)
+    appendFileSync(
+      process.env.GITHUB_ENV,
+      'T4_IDS=' + selected.join(',') + '\nT4_MISSING=' + missing.join(',') + '\n',
+    )
+}

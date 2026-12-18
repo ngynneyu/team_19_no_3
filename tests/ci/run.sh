@@ -4,8 +4,8 @@ set -euo pipefail
 shopt -s globstar nullglob
 suite=${1:-}
 case "$suite" in
-  database|integration|e2e) ;;
-  *) echo 'Usage: bash tests/ci/run.sh database|integration|e2e' >&2; exit 2 ;;
+  database|integration|e2e|t4) ;;
+  *) echo 'Usage: bash tests/ci/run.sh database|integration|e2e|t4' >&2; exit 2 ;;
 esac
 
 db() {
@@ -69,6 +69,10 @@ db -e "CREATE TABLE test_db_marker (id INT PRIMARY KEY, marker CHAR(48) NOT NULL
        INSERT INTO test_db_marker VALUES (1, '$marker')"
 export SMTP_HOST=127.0.0.1 SMTP_PORT=1025 MAILPIT_URL=http://127.0.0.1:8025
 unset CRM_TEST_BASE_URL CRM_TEST_DB_MARKER CRM_RUN_DB_TESTS
+if [[ "$suite" == t4 ]]; then
+  export T4_API_DIR="$api" CRM_TEST_DB_MARKER="$marker" CRM_RUN_DB_TESTS=1
+  exec bash tests/t4/run.sh
+fi
 php -S 127.0.0.1:8000 -t "$api" >"$work/server.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
