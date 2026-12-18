@@ -39,3 +39,31 @@ export async function removeUI(page, c, key, code) {
   await expect(page.getByText(/chưa có|không tìm thấy/i).first()).toBeVisible()
   expect(c.sql('SELECT id FROM ' + key + ' WHERE user_id=?', c.a.id)).toHaveLength(0)
 }
+
+export async function lastPage(page, c, key) {
+  const orders = key === 'orders'
+  const cid = orders ? c.customer(c.a.id, 'KH00001', 2) : null
+  for (let i = 1; i <= 11; i++) {
+    if (orders) c.order(c.a.id, cid, i)
+    else c.customer(c.a.id, 'KH' + String(i).padStart(5, '0'))
+  }
+  await enter(page, c.a.email)
+  await page
+    .getByRole('navigation')
+    .getByText(orders ? 'Đơn hàng' : 'Khách hàng')
+    .click()
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await page.getByRole('button', { name: /^(Trang )?2$/i }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first().locator('td').first()).toHaveText('11')
+  await expect(rows.first()).toContainText(orders ? 'DH000001' : 'KH00001')
+  await rows.first().getByText('Xóa').click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Xóa|Đồng ý|OK/ })
+    .click()
+  await expect(rows).toHaveCount(10)
+  await expect(rows.first().locator('td').first()).toHaveText('1')
+  expect(c.sql('SELECT id FROM ' + key + ' WHERE user_id=?', c.a.id)).toHaveLength(10)
+}

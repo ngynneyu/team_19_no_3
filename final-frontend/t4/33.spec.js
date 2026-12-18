@@ -47,6 +47,9 @@ test('#33 · sai chủ như không tồn tại, xóa hoặc trùng giữa hai b�
   for (const step of ['confirm', 'save']) await save(ctx, { ...foreign, step }, 404)
   expect(c.one('SELECT code FROM customers WHERE id=?', other).code).toBe('KH00001')
   const patch = { id, code: 'NEXT' }
+  await save(ctx, { id, code: 'OTHER', step: 'confirm' })
+  await save(ctx, foreign, 404)
+  expect(c.one('SELECT code FROM customers WHERE id=?', id).code).toBe('KH00001')
   await save(ctx, { ...patch, step: 'confirm' })
   c.customer(c.a.id, 'NEXT')
   await save(ctx, patch, 422)

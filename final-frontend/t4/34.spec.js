@@ -16,7 +16,26 @@ const first = '2025-02-01 12:00:00',
   second = '2025-02-02 12:00:00'
 privateApi(34, 'activity', 'POST', (c) => care(c.customer(c.a.id)))
 privateApi(34, 'activity', 'GET', (c) => ({ customer_id: c.customer(c.a.id) }))
-privateApi(34, 'activity', 'DELETE', (c) => ({ customer_id: c.customer(c.a.id), id: 1 }))
+privateApi(34, 'activity', 'DELETE', (c) => {
+  const customer_id = c.customer(c.a.id)
+  const id = c.sql(
+    "INSERT INTO customer_activities(user_id,customer_id,activity_type,activity_at,content) VALUES(?,?,1,NOW(),'Gọi')",
+    c.a.id,
+    customer_id,
+  )
+  return { customer_id, id }
+})
+test('#34 · xóa thất bại khi không cập nhật được hẹn thì khôi phục cả lịch sử', async ({ crm: c }) => {
+  const id = c.customer(c.a.id, 'ROLLBACK')
+  const ctx = await c.actor()
+  await add(ctx, care(id, 1, first))
+  const before = await list(ctx, id)
+  await rejectUpdate(c, "code <> 'ROLLBACK' OR next_contact_at IS NOT NULL", async () => {
+    await remove(ctx, id, before[0].id, 500)
+    expect(await list(ctx, id)).toEqual(before)
+    expect(appointment(c, id)).toBe(first)
+  })
+})
 test('#34 · đủ 5 loại, thời gian, nội dung và hẹn sau chăm sóc', async ({ crm: c }) => {
   const id = c.customer(c.a.id),
     ctx = await c.actor(),

@@ -1,6 +1,7 @@
 import { expect, call, origin, password } from './fixtures.js'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { crc32, deflateSync } from 'node:zlib'
 
 const mailbox = 'http://127.0.0.1:8025/api/v1/messages'
 export async function messages(email) {
@@ -25,12 +26,23 @@ export const signup = (email) => ({
 export const register = (ctx, form, status = 200, port = 8000) =>
   call(ctx, 'register', 'POST', form, status, port)
 export const files = () => readdirSync(join(process.env.T4_API_DIR, 'web/avatar')).sort()
+function chunk(type, data) {
+  const bytes = Buffer.alloc(data.length + 12)
+  bytes.writeUInt32BE(data.length)
+  bytes.write(type, 4)
+  data.copy(bytes, 8)
+  bytes.writeUInt32BE(crc32(bytes.subarray(4, -4)), bytes.length - 4)
+  return bytes
+}
 export function picture(size = 1024) {
-  const buffer = Buffer.alloc(size)
-  Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-    'base64',
-  ).copy(buffer)
+  // One grayscale pixel. Pad inside a valid ancillary chunk, not after IEND.
+  const header = Buffer.from('89504e470d0a1a0a', 'hex')
+  const ihdr = chunk('IHDR', Buffer.from('00000001000000010800000000', 'hex'))
+  const data = chunk('IDAT', deflateSync(Buffer.from([0, 128])))
+  const end = chunk('IEND', Buffer.alloc(0))
+  const padding = Buffer.alloc(size - header.length - ihdr.length - data.length - end.length - 12, 65)
+  padding.write('Comment\0')
+  const buffer = Buffer.concat([header, ihdr, chunk('tEXt', padding), data, end])
   return { name: 'test.png', mimeType: 'image/png', buffer }
 }
 export async function activation(form) {

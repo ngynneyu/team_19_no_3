@@ -1,5 +1,7 @@
 import { test, expect, call, privateApi, enter } from './fixtures.js'
-import { money, search, removeUI } from './lists.js'
+import { money, search, removeUI, lastPage } from './lists.js'
+
+test('#39 · xóa đơn duy nhất trang 2 trở lại trang 1', ({ crm: c, page }) => lastPage(page, c, 'orders'))
 
 privateApi(39, 'orders', 'GET', () => ({}))
 privateApi(39, 'order', 'DELETE', (c) => ({ id: c.order(c.a.id, c.customer(c.a.id), 1) }))

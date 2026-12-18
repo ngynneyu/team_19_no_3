@@ -88,6 +88,22 @@ test('#31 · lỗi gửi giữ cờ và mật khẩu, hai Admin chỉ gửi đư
   await call(await c.client(), 'login', 'POST', { identifier: c.a.email, password }, 401)
   await c.client(c.a.email, pass)
 })
+test('#31 · khóa khi đang ở No6, mở lại không khôi phục phiên cũ', async ({ crm: c, page }) => {
+  c.customer(c.a.id)
+  const admin = await c.admin()
+  await enter(page, c.a.email)
+  await page.getByRole('navigation').getByText('Khách hàng').click()
+  const row = page.getByRole('row').filter({ hasText: 'KH00001' })
+  await expect(row).toBeVisible()
+  await act(admin, c.a.id, 'lock')
+  await page.getByRole('button', { name: 'Tìm kiếm' }).click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByLabel('Email hoặc Login ID')).toBeVisible()
+  await act(admin, c.a.id, 'unlock')
+  await page.reload()
+  await expect(page.getByLabel('Email hoặc Login ID')).toBeVisible()
+})
+
 test('#31 · Vue Admin hủy xác nhận theo email, không đổi trạng thái', async ({ crm: c, page }) => {
   c.sql('UPDATE users SET reset_requested=1 WHERE id=?', c.a.id)
   await enter(page, 'admin001')
@@ -102,4 +118,13 @@ test('#31 · Vue Admin hủy xác nhận theo email, không đổi trạng thái
     status: 1,
     reset_requested: 1,
   })
+  await row.getByText(/Reset/).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Đồng ý|Xác nhận|OK/ })
+    .click()
+  await expect(page.getByText(/Đã gửi mật khẩu mới/)).toBeVisible()
+  await expect(row).toBeVisible()
+  await expect(row.getByText(/Reset/)).toHaveCount(0)
+  expect(await messages(c.a.email)).toHaveLength(1)
 })

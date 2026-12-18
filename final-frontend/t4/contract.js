@@ -41,7 +41,7 @@ export async function call(ctx, key, method = 'GET', payload = {}, status = 200,
   }
   if (
     body.code !== code ||
-    body.success !== code < 300 ||
+    body.success !== res.ok() ||
     typeof body.message !== 'string' ||
     !('data' in body) ||
     !body.errors ||

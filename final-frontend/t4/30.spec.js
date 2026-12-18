@@ -52,6 +52,18 @@ test('#30 · giới hạn lần sáu, đổi email, phiên độc lập và hế
   await send(ctx, c.b.email)
   expect(c.one('SELECT reset_requested FROM users WHERE id=?', c.b.id).reset_requested).toBe(1)
 })
+test('#30 · F5 không đặt lại giới hạn trong cùng phiên', async ({ crm: c, page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 5; i++) await call(page.request, 'forgot', 'POST', { email: c.email(i) })
+  await page.reload()
+  const result = await call(page.request, 'forgot', 'POST', { email: c.a.email }, 429)
+  expect(result.message).toBe('Vui lòng thử lại sau.')
+  expect(c.one('SELECT reset_requested,reset_requested_at FROM users WHERE id=?', c.a.id)).toEqual({
+    reset_requested: 0,
+    reset_requested_at: null,
+  })
+})
+
 test('#30 · Vue hiện lỗi, giữ email và thông báo chung', async ({ crm: c, page }) => {
   await page.goto('/')
   await page.getByText('Quên mật khẩu', { exact: true }).click()

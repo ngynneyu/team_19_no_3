@@ -1,5 +1,7 @@
 import { test, expect, call, password, invalid } from './fixtures.js'
 import { signup, register, activation, picture, files, messages } from './mail.js'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 test('#28 · kiểm tra cả xác nhận và lưu, sai dữ liệu không tạo user hay thư', async ({ crm: c }) => {
   const form = signup(c.email())
@@ -72,12 +74,20 @@ test('#28 · chỉ thay bản ghi chờ quá 24 giờ, giữ tài khoản hoạt
     [0, 25],
   ]) {
     const u = c.user('age' + state + hours, state)
-    c.sql("UPDATE users SET created=DATE_SUB('2030-01-02 12:00:00',INTERVAL ? HOUR) WHERE id=?", hours, u.id)
+    const avatar = c.tag + '-' + u.id + '.png'
+    writeFileSync(join(process.env.T4_API_DIR, 'web/avatar', avatar), picture().buffer)
+    c.sql(
+      "UPDATE users SET avatar=?,created=DATE_SUB('2030-01-02 12:00:00',INTERVAL ? HOUR) WHERE id=?",
+      avatar,
+      hours,
+      u.id,
+    )
     const replace = state === 0 && hours === 25
     await register(await c.client(), signup(u.email), replace ? 200 : 422, 8003)
     const rows = c.sql('SELECT id FROM users WHERE email=?', u.email)
     expect(rows).toHaveLength(1)
     expect(rows[0].id !== u.id).toBe(replace)
+    expect(files().includes(avatar)).toBe(!replace)
     expect(await messages(u.email)).toHaveLength(Number(replace))
   }
 })
@@ -107,6 +117,7 @@ test('#28 · Vue giữ dữ liệu khi sửa lại, hoàn tất mới gửi thư
   await page.getByLabel(/Họ tên|Tên hiển thị/).fill('An Nguyễn')
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByLabel(/Nhập lại mật khẩu/).fill(password)
+  await page.locator('input[type=file]').setInputFiles(picture())
   await page.getByRole('button', { name: 'Xác nhận' }).click()
   await expect(page.getByText(c.email(), { exact: true })).toBeVisible()
   await page.getByText('Sửa lại', { exact: true }).click()
@@ -115,4 +126,5 @@ test('#28 · Vue giữ dữ liệu khi sửa lại, hoàn tất mới gửi thư
   await page.getByRole('button', { name: 'Đăng ký' }).click()
   await expect(page.getByText(/24 giờ/)).toBeVisible()
   await activation(signup(c.email()))
+  expect(c.one('SELECT avatar FROM users WHERE email=?', c.email()).avatar).toMatch(/\.png$/i)
 })
