@@ -122,10 +122,24 @@ export async function denied(ctx, key, method, data, reason) {
   expect(result.errors.reason).toBe(reason)
 }
 
+// Compare only business fields. Login updates last_login and updated.
+export function snapshot(c) {
+  return JSON.stringify([
+    c.sql(
+      'SELECT id,status,avatar,email,name,SHA2(password,256) AS digest,reset_requested,reset_requested_at,token_expired,SHA2(activation_token,256) AS activation FROM users WHERE email LIKE ? ORDER BY id',
+      c.tag + '%',
+    ),
+    ...['orders', 'customers', 'customer_activities'].map((table) =>
+      c.sql('SELECT * FROM ' + table + ' WHERE user_id IN (?,?) ORDER BY id', c.a.id, c.b.id),
+    ),
+  ])
+}
+
 export function privateApi(id, key, method, make, admin = false, action = '') {
   const title = ['#' + id, key, method, action].join(' ').trim()
   test(title + ' · từ chối khách, sai vai trò, sau logout và phiên bị khóa', async ({ crm: c }) => {
     const data = make(c)
+    const before = snapshot(c)
     await denied(await c.client(), key, method, data, 'session_required')
     await denied(await (admin ? c.actor() : c.admin()), key, method, data, 'wrong_role')
     const ctx = await (admin ? c.admin() : c.actor())
@@ -138,10 +152,14 @@ export function privateApi(id, key, method, make, admin = false, action = '') {
       c.sql('UPDATE users SET status=1 WHERE id=?', c.a.id)
       await denied(locked, key, method, data, 'session_required')
     }
+    expect(snapshot(c) === before).toBe(true)
   })
   if (method !== 'GET')
     test(title + ' · thao tác ghi thiếu CSRF bị chặn', async ({ crm: c }) => {
-      await call(await (admin ? c.admin() : c.actor()), key, method, make(c), 403, 8000, false)
+      const data = make(c)
+      const before = snapshot(c)
+      await call(await (admin ? c.admin() : c.actor()), key, method, data, 403, 8000, false)
+      expect(snapshot(c) === before).toBe(true)
     })
 }
 

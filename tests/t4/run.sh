@@ -44,4 +44,4 @@ for pid in "${pids[@]}"; do kill -0 "$pid"; done
 export VITE_API_BASE_URL=http://127.0.0.1:8000/app/controller/
 cd tests
 node t4/check.mjs
-npm run test:t4
+T4_ENFORCE=1 npm run test:t4

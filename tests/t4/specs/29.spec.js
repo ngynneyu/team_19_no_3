@@ -36,7 +36,10 @@ test('#29 · mở thư ở trình duyệt mới, dùng một lần, không tự 
   await enter(page, c.email())
   await page.reload()
   await expect(page.getByRole('button', { name: /An Nguyễn/ })).toBeVisible()
+  const avatar = c.one('SELECT avatar FROM users WHERE email=?', c.email()).avatar
+  expect(avatar).toBeTruthy()
   await expect(page.locator('header img')).toBeVisible()
+  expect((await page.locator('header img').getAttribute('src')).endsWith(avatar)).toBe(true)
 })
 
 for (const late of [false, true])
@@ -47,7 +50,10 @@ for (const late of [false, true])
       late ? '2030-01-02 11:59:59' : '2030-01-02 12:00:00',
       c.email(),
     )
+    const state = () => JSON.stringify(c.one('SELECT * FROM users WHERE email=?', c.email()))
+    const before = state()
     expect(await open(page, link, 8003)).toBe(late ? expired : success)
+    if (late) expect(state() === before).toBe(true)
     expect(c.one('SELECT status FROM users WHERE email=?', c.email()).status).toBe(late ? 0 : 1)
     await expect(page.getByText(late ? 'Đăng ký' : 'Đăng nhập', { exact: true }).first()).toBeVisible()
     expect(await messages(c.email())).toHaveLength(1)

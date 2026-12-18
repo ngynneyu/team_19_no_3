@@ -1,3 +1,4 @@
+import { confirmAction } from '../helpers/lists.js'
 import { test, expect, call, privateApi, denied, password, enter } from '../helpers/fixtures.js'
 import { letter, messages, files, picture } from '../helpers/mail.js'
 import { writeFileSync } from 'node:fs'
@@ -15,7 +16,7 @@ test('#31 · bộ lọc, 10/20 dòng, ngày giảm, tổng và trạng thái 0',
     const u = c.user('page' + i, i % 3)
     c.sql(
       "UPDATE users SET created=DATE_ADD('2025-01-01',INTERVAL ? DAY), reset_requested=? WHERE id=?",
-      i,
+      20 - i,
       Number(i === 1),
       u.id,
     )
@@ -23,11 +24,9 @@ test('#31 · bộ lọc, 10/20 dòng, ngày giảm, tổng và trạng thái 0',
   const list = async (params) => (await call(ctx, 'users', 'GET', { q: c.tag + 'page', ...params })).data
   const first = await list({})
   expect(first.total).toBe(21)
-  expect(first.items.map((u) => u.email)).toEqual(
-    Array.from({ length: 10 }, (_, i) => c.email('page' + (20 - i))),
-  )
+  expect(first.items.map((u) => u.email)).toEqual(Array.from({ length: 10 }, (_, i) => c.email('page' + i)))
   expect(JSON.stringify(first).includes('password')).toBe(false)
-  expect((await list({ page: 2, per_page: 20 })).items.map((u) => u.email)).toEqual([c.email('page0')])
+  expect((await list({ page: 2, per_page: 20 })).items.map((u) => u.email)).toEqual([c.email('page20')])
   expect((await list({ status: 0 })).total).toBe(7)
   expect((await list({ q: 'Thử page', status: 1, reset_requested: 1 })).items.map((u) => u.email)).toEqual([
     c.email('page1'),
@@ -106,23 +105,22 @@ test('#31 · khóa khi đang ở No6, mở lại không khôi phục phiên cũ'
 
 test('#31 · Vue Admin hủy xác nhận theo email, không đổi trạng thái', async ({ crm: c, page }) => {
   c.sql('UPDATE users SET reset_requested=1 WHERE id=?', c.a.id)
+  c.sql('UPDATE users SET status=2 WHERE id=?', c.b.id)
   await enter(page, 'admin001')
   await page.getByText('Quản lý user', { exact: true }).first().click()
+  const locked = page.getByRole('row').filter({ hasText: c.b.email })
+  await confirmAction(page, locked.getByText(/Mở khóa/), [c.b.email], false)
+  expect(c.one('SELECT status FROM users WHERE id=?', c.b.id).status).toBe(2)
   const row = page.getByRole('row').filter({ hasText: c.a.email })
+  await expect(row.locator('img, [role=img], svg').first()).toBeVisible()
   for (const label of [/^Khóa$/, /Xóa/, /Reset/]) {
-    await row.getByText(label).click()
-    await expect(page.getByRole('dialog')).toContainText(c.a.email)
-    await page.getByRole('dialog').getByText('Hủy').click()
+    await confirmAction(page, row.getByText(label), [c.a.email], false)
   }
   expect(c.one('SELECT status,reset_requested FROM users WHERE id=?', c.a.id)).toEqual({
     status: 1,
     reset_requested: 1,
   })
-  await row.getByText(/Reset/).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Đồng ý|Xác nhận|OK/ })
-    .click()
+  await confirmAction(page, row.getByText(/Reset/), [c.a.email], true)
   await expect(page.getByText(/Đã gửi mật khẩu mới/)).toBeVisible()
   await expect(row).toBeVisible()
   await expect(row.getByText(/Reset/)).toHaveCount(0)

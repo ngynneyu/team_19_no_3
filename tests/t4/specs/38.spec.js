@@ -1,3 +1,4 @@
+import { confirmAction } from '../helpers/lists.js'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
 import { activity, money, search } from '../helpers/lists.js'
 
@@ -6,7 +7,7 @@ const detail = (ctx, id) => search(ctx, 'customer', { id, detail: 1 })
 function sample(c) {
   const id = c.customer(c.a.id, 'KH00001', 2)
   c.sql(
-    "UPDATE customers SET phone='0901234567',facebook_url='https://fb.com/abc',note=?,next_contact_at='2025-02-01 12:00:00' WHERE id=?",
+    "UPDATE customers SET phone='0901234567',facebook_url='https://fb.com/abc',note=?,next_contact_at='2025-02-02 12:00:00' WHERE id=?",
     'Dòng 1\nDòng 2',
     id,
   )
@@ -44,7 +45,7 @@ test('#38 · sáu thẻ và hai bảng, so No6 và cập nhật hẹn sau thêm/
     id,
     order_count: 1,
     last_activity_at: '2025-01-02 10:00:00',
-    next_contact_at: '2025-02-01 12:00:00',
+    next_contact_at: '2025-02-02 12:00:00',
   })
   money(row, [200000, 50000, 150000])
   expect(row.orders.map((x) => x.order_code)).toEqual(['DH000002', 'DH000001'])
@@ -78,7 +79,7 @@ test('#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi t
   for (const text of ['DH000001', 'DH000002', 'Gọi 1', 'Gọi 2'])
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
-  await expect(page.getByLabel('Khách hàng', { exact: true })).toHaveValue(String(id))
+  await expect(page.getByLabel('Khách hàng', { exact: true })).toHaveValue(new RegExp('^' + id + '$|KH00001'))
 })
 test('#38 · mở sửa khách, sửa đơn và trở về tìm kiếm khi sai chủ', async ({ crm: c, page }) => {
   const id = sample(c)
@@ -103,14 +104,16 @@ test('#38 · kiểm tra xác nhận và cập nhật lịch sử sau khi xóa', 
   await enter(page, c.a.email)
   await page.goto('/#customer?id=' + id)
   const row = page.getByRole('row').filter({ hasText: 'Gọi 2' })
-  const dialog = page.getByRole('dialog')
-  await row.getByText('Xóa').click()
-  await expect(dialog).toContainText('2025-01-02 10:00')
-  await expect(dialog).toContainText('Gọi điện')
-  await dialog.getByText('Hủy').click()
-  await expect(row).toBeVisible()
-  await row.getByText('Xóa').click()
-  await dialog.getByRole('button', { name: /Xóa|Đồng ý|OK/ }).click()
+  const cards = async (day) => {
+    await expect(page.getByTestId('last-activity')).toContainText('2025-01-0' + day)
+    await expect(page.getByTestId('next-contact')).toContainText('2025-02-0' + day)
+  }
+  await cards(2)
+  for (const accept of [false, true]) {
+    await confirmAction(page, row.getByText('Xóa'), ['2025-01-02 10:00', 'Gọi điện'], accept)
+    if (!accept) await expect(row).toBeVisible()
+  }
+  await cards(1)
   await expect(row).toHaveCount(0)
   await expect(page.getByText('Gọi 1', { exact: true })).toBeVisible()
   await expect.poll(() => c.sql('SELECT id FROM customer_activities WHERE customer_id=?', id).length).toBe(1)

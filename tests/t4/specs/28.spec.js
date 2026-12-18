@@ -3,8 +3,25 @@ import { signup, register, activation, picture, files, messages } from '../helpe
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-test('#28 · kiểm tra cả xác nhận và lưu, sai dữ liệu không tạo user hay thư', async ({ crm: c }) => {
+test('#28 · kiểm tra cả xác nhận và lưu, sai dữ liệu không tạo user hay thư', async ({ crm: c, page }) => {
   const form = signup(c.email())
+  const jpg = Buffer.from(
+    await page.evaluate(() => document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]),
+    'base64',
+  )
+  const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64')
+  for (const ext of ['jpg', 'jpeg', 'gif']) {
+    const avatar = {
+      name: 'avatar.' + ext,
+      mimeType: ext === 'gif' ? 'image/gif' : 'image/jpeg',
+      buffer: ext === 'gif' ? gif : jpg,
+    }
+    await register(await c.client(), { ...form, email: c.email(ext), avatar })
+    expect(files()).toContain(c.one('SELECT avatar FROM users WHERE email=?', c.email(ext)).avatar)
+  }
+  const validEmail = 'a'.repeat(60) + '@' + 'b'.repeat(34) + '.test'
+  const ctx = await c.client()
+  await register(ctx, { ...form, email: validEmail, step: 'confirm' })
   const before = files()
   for (const step of ['confirm', 'save']) {
     const bad = [

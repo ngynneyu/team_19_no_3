@@ -1,3 +1,4 @@
+import { confirmAction } from '../helpers/lists.js'
 import { test, expect, call, privateApi, enter } from '../helpers/fixtures.js'
 import { money, search, removeUI, lastPage } from '../helpers/lists.js'
 
@@ -7,7 +8,7 @@ privateApi(39, 'orders', 'GET', () => ({}))
 privateApi(39, 'order', 'DELETE', (c) => ({ id: c.order(c.a.id, c.customer(c.a.id), 1) }))
 const list = (ctx, filters) => search(ctx, 'orders', filters)
 const remove = (ctx, id, status = 200) => call(ctx, 'order', 'DELETE', { id }, status)
-test('#39 · 14 đơn, tổng mọi trang, chỉ hủy, sau xóa và đối chiếu No9', async ({ crm: c }) => {
+test('#39 · 14 đơn, tổng mọi trang, chỉ hủy, sau xóa và đối chiếu No9', async ({ crm: c, page }) => {
   const ctx = await c.actor(),
     id = c.customer(c.a.id, 'KH00001', 2)
   for (let i = 1; i <= 11; i++) c.order(c.a.id, id, i)
@@ -25,7 +26,24 @@ test('#39 · 14 đơn, tổng mọi trang, chỉ hủy, sau xóa và đối chi�
   expect(cancelled.total).toBe(1)
   money(cancelled, [0, 0, 0])
   await remove(await c.client(c.b.email), partial, 404)
-  await remove(ctx, partial)
+  await enter(page, c.a.email)
+  await page.getByRole('navigation').getByText('Đơn hàng').click()
+  async function totals(values) {
+    for (const [i, key] of ['revenue', 'paid', 'debt'].entries()) {
+      await expect
+        .poll(async () => (await page.getByTestId('orders-' + key).innerText()).replace(/[^0-9]/g, ''))
+        .toBe(String(values[i]))
+    }
+  }
+  await totals([1600000, 350000, 1250000])
+  for (const number of [2, 1]) {
+    await page.getByRole('button', { name: new RegExp('^(Trang )?' + number + '$', 'i') }).click()
+    await expect(page.locator('tbody tr')).toHaveCount(number === 2 ? 4 : 10)
+    await totals([1600000, 350000, 1250000])
+  }
+  const row = page.getByRole('row').filter({ hasText: 'DH000012' })
+  await confirmAction(page, row.getByText('Xóa'), ['DH000012'], true)
+  await totals([1400000, 300000, 1100000])
   await remove(ctx, partial, 404)
   const result = await list(ctx)
   expect(result.total).toBe(13)
@@ -38,6 +56,10 @@ test('#39 · tìm gần đúng, AND, nhiều trạng thái, ngày đặt và ph�
   const ids = []
   for (let i = 1; i <= 22; i++)
     ids.push(c.order(c.a.id, cid, i, i % 2 ? 1 : 4, 100000, i === 1 ? '2025-02-01' : '2025-01-01'))
+  const other = c.customer(c.a.id, 'BETA', 2)
+  const extra = c.order(c.a.id, other, 23)
+  for (const customer of ['BET', 'Khách BE'])
+    expect((await list(ctx, { customer })).items.map((x) => x.id)).toEqual([extra])
   const query = {
     customer: 'Khách KH00',
     product: 'phê',
@@ -51,7 +73,7 @@ test('#39 · tìm gần đúng, AND, nhiều trạng thái, ngày đặt và ph�
   expect(result.items.map((x) => x.id)).toEqual(ids.slice(2).reverse())
   expect((await list(ctx, { ...query, page: 2 })).items.map((x) => x.id)).toEqual([ids[1]])
   expect((await list(ctx, { from: '2025-02-01' })).items.map((x) => x.id)).toEqual([ids[0]])
-  expect((await list(ctx, { to: '2025-01-01' })).total).toBe(21)
+  expect((await list(ctx, { to: '2025-01-01' })).total).toBe(22)
   expect((await list(ctx, { customer: 'KH00001', product: 'không khớp' })).total).toBe(0)
   expect((await list(ctx)).items[0].id).toBe(ids[0])
   for (const filters of [

@@ -1,0 +1,125 @@
+{
+  "28.spec.js": [
+    "#28 · kiểm tra cả xác nhận và lưu, sai dữ liệu không tạo user hay thư",
+    "#28 · biên hợp lệ, không ghi sớm, hash, avatar và thư kích hoạt",
+    "#28 · chỉ thay bản ghi chờ quá 24 giờ, giữ tài khoản hoạt động và khóa",
+    "#28 · lỗi SMTP dọn ảnh và DB, hai lần gửi lại đồng thời chỉ tạo một user",
+    "#28 · Vue giữ dữ liệu khi sửa lại, hoàn tất mới gửi thư"
+  ],
+  "29.spec.js": [
+    "#29 · mở thư ở trình duyệt mới, dùng một lần, không tự đăng nhập",
+    "#29 · đúng hạn vẫn kích hoạt",
+    "#29 · quá hạn một giây",
+    "#29 · thiếu, rỗng, sai kiểu, đã khóa và đã xóa",
+    "#29 · hai tab chỉ kích hoạt thành công một lần"
+  ],
+  "30.spec.js": [
+    "#30 · email bắt buộc và đúng định dạng",
+    "#30 · phản hồi giống nhau, chỉ ghi một cờ cho user hoạt động, không gửi thư",
+    "#30 · giới hạn lần sáu, đổi email, phiên độc lập và hết 10 phút",
+    "#30 · F5 không đặt lại giới hạn trong cùng phiên",
+    "#30 · Vue hiện lỗi, giữ email và thông báo chung"
+  ],
+  "31.spec.js": [
+    "#31 users GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#31 users POST lock · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#31 users POST lock · thao tác ghi thiếu CSRF bị chặn",
+    "#31 users POST unlock · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#31 users POST unlock · thao tác ghi thiếu CSRF bị chặn",
+    "#31 users POST reset · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#31 users POST reset · thao tác ghi thiếu CSRF bị chặn",
+    "#31 users POST delete · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#31 users POST delete · thao tác ghi thiếu CSRF bị chặn",
+    "#31 · bộ lọc, 10/20 dòng, ngày giảm, tổng và trạng thái 0",
+    "#31 · khóa hủy phiên, mở lại cần login mới, chặn lặp và status 0",
+    "#31 · không xóa người đã có khách, xóa đúng avatar sau thành công",
+    "#31 · lỗi gửi giữ cờ và mật khẩu, hai Admin chỉ gửi được một thư",
+    "#31 · khóa khi đang ở No6, mở lại không khôi phục phiên cũ",
+    "#31 · Vue Admin hủy xác nhận theo email, không đổi trạng thái"
+  ],
+  "32.spec.js": [
+    "#32 customer POST · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#32 customer POST · thao tác ghi thiếu CSRF bị chặn",
+    "#32 · giới hạn No7, liên hệ và trùng ở hai bước",
+    "#32 · mỗi loại liên hệ, chuẩn hóa, phạm vi chủ và phân loại",
+    "#32 · KH00004 theo hậu tố, tự sinh đồng thời và kiểm lại trùng trước ghi",
+    "#32 · Vue thêm, sửa lại và hoàn tất"
+  ],
+  "33.spec.js": [
+    "#33 customer GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#33 customer POST · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#33 customer POST · thao tác ghi thiếu CSRF bị chặn",
+    "#33 · biên No7 và bắt buộc mã khi sửa",
+    "#33 · giữ liên hệ của mình, chuyển loại hai chiều, giữ ngày tạo và hẹn",
+    "#33 · sai chủ như không tồn tại, xóa hoặc trùng giữa hai bước",
+    "#33 · Vue nạp khách, quay lại rồi cập nhật"
+  ],
+  "34.spec.js": [
+    "#34 activity POST · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#34 activity POST · thao tác ghi thiếu CSRF bị chặn",
+    "#34 activity GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#34 activity DELETE · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#34 activity DELETE · thao tác ghi thiếu CSRF bị chặn",
+    "#34 · xóa thất bại khi không cập nhật được hẹn thì khôi phục cả lịch sử",
+    "#34 · đủ 5 loại, thời gian, nội dung và hẹn sau chăm sóc",
+    "#34 · nhập lùi, xóa lần cũ, lần mới không hẹn, khôi phục lần gần nhất",
+    "#34 · trùng thời gian dùng ID giảm, ghi song song và rollback",
+    "#34 · từ chối lịch sử sai khách hoặc sai chủ",
+    "#34 · trang thêm độc lập, báo lỗi tại ô và giữ dữ liệu"
+  ],
+  "35.spec.js": [
+    "#35 order POST · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#35 order POST · thao tác ghi thiếu CSRF bị chặn",
+    "#35 · biên No12 và trần tiền",
+    "#35 · rollback nếu không chuyển được Lead",
+    "#35 · bốn trạng thái, bỏ tổng giả, chuyển Lead đúng một lần",
+    "#35 · cấp mã theo chủ và hậu tố lớn nhất khi ghi song song",
+    "#35 · sai chủ hoặc khách bị xóa sau khi xác nhận",
+    "#35 · Vue mặc định và ba bước tạo đơn"
+  ],
+  "36.spec.js": [
+    "#36 · xóa khách duy nhất trang 2 trở lại trang 1",
+    "#36 customers GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#36 customer DELETE · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#36 customer DELETE · thao tác ghi thiếu CSRF bị chặn",
+    "#36 · seed hai chủ, tìm bốn trường, phân trang và đếm",
+    "#36 · lọc kết hợp, hẹn giờ Việt Nam, hai biên ngày và NULL",
+    "#36 · không nhân tổng theo lịch sử, không xóa khách có đơn kể cả hủy",
+    "#36 · rollback xóa, đúng chủ và dọn lịch sử",
+    "#36 · Vue lỗi mạng, thử lại, hủy rồi xóa"
+  ],
+  "37.spec.js": [
+    "#37 order GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#37 order POST · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#37 order POST · thao tác ghi thiếu CSRF bị chặn",
+    "#37 · kiểm lại biên No12 ở cả hai bước",
+    "#37 · rollback đơn khi lỗi ghi khách",
+    "#37 · giữ mã, ngày tạo, đổi tổng, khách đích và không chuyển ngược",
+    "#37 · đơn và khách khác chủ, đơn biến mất giữa hai bước",
+    "#37 · Vue tải đúng đơn, sửa lại và cập nhật"
+  ],
+  "38.spec.js": [
+    "#38 customer GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#38 · sáu thẻ rỗng, ID không tồn tại và sai chủ",
+    "#38 · sáu thẻ và hai bảng, so No6 và cập nhật hẹn sau thêm/xóa",
+    "#38 · Vue liên hệ, ghi chú, tải lại và chọn sẵn khách khi tạo đơn",
+    "#38 · mở sửa khách, sửa đơn và trở về tìm kiếm khi sai chủ",
+    "#38 · kiểm tra xác nhận và cập nhật lịch sử sau khi xóa",
+    "#38 · phản hồi chậm không ghi đè khách vừa mở"
+  ],
+  "39.spec.js": [
+    "#39 · xóa đơn duy nhất trang 2 trở lại trang 1",
+    "#39 orders GET · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#39 order DELETE · từ chối khách, sai vai trò, sau logout và phiên bị khóa",
+    "#39 order DELETE · thao tác ghi thiếu CSRF bị chặn",
+    "#39 · 14 đơn, tổng mọi trang, chỉ hủy, sau xóa và đối chiếu No9",
+    "#39 · tìm gần đúng, AND, nhiều trạng thái, ngày đặt và phân trang ổn định",
+    "#39 · xóa đơn cuối giữ phân loại và ngày chuyển đổi",
+    "#39 · Vue lỗi mạng, hủy rồi xóa đơn cuối",
+    "#39 · Vue liên kết tên khách mở đúng No9"
+  ],
+  "baseline.spec.js": [
+    "Hạ tầng T4 · PHP, hai tiến trình độc lập, MySQL, đồng hồ và Mailpit",
+    "Hạ tầng T4 · Vue đăng nhập với tài khoản tạm, không lẫn dữ liệu seed"
+  ]
+}

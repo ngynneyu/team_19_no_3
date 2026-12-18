@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { select, parse } from './select.mjs'
+import { select, parse, requireScope } from './select.mjs'
 
 test('PR hạ tầng và liên kết tham khảo không bật nghiệp vụ', () => {
   assert.deepEqual(select({ body: 'Xem #28, #39 và CV-T4-01', head: { ref: 'ci/crm-integration-e2e' } }), [])
@@ -19,4 +19,18 @@ test('không bỏ test sau merge, không nhận số sai hoặc chọn trùng', 
   assert.throws(() => parse('40'))
   assert.throws(() => parse('32\n32'))
   assert.deepEqual(parse('# T4\n28\n39'), [28, 39])
+})
+
+test('tham chiếu issue và URL, tránh kéo theo phụ thuộc', () => {
+  assert.deepEqual(select({ body: 'Refs #32', title: 'Chờ #35' }), [32])
+  assert.deepEqual(select({ body: 'Closes https://github.com/ngynneyu/team_19_no_3/issues/39' }), [39])
+  assert.deepEqual(select({ title: 'docs: mô tả phụ thuộc #35' }), [])
+})
+
+test('không âm thầm bỏ qua thay đổi ứng dụng thiếu issue', () => {
+  const paths = ['final-api/app/controller/order.php']
+  assert.throws(() => requireScope({}, paths, false))
+  requireScope({ body: 'Ngoài T4: sửa lỗi T2' }, paths, false)
+  requireScope({}, ['docs/testing/t4.md'], false)
+  requireScope({}, paths, true)
 })

@@ -9,11 +9,12 @@ export const money = (data, expected) => {
 export function activity(c, id, n = 1) {
   return c.sql(
     `INSERT INTO customer_activities(user_id,customer_id,activity_type,activity_at,content,next_contact_at)
-    VALUES (?,?,1,?,?,'2025-02-01 12:00:00')`,
+    VALUES (?,?,1,?,?,?)`,
     c.a.id,
     id,
     '2025-01-0' + n + ' 10:00:00',
     'Gọi ' + n,
+    '2025-02-0' + n + ' 12:00:00',
   )
 }
 export async function removeUI(page, c, key, code) {
@@ -26,14 +27,16 @@ export async function removeUI(page, c, key, code) {
     .click()
   await page.getByRole('button', { name: 'Thử lại' }).click()
   const row = page.getByRole('row').filter({ hasText: code })
+  if (!isOrder) {
+    await expect(row).toContainText('Lead')
+    const fb = row.locator('a[href="https://fb.com/example"]')
+    await expect(fb).toHaveAttribute('rel', /noopener/)
+    await expect(fb).toHaveAttribute('target', '_blank')
+  }
   const button = row.getByText('Xóa')
-  const dialog = page.getByRole('dialog')
-  await button.click()
-  await expect(dialog).toContainText(code)
-  await dialog.getByText('Hủy').click()
+  await confirmAction(page, button, [code], false)
   await expect(row).toBeVisible()
-  await button.click()
-  await dialog.getByRole('button', { name: /Xóa|Đồng ý|OK/ }).click()
+  await confirmAction(page, button, [code], true)
   await expect(row).toHaveCount(0)
   await page.reload()
   await expect(page.getByText(/chưa có|không tìm thấy/i).first()).toBeVisible()
@@ -58,12 +61,31 @@ export async function lastPage(page, c, key) {
   await expect(rows).toHaveCount(1)
   await expect(rows.first().locator('td').first()).toHaveText('11')
   await expect(rows.first()).toContainText(orders ? 'DH000001' : 'KH00001')
-  await rows.first().getByText('Xóa').click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Xóa|Đồng ý|OK/ })
-    .click()
+  await confirmAction(page, rows.first().getByText('Xóa'), [orders ? 'DH000001' : 'KH00001'], true)
   await expect(rows).toHaveCount(10)
   await expect(rows.first().locator('td').first()).toHaveText('1')
   expect(c.sql('SELECT id FROM ' + key + ' WHERE user_id=?', c.a.id)).toHaveLength(10)
+}
+
+export async function confirmAction(page, button, texts, accept) {
+  let message
+  const handler = async (dialog) => {
+    message = dialog.message()
+    if (accept) await dialog.accept()
+    else await dialog.dismiss()
+  }
+  page.once('dialog', handler)
+  try {
+    await button.click()
+    const modal = page.getByRole('dialog')
+    await expect.poll(async () => message !== undefined || (await modal.isVisible())).toBe(true)
+    if (message !== undefined) {
+      for (const text of texts) expect(message).toContain(text)
+    } else {
+      for (const text of texts) await expect(modal).toContainText(text)
+      await modal.getByRole('button', { name: accept ? /Xóa|Đồng ý|OK|Xác nhận/ : /Hủy/ }).click()
+    }
+  } finally {
+    page.off('dialog', handler)
+  }
 }

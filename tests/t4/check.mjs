@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 
@@ -9,6 +10,19 @@ const listing = JSON.parse(
     { env: { ...process.env, T4_LIST: '1' }, encoding: 'utf8' },
   ),
 )
+const required = JSON.parse(readFileSync(new URL('./required.json', import.meta.url)))
+for (const key of ['baseline', ...Array.from({ length: 12 }, (_, i) => String(28 + i))])
+  assert(required[key + '.spec.js']?.length, 'Thiếu danh sách ' + key)
+for (const [name, titles] of Object.entries(required)) {
+  const specs = listing.suites.find((s) => s.file === name)?.specs || []
+  for (const title of titles)
+    assert(
+      specs.some(
+        (s) => s.title === title && s.tests.length && s.tests.every((t) => t.expectedStatus === 'passed'),
+      ),
+      name + ' thiếu hoặc bỏ qua ' + title,
+    )
+}
 for (let id = 28; id <= 39; id++) {
   const file = listing.suites.find((s) => s.file.endsWith(id + '.spec.js'))
   assert(file, 'Thiếu bộ #' + id)

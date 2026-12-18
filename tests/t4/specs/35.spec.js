@@ -17,7 +17,9 @@ test('#35 · bốn trạng thái, bỏ tổng giả, chuyển Lead đúng một 
     const before = rows(c)
     await save(ctx, { ...data, step: 'confirm' })
     expect(rows(c)).toEqual(before)
+    const start = c.one('SELECT NOW() AS t').t
     await save(ctx, data)
+    expect(rows(c)).toHaveLength(before.length + 1)
     const row = rows(c).at(-1)
     expect(row).toMatchObject({
       customer_id: cid,
@@ -32,6 +34,10 @@ test('#35 · bốn trạng thái, bỏ tổng giả, chuyển Lead đúng một 
     else {
       expect(current.customer_type).toBe(2)
       expect(current.converted_at).not.toBeNull()
+      if (status === 2)
+        expect(current.converted_at >= start && current.converted_at <= c.one('SELECT NOW() AS t').t).toBe(
+          true,
+        )
       if (status === 2) c.sql("UPDATE customers SET converted_at='2025-02-01' WHERE id=?", cid)
       else expect(current.converted_at).toBe('2025-02-01 00:00:00')
     }

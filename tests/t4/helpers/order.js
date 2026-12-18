@@ -75,6 +75,7 @@ export async function failedConversion(c, edit) {
 }
 export async function orderUI(page, c, edit) {
   const cid = c.customer(c.a.id)
+  c.customer(c.a.id, 'ABC')
   if (edit) c.order(c.a.id, cid, 1)
   await enter(page, c.a.email)
   await page.getByRole('navigation').getByText('Đơn hàng').click()
@@ -88,9 +89,18 @@ export async function orderUI(page, c, edit) {
   if (!edit) {
     await expect(page.getByLabel('Ngày đặt hàng')).toHaveValue(day())
     await expect(page.getByLabel('Trạng thái thanh toán')).toHaveValue('1')
-    await picker.selectOption(String(cid))
+    if (await picker.evaluate((el) => el.tagName === 'SELECT')) {
+      const labels = (await picker.locator('option').allTextContents()).filter((s) => /KH00001|ABC/.test(s))
+      expect(labels).toMatchObject(
+        [/ABC.*Khách ABC/, /KH00001.*Khách KH00001/].map((x) => expect.stringMatching(x)),
+      )
+      await picker.selectOption(String(cid))
+    } else {
+      await picker.fill('KH00001')
+      await page.getByRole('option', { name: /KH00001.*Khách KH00001/ }).click()
+    }
   }
-  await expect(picker).toHaveValue(String(cid))
+  await expect(picker).toHaveValue(new RegExp('^' + cid + '$|KH00001'))
   await page.getByLabel('Tên sản phẩm').fill('Gạo')
   await page.getByLabel('Số lượng').fill('2')
   await page.getByLabel(/Đơn giá/).fill('100000')

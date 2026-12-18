@@ -19,6 +19,14 @@ test('#30 · phản hồi giống nhau, chỉ ghi một cờ cho user hoạt đ�
   c.sql('INSERT INTO admins(login_id,password) SELECT ?,password FROM admins WHERE id=1', admin)
   try {
     const ctx = await c.client()
+    const credentials = () =>
+      JSON.stringify(
+        c.sql(
+          'SELECT id,password,activation_token,token_expired,status FROM users WHERE email LIKE ? ORDER BY id',
+          c.tag + '%',
+        ),
+      )
+    const previous = credentials()
     const first = await send(ctx, c.a.email)
     expect(first.message).toBe(notice)
     expect(first.data).toBeNull()
@@ -28,6 +36,7 @@ test('#30 · phản hồi giống nhau, chỉ ghi một cờ cho user hoạt đ�
       { id: c.a.id },
     ])
     expect((await messages()).length).toBe(before)
+    expect(credentials() === previous).toBe(true)
     await c.actor()
   } finally {
     c.sql('DELETE FROM admins WHERE login_id=?', admin)
@@ -48,7 +57,9 @@ test('#30 · giới hạn lần sáu, đổi email, phiên độc lập và hế
   expect(at()).toBe(time)
   await send(await c.client(), c.a.email)
   expect(at() > time).toBe(true)
-  clock('2030-01-02 12:11:01')
+  clock('2030-01-02 12:09:59')
+  await send(ctx, c.b.email, 429)
+  clock('2030-01-02 12:10:01')
   await send(ctx, c.b.email)
   expect(c.one('SELECT reset_requested FROM users WHERE id=?', c.b.id).reset_requested).toBe(1)
 })

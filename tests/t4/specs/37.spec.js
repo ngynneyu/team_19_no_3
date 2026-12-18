@@ -31,7 +31,11 @@ test('#37 · giữ mã, ngày tạo, đổi tổng, khách đích và không chu
     note: 'Chuyển khách',
     order_date: '2025-04-02',
   }
+  const original = rows(c)
+  const converted = customer(c, cid)
   await save(ctx, reduced, 422)
+  expect(rows(c)).toEqual(original)
+  let moved
   expect(customer(c, dest).customer_type).toBe(1)
   for (const [status, paid] of [
     [3, 50000],
@@ -39,6 +43,9 @@ test('#37 · giữ mã, ngày tạo, đổi tổng, khách đích và không chu
     [4, 0],
   ]) {
     await save(ctx, { ...reduced, payment_status: status })
+    expect(customer(c, cid)).toEqual(converted)
+    if (!moved) moved = customer(c, dest)
+    expect(customer(c, dest)).toEqual(moved)
     const list = rows(c)
     expect(list).toHaveLength(1)
     expect(list[0]).toMatchObject({

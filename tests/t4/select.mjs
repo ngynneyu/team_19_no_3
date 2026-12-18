@@ -26,19 +26,31 @@ export function select(pr = {}, enabled = [], previous = []) {
   const ids = new Set(enabled)
   const branch = pr.head?.ref || ''
   const title = pr.title || ''
-  const text = [branch, title, pr.body || ''].join('\n')
+  const text = [title, pr.body || '']
+    .join('\n')
+    .replace(/https:\/\/github\.com\/ngynneyu\/team_19_no_3\/issues\/(\d+)/gi, '#$1')
   for (const [, code] of (branch + '\n' + title).matchAll(/\bCV-T4-(0[1-9]|1[012])\b/gi))
     ids.add(cv[Number(code) - 1])
   for (const [, list] of text.matchAll(
-    /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|t4)\s*:?\s*((?:#\d+[\t ,]*)+)/gi,
+    /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|refs?|t4)\s*:?\s*((?:#\d+[\t ,]*)+)/gi,
   )) {
     for (const n of list.match(/\d+/g)) if (cv.includes(Number(n))) ids.add(Number(n))
   }
   for (const [, n] of (title + '\n' + branch).matchAll(
-    /(?:#|^(?:feature|fix)\/(?:issue-)?)(2[89]|3\d)(?!\d)/gm,
+    /(?:^\[?#|^(?:feature|fix)\/(?:issue-)?)(2[89]|3\d)(?!\d)/gm,
   ))
     ids.add(Number(n))
   return [...ids].sort((a, b) => a - b)
+}
+
+export function requireScope(pr, files, added) {
+  if (!pr || added || select(pr).length) return
+  const app = files.some(
+    (path) =>
+      /^(final-api\/app|final-api\/user|final-frontend\/src|database)\//.test(path) && !path.endsWith('.md'),
+  )
+  if (app && !/^Ngoài T4: .+$/im.test(pr.body || ''))
+    throw Error('Thiếu issue T4. Ghi Refs #<số> hoặc một dòng Ngoài T4: <lý do> cho thay đổi khác.')
 }
 
 if (import.meta.main) {
@@ -53,6 +65,12 @@ if (import.meta.main) {
       prior = parse(git('show', base + ':' + registry))
   }
   const enabled = parse(readFileSync(registry, 'utf8'))
+  if (event.pull_request)
+    requireScope(
+      event.pull_request,
+      git('diff', '--name-only', base, 'HEAD').split('\n'),
+      enabled.some((id) => !prior.includes(id)),
+    )
   const selected = select(event.pull_request, enabled, prior)
   const missing = selected.filter((id) => !enabled.includes(id))
   const summary =

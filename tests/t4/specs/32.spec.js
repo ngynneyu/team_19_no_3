@@ -13,8 +13,12 @@ test('#32 · mỗi loại liên hệ, chuẩn hóa, phạm vi chủ và phân lo
     { facebook_url: 'https://fb.com/c' },
   ].entries()) {
     const data = { email: '', ...contact, code: 'ABC-' + i, customer_type: i === 0 ? 2 : 1, user_id: c.b.id }
+    const start = c.one('SELECT NOW() AS t').t
     await save(ctx, data)
     const row = c.one('SELECT * FROM customers WHERE code=? AND user_id=?', data.code, c.a.id)
+    const end = c.one('SELECT NOW() AS t').t
+    for (const t of i === 0 ? [row.created, row.converted_at] : [row.created])
+      expect(t >= start && t <= end).toBe(true)
     expect(row.email).toBe(contact.email?.toLowerCase() ?? null)
     expect(row.phone).toBe(contact.phone ? '0901234567' : null)
     expect(row.facebook_url).toBe(contact.facebook_url ?? null)
@@ -34,13 +38,8 @@ test('#32 · KH00004 theo hậu tố, tự sinh đồng thời và kiểm lại 
   await save(b, {})
   await save(a, {}, 422)
   await Promise.all([a, b].map((ctx, i) => save(ctx, { email: c.email(i) }, 200, 8000 + i)))
-  expect(c.sql('SELECT code FROM customers WHERE user_id=? ORDER BY id', c.a.id).map((x) => x.code)).toEqual([
-    'KH00001',
-    'KH00003',
-    'ABC-99',
-    'KH00004',
-    'KH00005',
-    'KH00006',
-  ])
+  expect(
+    c.sql('SELECT code FROM customers WHERE user_id=? ORDER BY code', c.a.id).map((x) => x.code),
+  ).toEqual(['ABC-99', 'KH00001', 'KH00003', 'KH00004', 'KH00005', 'KH00006'])
 })
 test('#32 · Vue thêm, sửa lại và hoàn tất', ({ page, crm: c }) => customerUI(page, c, false))

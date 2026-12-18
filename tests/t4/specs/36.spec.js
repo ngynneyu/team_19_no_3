@@ -87,5 +87,6 @@ test('#36 · rollback xóa, đúng chủ và dọn lịch sử', async ({ crm: c
 })
 test('#36 · Vue lỗi mạng, thử lại, hủy rồi xóa', async ({ crm: c, page }) => {
   c.customer(c.a.id)
+  c.sql("UPDATE customers SET facebook_url='https://fb.com/example' WHERE user_id=?", c.a.id)
   await removeUI(page, c, 'customers', 'KH00001')
 })
