@@ -2,18 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import CustomerActivities from './components/CustomerActivities.vue'
 import OrderList from './components/OrderList.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
+  activityCustomerId,
+  parseHashRoute,
   canRoleAccessRoute,
   wrongRoleMessageFor,
 } from './services/routes.js'
-
-function parseHashRoute() {
-  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase()
-  return raw || 'home'
-}
 
 const form = reactive({
   identifier: '',
@@ -26,16 +24,42 @@ const fieldErrors = reactive({
 })
 
 const bannerMessage = ref('')
+const customerMissing = ref(false)
 const bannerType = ref('info')
 const submitting = ref(false)
 const loggingOut = ref(false)
 const checkingSession = ref(true)
+const activitySessionError = ref(false)
 const currentAccount = ref(null)
-const currentRoute = ref(parseHashRoute())
+const initialRoute = parseHashRoute(window.location.hash)
+const currentRoute = ref(initialRoute.route)
+const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
+const initialActivityPending = ref(isActivityRoute.value)
+const customerId = ref(activityCustomerId(initialRoute))
 const sessionVersion = ref(0)
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
+const PENDING_LOGOUT_KEY = 'crm_pending_logout'
+let logoutUnconfirmed = false
+try {
+  logoutUnconfirmed = window.sessionStorage?.getItem(PENDING_LOGOUT_KEY) === '1'
+} catch {
+  // Storage may be unavailable in private browsing.
+}
+
+function setLogoutPending(pending) {
+  if (logoutUnconfirmed === pending) return
+  logoutUnconfirmed = pending
+  try {
+    // Only the initiating tab needs to remember an unresolved logout across F5.
+    if (pending) window.sessionStorage?.setItem(PENDING_LOGOUT_KEY, '1')
+    else window.sessionStorage?.removeItem(PENDING_LOGOUT_KEY)
+  } catch {
+    // Keep the in-memory flag for focus and visibility checks.
+  }
+}
 
 function notifyOtherTabsSessionChanged() {
+  setLogoutPending(false)
   try {
     window.localStorage.setItem(TAB_SYNC_STORAGE_KEY, `${Date.now()}_${Math.random()}`)
   } catch {
@@ -47,6 +71,9 @@ const isAdmin = computed(() => currentAccount.value?.role === 'admin')
 const isUser = computed(() => currentAccount.value?.role === 'user')
 
 function clearUrlHash() {
+  activitySessionError.value = false
+  initialActivityPending.value = false
+  customerMissing.value = false
   if (window.location.hash) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
@@ -56,9 +83,11 @@ function clearUrlHash() {
 let syncInFlight = null
 let sessionEpoch = 0
 let activeSessionAbortController = null
+let checkingActivitySession = false
 
 function invalidatePendingSessionChecks() {
   sessionEpoch += 1
+  checkingActivitySession = false
   if (activeSessionAbortController) {
     activeSessionAbortController.abort()
     activeSessionAbortController = null
@@ -66,8 +95,16 @@ function invalidatePendingSessionChecks() {
   syncInFlight = null
 }
 
+// During No9 startup, a role change goes to local login regardless of which check sees it first.
+function redirectIfActivityStarting(role) {
+  if (!isActivityRoute.value || (currentAccount.value && !initialActivityPending.value)) return false
+  if (canRoleAccessRoute(role, currentRoute.value)) return false
+  redirectToLogin(wrongRoleMessageFor(currentRoute.value))
+  return true
+}
+
 async function syncActiveSession(forceAccountReset = false) {
-  if (!currentAccount.value || loggingOut.value || checkingSession.value) return
+  if ((!currentAccount.value && !logoutUnconfirmed) || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
   const epoch = sessionEpoch
@@ -81,12 +118,14 @@ async function syncActiveSession(forceAccountReset = false) {
         epoch !== sessionEpoch ||
         controller.signal.aborted ||
         loggingOut.value ||
-        !currentAccount.value ||
         !data
       ) {
         return
       }
 
+      setLogoutPending(false)
+      // A late check after No9 has shown login must not reopen the old workspace.
+      if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
       const prev = currentAccount.value
       const accountChanged =
         forceAccountReset ||
@@ -117,12 +156,13 @@ async function syncActiveSession(forceAccountReset = false) {
         epoch !== sessionEpoch ||
         controller.signal.aborted ||
         loggingOut.value ||
-        !currentAccount.value ||
+        (!currentAccount.value && !logoutUnconfirmed) ||
         error?.name === 'AbortError'
       ) {
         return
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
       }
     } finally {
@@ -164,21 +204,36 @@ const canViewCurrentRoute = computed(() => {
   return canRoleAccessRoute(currentAccount.value.role, currentRoute.value)
 })
 
+function finishLogout() {
+  loggingOut.value = false
+  if (!currentAccount.value) return
+
+  // A lost response can leave No9 open in another tab. Only announce a confirmed expiry.
+  if (checkingSession.value) {
+    fetchCurrentSession(true)
+  } else {
+    syncActiveSession()
+  }
+}
+
 async function handleWrongRoleNavigation(route) {
   const message = wrongRoleMessageFor(route)
   loggingOut.value = true
+  setLogoutPending(true)
   try {
     await api.logout()
+    notifyOtherTabsSessionChanged()
     redirectToLogin(message, 'error')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      notifyOtherTabsSessionChanged()
       redirectToLogin(message, 'error')
       return
     }
     bannerType.value = 'error'
     bannerMessage.value = `${message} Không thể kết nối máy chủ để đăng xuất phiên hiện tại, vui lòng kiểm tra mạng và thử lại.`
   } finally {
-    loggingOut.value = false
+    finishLogout()
   }
 }
 
@@ -196,11 +251,31 @@ function enforceRouteAccess(route) {
 }
 
 async function updateRoute() {
-  currentRoute.value = parseHashRoute()
+  const parsed = parseHashRoute(window.location.hash)
+  const id = activityCustomerId(parsed)
+  const changed = parsed.route !== currentRoute.value || id !== customerId.value
+  currentRoute.value = parsed.route
+  customerId.value = id
+  customerMissing.value = false
+  if (changed) initialActivityPending.value = isActivityRoute.value
+  // Back from the retry screen still needs a verified session at its destination.
+  if (activitySessionError.value) return fetchCurrentSession(true)
+  // Check the role before mounting a new No9 view, including browser Back.
+  if (changed && isActivityRoute.value && currentAccount.value && !loggingOut.value) {
+    return fetchCurrentSession(true)
+  }
   if (!checkingSession.value) {
     await syncActiveSession()
-    enforceRouteAccess(currentRoute.value)
+    if (!checkingSession.value) enforceRouteAccess(currentRoute.value)
   }
+}
+
+function customerNotFound() {
+  initialActivityPending.value = false
+  currentRoute.value = 'customers'
+  window.history.replaceState(null, '', '#customers')
+  customerMissing.value = true
+  bannerMessage.value = ''
 }
 
 function handleAccessDenied(message) {
@@ -213,8 +288,11 @@ function clearErrors() {
   bannerMessage.value = ''
 }
 
-async function fetchCurrentSession() {
+async function fetchCurrentSession(sessionChanged = false) {
+  // Back can change the route before No9's session check finishes.
+  const checkingActivity = isActivityRoute.value || activitySessionError.value || checkingActivitySession
   invalidatePendingSessionChecks()
+  checkingActivitySession = checkingActivity
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
@@ -222,7 +300,15 @@ async function fetchCurrentSession() {
   try {
     const { data } = await api.getSession({ signal: controller.signal })
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
+    activitySessionError.value = false
+    setLogoutPending(false)
+    if (redirectIfActivityStarting(data.role)) return
     currentAccount.value = data
+    // Back during No9 startup can reach a User-only page before the first session response.
+    if ((sessionChanged || checkingActivity) && !canRoleAccessRoute(data.role, currentRoute.value)) {
+      clearUrlHash()
+      return
+    }
     enforceRouteAccess(currentRoute.value)
   } catch (error) {
     if (epoch !== sessionEpoch || controller.signal.aborted || error?.name === 'AbortError') {
@@ -230,9 +316,14 @@ async function fetchCurrentSession() {
     }
     currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      activitySessionError.value = false
+      if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
       if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
         redirectToLogin(error.message, 'error')
       }
+    } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
+      activitySessionError.value = true
+      bannerMessage.value = ''
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
       bannerMessage.value = error.message
@@ -242,6 +333,7 @@ async function fetchCurrentSession() {
       activeSessionAbortController = null
     }
     if (epoch === sessionEpoch) {
+      checkingActivitySession = false
       checkingSession.value = false
     }
   }
@@ -283,6 +375,13 @@ async function handleLogin() {
 async function handleLogout() {
   invalidatePendingSessionChecks()
   loggingOut.value = true
+  // F5 can interrupt the POST after PHP has already ended the session.
+  setLogoutPending(true)
+  // Hide No9 immediately. PHP may end the session even if the response is lost.
+  if (isActivityRoute.value) {
+    initialActivityPending.value = false
+    checkingSession.value = true
+  }
   clearErrors()
   try {
     await api.logout()
@@ -290,6 +389,7 @@ async function handleLogout() {
     redirectToLogin('Đã đăng xuất.', 'info')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      notifyOtherTabsSessionChanged()
       redirectToLogin(error.message || 'Đã đăng xuất.', 'info')
       return
     }
@@ -298,7 +398,7 @@ async function handleLogout() {
       ? `${error.message} Vui lòng thử đăng xuất lại.`
       : 'Không thể đăng xuất do lỗi kết nối. Vui lòng thử lại.'
   } finally {
-    loggingOut.value = false
+    finishLogout()
   }
 }
 
@@ -310,6 +410,18 @@ function onVisibilityOrFocus() {
 
 function onStorageSync(event) {
   if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
+    setLogoutPending(false)
+    if (isActivityRoute.value || checkingActivitySession || activitySessionError.value) {
+      // Unmount the old history/form immediately, even during an earlier session check.
+      bannerMessage.value = ''
+      if (loggingOut.value) {
+        // Successful logout clears this flag. On failure, recheck once logout finishes.
+        checkingSession.value = true
+        return
+      }
+      fetchCurrentSession(true)
+      return
+    }
     syncActiveSession(true)
   }
 }
@@ -319,7 +431,7 @@ onMounted(() => {
   window.addEventListener('focus', onVisibilityOrFocus)
   window.addEventListener('storage', onStorageSync)
   document.addEventListener('visibilitychange', onVisibilityOrFocus)
-  fetchCurrentSession()
+  fetchCurrentSession(logoutUnconfirmed)
 })
 
 onBeforeUnmount(() => {
@@ -331,9 +443,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession" class="auth-shell">
+  <div v-if="checkingSession || activitySessionError" class="auth-shell">
     <section class="auth-card">
-      <div class="session-box">Đang kiểm tra phiên đăng nhập...</div>
+      <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
+      <template v-else>
+        <p class="banner banner--error" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
+        <button type="button" class="btn-primary" @click="fetchCurrentSession(true)">Thử lại</button>
+      </template>
     </section>
   </div>
 
@@ -345,7 +461,10 @@ onBeforeUnmount(() => {
       @logout="handleLogout"
     />
 
-    <div v-if="bannerMessage" class="workspace-banner">
+    <div v-if="customerMissing && currentRoute === 'customers' && !bannerMessage" class="workspace-banner">
+      <p class="banner banner--error" role="alert">Không tìm thấy khách hàng.</p>
+    </div>
+    <div v-else-if="bannerMessage" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerMessage }}
       </p>
@@ -356,6 +475,17 @@ onBeforeUnmount(() => {
       :key="`customers-${sessionVersion}`"
       @access-denied="handleAccessDenied"
     />
+
+    <main v-else-if="isUser && isActivityRoute" class="workspace-main">
+      <CustomerActivities
+        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
+        :customer_id="customerId"
+        :creating="currentRoute === 'activity-new'"
+        @ready="initialActivityPending = false"
+        @not-found="customerNotFound"
+        @access-denied="handleAccessDenied"
+      />
+    </main>
 
     <div v-else-if="isUser && currentRoute === 'orders'">
       <div class="subpage-back">
