@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import OrderList from './components/OrderList.vue'
+import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -190,6 +191,27 @@ function enforceRouteAccess(route) {
     return
   }
 
+  if (route === 'register') {
+    if (currentAccount.value.role === 'user') {
+      currentRoute.value = 'profile'
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search + '#profile'
+      )
+      return
+    }
+    currentRoute.value = 'home'
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search + '#home'
+    )
+    bannerType.value = 'info'
+    bannerMessage.value = 'Không thể đăng ký khi đang đăng nhập Admin.'
+    return
+  }
+
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     handleWrongRoleNavigation(route)
   }
@@ -211,6 +233,19 @@ function clearErrors() {
   fieldErrors.identifier = ''
   fieldErrors.password = ''
   bannerMessage.value = ''
+}
+
+function openLoginFromRegister() {
+  clearErrors()
+  clearUrlHash()
+}
+
+async function handleRegisterLoggedIn(message) {
+  await fetchCurrentSession()
+  if (!currentAccount.value && message) {
+    bannerType.value = 'error'
+    bannerMessage.value = message
+  }
 }
 
 async function fetchCurrentSession() {
@@ -438,6 +473,12 @@ onBeforeUnmount(() => {
     </main>
   </div>
 
+  <RegisterForm
+    v-else-if="currentRoute === 'register'"
+    @go-login="openLoginFromRegister"
+    @session-active="handleRegisterLoggedIn"
+  />
+
   <main v-else class="auth-shell">
     <section class="auth-card">
       <header class="auth-header">
@@ -478,6 +519,11 @@ onBeforeUnmount(() => {
           {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
         </button>
       </form>
+
+      <p class="auth-footer">
+        Chưa có tài khoản?
+        <a href="#register" class="btn-link">Đăng ký tài khoản mới</a>
+      </p>
     </section>
   </main>
 </template>
@@ -652,5 +698,11 @@ onBeforeUnmount(() => {
 .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+.auth-footer {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #4b5563;
 }
 </style>
