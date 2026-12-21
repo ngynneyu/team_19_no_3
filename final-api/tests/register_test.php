@@ -83,10 +83,51 @@ function assert_isolated_avatar_dir(): string
     return $dir;
 }
 
+function normalize_guard_path(string $path): string
+{
+    $real = realpath($path);
+    $normalized = str_replace('\\', '/', $real !== false ? $real : $path);
+    $normalized = rtrim($normalized, '/');
+    if (PHP_OS_FAMILY === 'Windows') {
+        $normalized = strtolower($normalized);
+    }
+    return $normalized;
+}
+
+function guard_paths_overlap(string $a, string $b): bool
+{
+    $na = normalize_guard_path($a);
+    $nb = normalize_guard_path($b);
+    if ($na === '' || $nb === '') {
+        return false;
+    }
+    return $na === $nb
+        || str_starts_with($na, $nb . '/')
+        || str_starts_with($nb, $na . '/');
+}
+
+function assert_isolated_temp_avatar_dir(): string
+{
+    $dir = trim((string) (getenv('CRM_AVATAR_TEMP_DIR') ?: ''));
+    if ($dir === '' || !is_dir($dir)) {
+        throw new RuntimeException('Refusing to run DB tests: CRM_AVATAR_TEMP_DIR must point to an existing isolated directory.');
+    }
+    $sharedTempDir = rtrim(sys_get_temp_dir(), '/\\') . '/team19_crm_avatar_tmp';
+    if (guard_paths_overlap($dir, $sharedTempDir)) {
+        throw new RuntimeException('Refusing to run DB tests: CRM_AVATAR_TEMP_DIR must be outside shared team19_crm_avatar_tmp.');
+    }
+    $prodDir = dirname(__DIR__) . '/web/avatar';
+    if (guard_paths_overlap($dir, $prodDir)) {
+        throw new RuntimeException('Refusing to run DB tests: CRM_AVATAR_TEMP_DIR must be outside final-api/web/avatar.');
+    }
+    return $dir;
+}
+
 if (($argv[1] ?? '') === '--worker') {
     try {
         assert_test_db_marker(db(), $expectedMarker);
         assert_isolated_avatar_dir();
+        assert_isolated_temp_avatar_dir();
     } catch (Throwable $guardError) {
         fwrite(STDERR, $guardError->getMessage() . "\n");
         exit(1);
@@ -124,8 +165,11 @@ if (($argv[1] ?? '') === '--worker') {
     $avatarFile = $req['avatar_file'] ?? null;
 
     try {
-        if (($req['action'] ?? 'register') === 'validate') {
+        $workerAction = (string) ($req['action'] ?? 'register');
+        if ($workerAction === 'validate') {
             $controller->validateStep((array) ($req['input'] ?? []), $avatarFile, false);
+        } elseif ($workerAction === 'cancel') {
+            $controller->cancelStep((array) ($req['input'] ?? []));
         } else {
             $controller->registerStep((array) ($req['input'] ?? []), $avatarFile, false);
         }
@@ -238,6 +282,12 @@ mkdir($testAvatarDir, 0755, true);
 putenv('CRM_AVATAR_STORAGE_DIR=' . $testAvatarDir);
 $_ENV['CRM_AVATAR_STORAGE_DIR'] = $testAvatarDir;
 assert_isolated_avatar_dir();
+
+$testTempAvatarDir = $tmpDir . '/avatar_tmp';
+mkdir($testTempAvatarDir, 0755, true);
+putenv('CRM_AVATAR_TEMP_DIR=' . $testTempAvatarDir);
+$_ENV['CRM_AVATAR_TEMP_DIR'] = $testTempAvatarDir;
+assert_isolated_temp_avatar_dir();
 
 $pdo = db();
 $dbName = assert_test_db_marker($pdo, $expectedMarker);
@@ -366,7 +416,7 @@ try {
             $q->execute(['e' => $e]);
             $replaced = $q->fetch();
             $createdAvatars[] = (string) ($replaced['avatar'] ?? '');
-            ok(str_starts_with((string) $replaced['avatar'], 'av_') && file_exists(avatar_storage_dir() . '/' . $replaced['avatar']), 'Ảnh mới lưu bằng uniqid() trong web/avatar');
+            ok(str_starts_with((string) $replaced['avatar'], 'av_') && file_exists(avatar_storage_dir() . '/' . $replaced['avatar']), 'Ảnh mới lưu bằng uniqid() trong thư mục avatar thử');
             ok(password_verify('NewPass123', (string) $replaced['password']), 'Mật khẩu mới đã cập nhật');
         }
     }
@@ -476,6 +526,89 @@ try {
     same([], $busyCaught->errors, 'Chờ khóa email quá hạn không gắn lỗi trùng vào ô email');
     same('Yêu cầu đăng ký cho email này đang được xử lý, vui lòng thử lại sau ít phút.', $busyCaught->getMessage(), 'Thông báo thử lại khi khóa bận');
 
+    // 10. Hủy muộn token A không được xóa nháp B; đối chiếu file ảnh B thực sự được lưu
+    $sidLateFile = $tmpDir . '/sid_late.txt';
+    $emailLate = $emailPrefix . 'latecancel@example.test';
+    $valA = runWorker([
+        'action' => 'validate',
+        'session_id_out_file' => $sidLateFile,
+        'now_ts' => $nowTs,
+        'input' => ['email' => $emailLate, 'password' => 'LatePass1', 'password_confirm' => 'LatePass1', 'name' => 'Late User'],
+        'avatar_file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => $pngFile, 'name' => 'imgA.png'],
+    ], $tmpDir);
+    same(200, $valA['code'], 'Validate ảnh A thành công');
+    $lateSid = is_file($sidLateFile) ? trim((string) file_get_contents($sidLateFile)) : '';
+    $tokenA = (string) ($valA['data']['avatar_draft_token'] ?? '');
+    ok($lateSid !== '' && $tokenA !== '', 'Nhận được session và token A');
+
+    $valB = runWorker([
+        'action' => 'validate',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => ['email' => $emailLate, 'password' => 'LatePass1', 'password_confirm' => 'LatePass1', 'name' => 'Late User'],
+        'avatar_file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => $gifFile, 'name' => 'imgB.gif'],
+    ], $tmpDir);
+    same(200, $valB['code'], 'Validate ảnh B thay thế nháp A thành công');
+    $tokenB = (string) ($valB['data']['avatar_draft_token'] ?? '');
+    ok($tokenB !== '' && $tokenB !== $tokenA, 'Nhận được token B khác token A');
+    $tmpFilesAfterB = array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..']));
+    same(1, count($tmpFilesAfterB), 'Chỉ còn đúng 1 ảnh tạm B trong thư mục tạm cách ly');
+
+    $cancelStale = runWorker([
+        'action' => 'cancel',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => ['draft_avatar_token' => $tokenA],
+    ], $tmpDir);
+    same(200, $cancelStale['code'], 'Hủy muộn token A trả 200');
+    same(false, $cancelStale['data']['cancelled'] ?? null, 'Hủy muộn token A không xóa nháp B');
+
+    $cancelEmpty = runWorker([
+        'action' => 'cancel',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => [],
+    ], $tmpDir);
+    same(200, $cancelEmpty['code'], 'Hủy thiếu token trả 200');
+    same(false, $cancelEmpty['data']['cancelled'] ?? null, 'Hủy thiếu token không xóa nháp B');
+    $tmpFilesAfterCancelA = array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..']));
+    same($tmpFilesAfterB, $tmpFilesAfterCancelA, 'File tạm B vẫn còn nguyên sau khi hủy muộn A');
+
+    $regB = runWorker([
+        'action' => 'register',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => ['email' => $emailLate, 'password' => 'LatePass1', 'password_confirm' => 'LatePass1', 'name' => 'Late User', 'draft_avatar_token' => $tokenB],
+    ], $tmpDir);
+    same(201, $regB['code'], 'Đăng ký dùng token B thành công sau khi hủy muộn A');
+    $ql = $pdo->prepare('SELECT avatar FROM users WHERE email = :e');
+    $ql->execute(['e' => $emailLate]);
+    $savedLateAv = (string) $ql->fetchColumn();
+    $createdAvatars[] = $savedLateAv;
+    $savedLatePath = avatar_storage_dir() . '/' . $savedLateAv;
+    ok(str_ends_with($savedLateAv, '.gif') && is_file($savedLatePath), 'Ảnh đã lưu có đúng đuôi .gif của ảnh B');
+    same((string) $gifBytes, (string) file_get_contents($savedLatePath), 'Nội dung file đã lưu khớp tuyệt đối với ảnh B');
+
+    // Hủy đúng token hiện tại phải xóa được file tạm
+    $valC = runWorker([
+        'action' => 'validate',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => ['email' => $emailPrefix . 'cancelok@example.test', 'password' => 'LatePass1', 'password_confirm' => 'LatePass1', 'name' => 'Cancel C'],
+        'avatar_file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => $jpgFile, 'name' => 'imgC.jpg'],
+    ], $tmpDir);
+    same(200, $valC['code'], 'Validate ảnh C thành công');
+    $tokenC = (string) ($valC['data']['avatar_draft_token'] ?? '');
+    $cancelMatch = runWorker([
+        'action' => 'cancel',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => ['draft_avatar_token' => $tokenC],
+    ], $tmpDir);
+    same(200, $cancelMatch['code'], 'Hủy đúng token C trả 200');
+    same(true, $cancelMatch['data']['cancelled'] ?? null, 'Hủy đúng token C xóa được nháp C');
+    same([], array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..'])), 'Thư mục tạm cách ly sạch sau khi hủy đúng token C');
+
     echo "\nALL PASSED: {$passed} assertions on DB {$dbName}\n";
 } finally {
     $qCleanup = $pdo->prepare('SELECT avatar FROM users WHERE email LIKE :prefix');
@@ -492,7 +625,13 @@ try {
             delete_avatar_file($av);
         }
     }
-    // Chỉ xóa thư mục avatar thử khi đã trống; không quét xóa các file ngoài lượt chạy này.
+    // Chỉ xóa thư mục tạm và thư mục avatar của riêng lượt chạy này.
+    if (is_dir($testTempAvatarDir)) {
+        foreach (glob($testTempAvatarDir . '/*') ?: [] as $tf) {
+            @unlink($tf);
+        }
+        @rmdir($testTempAvatarDir);
+    }
     if (is_dir($testAvatarDir)) {
         @rmdir($testAvatarDir);
     }

@@ -114,8 +114,7 @@ class RegisterController
         $action = is_string($input['action'] ?? null) ? strtolower(trim($input['action'])) : 'register';
 
         if ($action === 'cancel') {
-            $this->clearSessionDraft();
-            json_response(true, 'Đã hủy tệp tạm.', null, 200);
+            $this->cancelStep($input);
         }
         if ($action === 'validate') {
             $this->validateStep($input, $avatarFile);
@@ -124,6 +123,17 @@ class RegisterController
             $this->registerStep($input, $avatarFile);
         }
         throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu.', ['action' => 'Thao tác không hợp lệ.']);
+    }
+
+    public function cancelStep(array $input): void
+    {
+        $draftTokenInput = is_string($input['draft_avatar_token'] ?? null) ? trim($input['draft_avatar_token']) : '';
+        if ($draftTokenInput === '') {
+            json_response(true, 'Không có tệp tạm cần hủy.', ['cancelled' => false], 200);
+        }
+        $cancelled = $this->clearSessionDraftIfMatches($draftTokenInput);
+        $message = $cancelled ? 'Đã hủy tệp tạm.' : 'Bỏ qua hủy tệp tạm cũ.';
+        json_response(true, $message, ['cancelled' => $cancelled], 200);
     }
 
     public function validateStep(array $input, ?array $avatarFile, bool $checkUploadedFile = true): void
@@ -361,6 +371,22 @@ class RegisterController
             delete_temp_avatar((string) ($_SESSION['register_draft']['tmp_name'] ?? ''));
         }
         unset($_SESSION['register_draft']);
+    }
+
+    private function clearSessionDraftIfMatches(string $token): bool
+    {
+        start_app_session();
+        $draft = $_SESSION['register_draft'] ?? null;
+        if (!is_array($draft) || !isset($draft['token'])) {
+            return false;
+        }
+        $currentToken = (string) $draft['token'];
+        if ($currentToken === '' || !hash_equals($currentToken, $token)) {
+            return false;
+        }
+        delete_temp_avatar((string) ($draft['tmp_name'] ?? ''));
+        unset($_SESSION['register_draft']);
+        return true;
     }
 
     private function readRequestData(): array

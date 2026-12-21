@@ -23,6 +23,12 @@ function avatar_storage_dir(): string
 
 function avatar_temp_dir(): string
 {
+    if (PHP_SAPI === 'cli') {
+        $override = getenv('CRM_AVATAR_TEMP_DIR');
+        if (is_string($override) && trim($override) !== '') {
+            return rtrim(trim($override), '/\\');
+        }
+    }
     return rtrim(sys_get_temp_dir(), '/\\') . '/team19_crm_avatar_tmp';
 }
 
