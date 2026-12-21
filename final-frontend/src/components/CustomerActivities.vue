@@ -132,6 +132,10 @@ async function refresh(method = 'GET', fields = {}) {
   } catch (error) {
     if (signal.aborted) return
     const status = error.kind === 'http' ? error.status : null
+    if (status === 403 && error.errors.reason === 'invalid_csrf') {
+      message.value = 'Chưa thể cập nhật thời gian chăm sóc. Vui lòng thử lại.'
+      return
+    }
     if (status === 403) return emit('access-denied', error.message)
     if (status === 404 && error.errors.reason !== 'activity_missing') return emit('not-found')
     if (method === 'DELETE') history.value = null

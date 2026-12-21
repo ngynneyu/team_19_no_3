@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
     exit;
 }
 require_once __DIR__ . '/../../final-api/app/controller/customer_activity.php';
@@ -27,7 +28,7 @@ foreach ([null, ''] as $empty) {
 }
 
 $invalid = [
-    'activity_type' => [0, 6, true, '1e0', null],
+    'activity_type' => [0, 6, true, '1e0', null, '1', 1.5, []],
     'content' => [" \n\t\u{00a0}", "\u{FEFF}", "\u{0085}\u{FEFF} \u{3000}", $valid['content'] . 'Đ', []],
     'activity_at' => [null, '2025-02-29 10:00:00', '2024-01-01', '2024-01-01 24:00:00', date('Y-m-d H:i:s', time() + 3600)],
     'next_contact_at' => ['2024-02-29 09:59:59', $valid['activity_at'], 'sai', false],

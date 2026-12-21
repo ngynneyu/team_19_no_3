@@ -13,7 +13,9 @@ export function validateActivity(data, serverTime, elapsedMs = 0) {
   const latest = new Date(stamp + Math.ceil(elapsedMs / 1000) * 1000)
     .toISOString().slice(0, 19).replace('T', ' ')
   const errors = {}
-  if (!activityTypes[data.activity_type - 1]) errors.activity_type = 'Hãy chọn hình thức.'
+  if (!Number.isInteger(data.activity_type) || !activityTypes[data.activity_type - 1]) {
+    errors.activity_type = 'Hãy chọn hình thức.'
+  }
   if (!data.activity_at) errors.activity_at = 'Hãy nhập thời gian.'
   else if (data.activity_at > latest) errors.activity_at = 'Thời gian chăm sóc không được ở tương lai.'
   if (!/[^\p{White_Space}\uFEFF]/u.test(data.content)) errors.content = 'Hãy nhập nội dung.'

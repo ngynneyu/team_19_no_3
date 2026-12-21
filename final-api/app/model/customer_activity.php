@@ -91,7 +91,13 @@ final class CustomerActivityModel
             $update->execute([$userId, $customerId, $userId, $customerId]);
             $this->pdo->commit();
         } catch (Throwable $error) {
-            $this->pdo->rollBack();
+            try {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+            } catch (Throwable) {
+                // A disconnected database may also reject rollback. Preserve the first error.
+            }
             throw $error;
         }
     }

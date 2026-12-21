@@ -920,6 +920,92 @@ test('No9 lấy giờ mặc định mới khi cả hai lần tải trang thêm �
   assert.doesNotMatch(page.html(), /Kết nối chậm/)
 })
 
+test('No9 lấy giờ bị invalid_csrf cho thử lại và nhận token mới, không tự gửi POST', async t => {
+  let elapsed = 0
+  let reads = 0
+  let samples = 0
+  const calls = []
+  t.mock.method(performance, 'now', () => elapsed)
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    request: async (_, opts) => {
+      calls.push(opts.method || 'GET')
+      if (opts.query.clock_only) {
+        assert.equal(opts.csrfToken, reads < 3 ? 'old' : 'new')
+        if (++samples === 1) {
+          throw new ApiError('http', { status: 403, errors: { reason: 'invalid_csrf' } })
+        }
+        return { data: { server_time: '2026-01-01 10:00:10' } }
+      }
+      elapsed += 2000
+      return { data: { ...historyData, csrf_token: ++reads < 3 ? 'old' : 'new' } }
+    },
+  }, '#activity-new?customer_id=1')
+  assert.match(page.html(), /Thử lại/)
+  assert.doesNotMatch(page.html(), /Email hoặc Login ID|Khách A/)
+  assert.equal(samples, 1)
+  await findNode(page.root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /default-time="2026-01-01 10:00:10"/)
+  assert.doesNotMatch(page.html(), /Email hoặc Login ID|Thử lại/)
+  assert.deepEqual(calls, Array(6).fill('GET'))
+})
+
+for (const reason of ['session_required', 'wrong_role']) {
+  test(`No9 lấy giờ bị ${reason} vẫn về đăng nhập`, async t => {
+    let elapsed = 0
+    t.mock.method(performance, 'now', () => elapsed)
+    const page = await mountNo9(t, {
+      getSession: async () => userSession,
+      request: async (_, { query }) => {
+        if (query.clock_only) throw new ApiError('http', { status: 403, errors: { reason } })
+        elapsed += 2000
+        return { data: historyData }
+      },
+    }, '#activity-new?customer_id=1')
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Khách A|Thử lại/)
+  })
+}
+
+test('No9 DELETE 500 đã rollback giữ hai thẻ trang cha và chỉ thử lại GET', async t => {
+  const calls = []
+  const events = []
+  const data = { ...historyData, last_activity_at: historyData.server_time,
+    next_contact_at: '2026-01-02 10:00:00',
+    items: [{ id: 5, activity_type: 1, activity_at: historyData.server_time }],
+  }
+  const api = { request: async (_, { method = 'GET' }) => {
+    calls.push(method)
+    if (method === 'DELETE') throw new ApiError('http', { status: 500, message: 'Rollback' })
+    return { data }
+  } }
+  const component = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/CustomerActivities.vue', import.meta.url)), 'rollback-cards',
+    { vue: await import('vue'), apiModule: { api }, activity: await import('../src/services/activity.js') }
+  )
+  globalThis.window = { confirm: () => true }
+  const root = makeRootContainer()
+  const app = createHeadlessApp(component, {
+    customer_id: 1, showCards: false,
+    onInvalidated: value => events.push(['invalidated', value]),
+    onSynced: value => events.push(['synced', value]),
+  })
+  t.after(() => { app.unmount(); delete globalThis.window })
+  app.mount(root)
+  await settleNo9()
+  const original = events[0]
+  findNode(root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(serializeNode(root), /Thử lại/)
+  assert.deepEqual(events, [original])
+  findNode(root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.deepEqual(calls, ['GET', 'DELETE', 'GET'])
+  assert.deepEqual(events, [original, original])
+  assert.match(serializeNode(root), /Gọi điện/)
+})
+
 test('No9 không dùng giờ lỗi, chỉ lấy giờ một lần mỗi lượt và cảnh báo nếu vẫn chậm', async t => {
   let elapsed = 0
   let samples = 0

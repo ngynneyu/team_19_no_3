@@ -59,6 +59,10 @@ jobs:
         run: find final-api tests/php -type f -name '*.php' -exec php -l {} +
       - name: Test input validation and pagination
         run: php tests/php/helpers.php
+      - name: Test customer activity validation and rollback
+        run: |
+          php tests/php/customer_activity.php
+          php tests/php/customer_activity_model.php
       - name: Test CORS and validation before any database connection
         run: |
           php -S 127.0.0.1:18080 -t final-api &

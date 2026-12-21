@@ -32,6 +32,16 @@ test('No9 để PHP kiểm tra giờ trong khoảng trễ của GET cuối khi c
   assert.deepEqual(Object.keys(check('2025-02-02 00:00:06')), ['activity_at'])
 })
 
+test('No9 chỉ chấp nhận hình thức là số nguyên từ 1 đến 5', () => {
+  const input = { activity_at: '2025-02-01 10:00:00', content: 'Gọi lại' }
+  for (const activity_type of [1, 2, 3, 4, 5]) {
+    assert.deepEqual(validateActivity({ ...input, activity_type }, input.activity_at), {})
+  }
+  for (const activity_type of ['1', '1e0', true, null, [1], 1.5, 0, 6]) {
+    assert.deepEqual(Object.keys(validateActivity({ ...input, activity_type }, input.activity_at)), ['activity_type'])
+  }
+})
+
 test('No9 đếm Unicode và kiểm tra hẹn theo giây', () => {
   const now = '2025-02-01 10:00:00'
   const input = { activity_type: 5, activity_at: now, content: '𠮷'.repeat(1000) }
