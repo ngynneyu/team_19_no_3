@@ -34,7 +34,7 @@ const checkingSession = ref(true)
 const currentAccount = ref(null)
 const currentRoute = ref(parseHashRoute())
 const sessionVersion = ref(0)
-const checkingCustomerSession = ref(false)
+const customerSessionState = ref('ready')
 let customerSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 
@@ -87,7 +87,7 @@ async function syncActiveSession(forceAccountReset = false) {
         !currentAccount.value ||
         !data
       ) {
-        return
+        return false
       }
 
       const prev = currentAccount.value
@@ -115,6 +115,7 @@ async function syncActiveSession(forceAccountReset = false) {
           )
         }
       }
+      return true
     } catch (error) {
       if (
         epoch !== sessionEpoch ||
@@ -123,11 +124,12 @@ async function syncActiveSession(forceAccountReset = false) {
         !currentAccount.value ||
         error?.name === 'AbortError'
       ) {
-        return
+        return false
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
       }
+      return false
     } finally {
       if (activeSessionAbortController === controller) {
         activeSessionAbortController = null
@@ -154,6 +156,8 @@ async function navigateTo(route) {
 
 function redirectToLogin(message, type = 'error') {
   invalidatePendingSessionChecks()
+  customerSessionCheck += 1
+  customerSessionState.value = 'ready'
   checkingSession.value = false
   currentAccount.value = null
   form.password = ''
@@ -260,6 +264,8 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
+    customerSessionCheck += 1
+    customerSessionState.value = 'ready'
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
     form.password = ''
@@ -311,18 +317,23 @@ function onVisibilityOrFocus() {
   }
 }
 
+async function recheckCustomerSession() {
+  const check = ++customerSessionCheck
+  customerSessionState.value = 'checking'
+  invalidatePendingSessionChecks()
+  const verified = await syncActiveSession(true)
+  if (check === customerSessionCheck) {
+    customerSessionState.value = verified ? 'ready' : 'failed'
+  }
+}
+
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
-  if (currentRoute.value !== 'customers/new' || !currentAccount.value || checkingSession.value) {
-    await syncActiveSession(true)
+  if (currentRoute.value === 'customers/new' && currentAccount.value && !checkingSession.value) {
+    await recheckCustomerSession()
     return
   }
-
-  const check = ++customerSessionCheck
-  checkingCustomerSession.value = true
-  invalidatePendingSessionChecks()
   await syncActiveSession(true)
-  if (check === customerSessionCheck) checkingCustomerSession.value = false
 }
 
 onMounted(() => {
@@ -369,8 +380,12 @@ onBeforeUnmount(() => {
     />
 
     <div v-else-if="isUser && currentRoute === 'customers/new'">
-      <main v-if="checkingCustomerSession || loggingOut" class="workspace-main">
+      <main v-if="customerSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
+      </main>
+      <main v-else-if="customerSessionState === 'failed'" class="workspace-main">
+        <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
+        <button type="button" class="btn-secondary" @click="recheckCustomerSession">Thử lại</button>
       </main>
       <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
     </div>

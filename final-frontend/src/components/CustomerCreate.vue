@@ -30,7 +30,7 @@ function handleError(error) {
       emit('access-denied', error.message)
       return
     }
-    if (['csrf_invalid', 'form_expired'].includes(error.errors.reason)) {
+    if (['invalid_csrf', 'form_expired'].includes(error.errors.reason)) {
       Object.assign(draft, emptyDraft)
       context.value = null
       preview.value = null
@@ -41,7 +41,7 @@ function handleError(error) {
       step.value = 'input'
       if (Object.values(error.errors).length > 0) return
     }
-    if (error.status === 409 || error.errors.reason === 'csrf_invalid') {
+    if (error.status === 409 || error.errors.reason === 'invalid_csrf') {
       message.value = error.message
       return
     }

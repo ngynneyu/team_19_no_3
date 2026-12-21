@@ -31,7 +31,7 @@ Các trường nhận từ biểu mẫu là `code`, `name`, `customer_type`, `em
 {"success":false,"code":422,"message":"Vui lòng kiểm tra dữ liệu.","data":null,"errors":{"email":"Email đã có ở khách hàng KH00004 – Khách mẫu."}}
 ```
 
-HTTP 403 có `errors.reason` là `session_required`, `wrong_role` hoặc `csrf_invalid`. HTTP 409 báo form hết hiệu lực hoặc đã được dùng với dữ liệu khác. Token, cookie và mật khẩu nằm ngoài minh chứng.
+HTTP 403 có `errors.reason` là `session_required`, `wrong_role` hoặc `invalid_csrf`. No7 dùng helper trong `app/common/session.php` cùng hợp đồng với #57 và #58. HTTP 409 báo form hết hiệu lực hoặc đã được dùng với dữ liệu khác. Token, cookie và mật khẩu nằm ngoài minh chứng.
 
 | Bàn giao | Vị trí và cách sử dụng |
 | --- | --- |
@@ -54,7 +54,7 @@ PHP 8.6.0, Node.js 26.14.0, Vite 8.4.1, Chrome và MySQL 8.4.13 trong container 
 | Form và lỗi mạng | Vào từ No6, thấy trạng thái tải. Thử lỗi tên, lỗi thiếu liên hệ, chặn yêu cầu rồi cho phép thử lại. Xác nhận chỉ đọc, ghi chú HTML hiển thị dạng chữ. Sửa lại và F5 | Giá trị nhập giữ khi lỗi hoặc sửa lại. F5 mở form mới. Không có dòng khách trước khi đăng ký |
 | Hoàn tất và đổi phiên | Bấm Đăng ký hai lần. Giữ phản hồi Xác nhận của User cũ trên Chrome rồi đổi sang User khác và phát sự kiện đồng bộ phiên | Chỉ lưu một Lead, có đường về Home. Form mới trống, phản hồi cũ không hiển thị dữ liệu |
 
-**Kết quả** 7/7 nhóm API tích hợp, 3/3 nhóm trên Chrome, 20/20 tệp PHP qua lint, 35/35 ca `php tests/php/helpers.php`, 26/26 test frontend. `npm.cmd ci` và build Vue thành công.
+**Nghiệm thu lần đầu tại `9f46f1b`** · 7/7 nhóm API tích hợp, 3/3 nhóm trên Chrome, 20/20 tệp PHP qua lint, 35/35 ca `php tests/php/helpers.php`, 26/26 test frontend. `npm.cmd ci` và build Vue thành công.
 
 ```powershell
 # Từ gốc repo
@@ -67,4 +67,14 @@ node --test --test-forbid-only "tests/**/*.test.js"
 npm.cmd run build
 ```
 
-SHA của PR và kết quả CI sẽ được đối chiếu khi gửi Uyên review.
+## Kiểm tra lại theo review PR #59
+
+Bản thử là `9f46f1b` cùng các thay đổi review tại local. [Comment của Uyên](https://github.com/ngynneyu/team_19_no_3/pull/59#issuecomment-7911322127)
+
+- **Đổi phiên A → B.** Test component trì hoãn cả hai lần đọc phiên. Khi nhận tín hiệu đổi phiên, No7 đóng form A. Lần đọc đầu lỗi HTTP 500, form vẫn đóng và hiện **Thử lại**. Trong lúc chờ thử lại, form vẫn đóng. Khi nhận 200 của B, No7 mở form trống. Đã kiểm tra lại trên Chrome với PHP và MySQL thật, dùng DevTools trả 500 cho lần đọc phiên đầu.
+- **CSRF.** No7 dùng đúng nội dung `session.php` của #57 và #58. HTTP trên No7 trả 403 `invalid_csrf` khi thiếu token, token sai hoặc thuộc phiên khác. Token hợp lệ tiếp tục đăng ký được.
+- **Ghi đồng thời, trùng tại bước lưu và gửi lặp.** Hai phiên gửi đồng thời nhận `KH00008` và `KH00009`, DB tăng đúng hai dòng của User thử. Trùng phát sinh sau xác nhận trả 422 ở trường email, số dòng giữ 7 → 7. Gửi lại cùng form đều trả 201 với cùng ID, số dòng giữ 8 → 8 sau lần gửi lại. [Log HTTP và SQL đã rút gọn](review-http-sql.txt)
+
+Đạt 7/7 nhóm API, ca đổi phiên trên Chrome, 19/19 tệp PHP qua lint, 35/35 ca helper và 27/27 test frontend. `npm.cmd ci` và build Vue thành công.
+
+PR #56 đang mở. Xem trước bản ghép cho thấy xung đột ở `App.vue`, `routes.js` và `session-avatar.test.js`. Khi #56 vào `main`, cập nhật nhánh No7, xử lý ba tệp và chạy lại nghiệm thu cùng CI trên SHA gửi Uyên review.

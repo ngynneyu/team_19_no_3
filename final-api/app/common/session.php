@@ -235,3 +235,48 @@ function require_admin_auth(?PDO $pdo = null): array
     }
     return $auth;
 }
+
+/**
+ * Return the session-bound CSRF token, creating one if missing.
+ */
+function csrf_token(): string
+{
+    start_app_session();
+    if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token']) || strlen($_SESSION['csrf_token']) < 32) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/**
+ * Verify a supplied CSRF token against the current session token.
+ */
+function verify_csrf_token(?string $token): bool
+{
+    start_app_session();
+    if (!is_string($token) || $token === '') {
+        return false;
+    }
+    $expected = $_SESSION['csrf_token'] ?? '';
+    if (!is_string($expected) || $expected === '') {
+        return false;
+    }
+    return hash_equals($expected, $token);
+}
+
+/**
+ * Require a valid X-CSRF-Token header (or csrf_token POST field) on state-changing requests.
+ */
+function require_csrf_token(): void
+{
+    $headerToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    $postToken = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : null;
+    $supplied = is_string($headerToken) && $headerToken !== '' ? $headerToken : $postToken;
+    if (!verify_csrf_token($supplied)) {
+        throw new ApiException(
+            403,
+            'Phiên làm việc hoặc mã CSRF không hợp lệ. Vui lòng tải lại trang.',
+            ['reason' => 'invalid_csrf']
+        );
+    }
+}

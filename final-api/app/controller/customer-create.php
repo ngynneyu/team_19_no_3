@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../common/session.php';
-require_once __DIR__ . '/../common/csrf.php';
 require_once __DIR__ . '/customer-input.php';
 require_once __DIR__ . '/../model/customer.php';
 
