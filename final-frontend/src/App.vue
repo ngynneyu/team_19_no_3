@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import OrderList from './components/OrderList.vue'
 import { ApiError, api } from './services/api.js'
 import {
@@ -33,6 +34,7 @@ const checkingSession = ref(true)
 const currentAccount = ref(null)
 const currentRoute = ref(parseHashRoute())
 const sessionVersion = ref(0)
+const forgotSessionKey = ref(0)
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 
 function notifyOtherTabsSessionChanged() {
@@ -182,11 +184,27 @@ async function handleWrongRoleNavigation(route) {
   }
 }
 
+function openForgotPassword() {
+  clearErrors()
+  window.location.hash = '#forgot-password'
+  currentRoute.value = 'forgot-password'
+}
+
+function backToLogin() {
+  clearErrors()
+  clearUrlHash()
+}
+
 function enforceRouteAccess(route) {
   if (!currentAccount.value) {
     if (route !== 'home' && PROTECTED_ROUTES.has(route)) {
       redirectToLogin('Vui lòng đăng nhập để tiếp tục.', 'error')
     }
+    return
+  }
+
+  if (route === 'forgot-password') {
+    clearUrlHash()
     return
   }
 
@@ -196,7 +214,11 @@ function enforceRouteAccess(route) {
 }
 
 async function updateRoute() {
+  const prevRoute = currentRoute.value
   currentRoute.value = parseHashRoute()
+  if (!currentAccount.value && prevRoute !== currentRoute.value) {
+    clearErrors()
+  }
   if (!checkingSession.value) {
     await syncActiveSession()
     enforceRouteAccess(currentRoute.value)
@@ -310,7 +332,13 @@ function onVisibilityOrFocus() {
 
 function onStorageSync(event) {
   if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
-    syncActiveSession(true)
+    if (currentAccount.value) {
+      syncActiveSession(true)
+    } else {
+      forgotSessionKey.value += 1
+      clearErrors()
+      fetchCurrentSession()
+    }
   }
 }
 
@@ -438,6 +466,12 @@ onBeforeUnmount(() => {
     </main>
   </div>
 
+  <ForgotPasswordForm
+    v-else-if="currentRoute === 'forgot-password'"
+    :key="`forgot-${forgotSessionKey}`"
+    @back-to-login="backToLogin"
+  />
+
   <main v-else class="auth-shell">
     <section class="auth-card">
       <header class="auth-header">
@@ -478,6 +512,12 @@ onBeforeUnmount(() => {
           {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
         </button>
       </form>
+
+      <div class="auth-links">
+        <a href="#forgot-password" class="auth-link" @click.prevent="openForgotPassword">
+          Quên mật khẩu?
+        </a>
+      </div>
     </section>
   </main>
 </template>
@@ -652,5 +692,18 @@ onBeforeUnmount(() => {
 .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+.auth-links {
+  margin-top: 14px;
+  text-align: center;
+}
+.auth-link {
+  color: #2563eb;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.auth-link:hover {
+  text-decoration: underline;
 }
 </style>
