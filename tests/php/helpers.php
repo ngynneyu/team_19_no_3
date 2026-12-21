@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../../final-api/app/common/api.php';
 require_once __DIR__ . '/../../final-api/app/controller/common.php';
+require_once __DIR__ . '/../../final-api/app/controller/customer-input.php';
 
 function expectSame(mixed $expected, mixed $actual, string $label): void
 {
@@ -55,3 +56,31 @@ expectSame('Cà phê', search_keyword(['q' => '  Cà phê  ']), 'Bỏ khoảng t
 expectSame(str_repeat('ế', 100), search_keyword(['q' => str_repeat('ế', 100)]), 'Chấp nhận 100 ký tự UTF-8');
 expectInvalid('q', fn() => search_keyword(['q' => str_repeat('ế', 101)]), 'Từ chối 101 ký tự UTF-8');
 expectInvalid('q', fn() => search_keyword(['q' => "\xFF"]), 'Từ chối UTF-8 không hợp lệ');
+
+$customer = ['name' => ' Khách mẫu ', 'customer_type' => 1, 'email' => ' TEST@EXAMPLE.TEST ', 'phone' => '0901.234-567'];
+$normalized = customer_input($customer);
+expectSame(['Khách mẫu', 'test@example.test', '0901234567', null, null, null],
+    array_map(fn($field) => $normalized[$field], ['name', 'email', 'phone', 'code', 'facebook_url', 'note']),
+    'No7 chuẩn hóa tên, email, điện thoại và giữ liên hệ rỗng là NULL');
+expectSame('09012345678', customer_input(array_replace($customer, ['phone' => '0901 234 5678']))['phone'],
+    'No7 nhận SĐT 11 chữ số');
+expectSame(100, mb_strlen(customer_input(array_replace($customer, ['name' => str_repeat('ế', 100)]))['name']),
+    'No7 nhận tên 100 ký tự UTF-8');
+expectSame(str_repeat('A', 20), customer_input($customer + ['code' => str_repeat('A', 20)])['code'],
+    'No7 nhận mã 20 ký tự');
+expectSame(1000, mb_strlen(customer_input($customer + ['note' => str_repeat('ế', 1000)])['note']),
+    'No7 nhận ghi chú 1.000 ký tự');
+foreach ([
+    ['name', ' '], ['name', str_repeat('ế', 101)], ['customer_type', true], ['customer_type', '3'],
+    ['code', str_repeat('A', 21)], ['code', 'a_01'], ['note', str_repeat('ế', 1001)],
+    ['email', 'email-sai'], ['email', str_repeat('a', 91) . '@example.test'],
+    ['phone', '9012345678'], ['phone', '0901.23x4567'], ['phone', '0901(234)567'],
+    ['facebook_url', 'https://facebook.example/profile'], ['facebook_url', 'http://facebook.com/profile'],
+    ['facebook_url', 'https://facebook.com/' . str_repeat('a', 235)],
+] as [$field, $invalid]) {
+    expectInvalid($field, fn() => customer_input(array_replace($customer, [$field => $invalid])),
+        "No7 từ chối dữ liệu sai ở $field");
+}
+foreach (['https://facebook.com/a', 'https://www.facebook.com/a', 'https://fb.com/a'] as $url) {
+    expectSame($url, customer_input($customer + ['facebook_url' => $url])['facebook_url'], "No7 nhận $url");
+}

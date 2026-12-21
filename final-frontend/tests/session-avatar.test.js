@@ -149,6 +149,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
+    .replace(/^import\s+CustomerCreate\s+from\s+["\x27]\.\/components\/CustomerCreate\.vue["\x27]/gm, 'const CustomerCreate = __deps.CustomerCreate')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')

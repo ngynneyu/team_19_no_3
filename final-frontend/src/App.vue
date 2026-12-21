@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import CustomerCreate from './components/CustomerCreate.vue'
 import OrderList from './components/OrderList.vue'
 import { ApiError, api } from './services/api.js'
 import {
@@ -33,6 +34,8 @@ const checkingSession = ref(true)
 const currentAccount = ref(null)
 const currentRoute = ref(parseHashRoute())
 const sessionVersion = ref(0)
+const checkingCustomerSession = ref(false)
+let customerSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 
 function notifyOtherTabsSessionChanged() {
@@ -308,10 +311,18 @@ function onVisibilityOrFocus() {
   }
 }
 
-function onStorageSync(event) {
-  if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
-    syncActiveSession(true)
+async function onStorageSync(event) {
+  if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
+  if (currentRoute.value !== 'customers/new' || !currentAccount.value || checkingSession.value) {
+    await syncActiveSession(true)
+    return
   }
+
+  const check = ++customerSessionCheck
+  checkingCustomerSession.value = true
+  invalidatePendingSessionChecks()
+  await syncActiveSession(true)
+  if (check === customerSessionCheck) checkingCustomerSession.value = false
 }
 
 onMounted(() => {
@@ -356,6 +367,13 @@ onBeforeUnmount(() => {
       :key="`customers-${sessionVersion}`"
       @access-denied="handleAccessDenied"
     />
+
+    <div v-else-if="isUser && currentRoute === 'customers/new'">
+      <main v-if="checkingCustomerSession || loggingOut" class="workspace-main">
+        <p role="status">Đang kiểm tra phiên đăng nhập...</p>
+      </main>
+      <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
+    </div>
 
     <div v-else-if="isUser && currentRoute === 'orders'">
       <div class="subpage-back">
