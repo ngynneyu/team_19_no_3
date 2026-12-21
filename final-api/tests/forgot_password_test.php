@@ -386,7 +386,7 @@ try {
     $t0 = time() - 700;
     $rlSidFile = $tmpDir . '/sid_rl.txt';
     // Invalid request first should NOT consume quota
-    $rlInvalid = runWorker(['session_id_out_file' => $rlSidFile, 'now_ts' => $t0, 'input' => ['email' => 'bad']], $tmpDir);
+    runWorker(['mode' => 'csrf_issue', 'session_id_out_file' => $rlSidFile], $tmpDir); $rlSidInit = is_file($rlSidFile) ? trim((string) file_get_contents($rlSidFile)) : ''; ok($rlSidInit !== '', 'Khởi tạo phiên riêng cho test giới hạn'); $rlInvalid = runWorker(['session_id' => $rlSidInit, 'now_ts' => $t0, 'input' => ['email' => 'bad']], $tmpDir);
     $rlSid = is_file($rlSidFile) ? trim((string) file_get_contents($rlSidFile)) : '';
     $sessionIds[] = $rlSid;
     same(422, $rlInvalid['code'], 'Email sai trong phiên giới hạn trả 422');
