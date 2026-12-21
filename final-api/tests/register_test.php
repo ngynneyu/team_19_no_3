@@ -29,7 +29,68 @@ require_once __DIR__ . '/../app/controller/register.php';
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
+function test_path_within(string $path, string $root): bool
+{
+    $realPath = realpath($path);
+    $realRoot = realpath($root);
+    if ($realPath === false || $realRoot === false) {
+        return false;
+    }
+    $normPath = str_replace('\\', '/', $realPath);
+    $normRoot = rtrim(str_replace('\\', '/', $realRoot), '/');
+    if (PHP_OS_FAMILY === 'Windows') {
+        $normPath = strtolower($normPath);
+        $normRoot = strtolower($normRoot);
+    }
+    return $normPath === $normRoot || str_starts_with($normPath, $normRoot . '/');
+}
+
+function assert_test_db_marker(PDO $pdo, string $expectedMarker): string
+{
+    $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    if ($dbName === '') {
+        throw new RuntimeException('Refusing to run DB tests: no database selected.');
+    }
+    try {
+        $stmt = $pdo->prepare('SELECT marker FROM crm_test_marker WHERE id = 1 LIMIT 1');
+        $stmt->execute();
+        $actual = $stmt->fetchColumn();
+    } catch (PDOException $e) {
+        throw new RuntimeException(
+            "Refusing to run DB tests on '{$dbName}': missing table crm_test_marker.",
+            0,
+            $e
+        );
+    }
+    if (!is_string($actual) || trim($actual) === '' || !hash_equals($expectedMarker, trim($actual))) {
+        throw new RuntimeException(
+            "Refusing to run DB tests on '{$dbName}': crm_test_marker does not match CRM_TEST_DB_MARKER."
+        );
+    }
+    return $dbName;
+}
+
+function assert_isolated_avatar_dir(): string
+{
+    $dir = trim((string) (getenv('CRM_AVATAR_STORAGE_DIR') ?: ''));
+    if ($dir === '' || !is_dir($dir)) {
+        throw new RuntimeException('Refusing to run DB tests: CRM_AVATAR_STORAGE_DIR must point to an existing isolated directory.');
+    }
+    $prodDir = dirname(__DIR__) . '/web/avatar';
+    if (test_path_within($dir, $prodDir) || test_path_within($prodDir, $dir)) {
+        throw new RuntimeException('Refusing to run DB tests: CRM_AVATAR_STORAGE_DIR must be outside final-api/web/avatar.');
+    }
+    return $dir;
+}
+
 if (($argv[1] ?? '') === '--worker') {
+    try {
+        assert_test_db_marker(db(), $expectedMarker);
+        assert_isolated_avatar_dir();
+    } catch (Throwable $guardError) {
+        fwrite(STDERR, $guardError->getMessage() . "\n");
+        exit(1);
+    }
     $payloadFile = $argv[2] ?? '';
     $req = json_decode((string) file_get_contents($payloadFile), true, 512, JSON_THROW_ON_ERROR);
     if (!empty($req['session_id'])) {
@@ -172,9 +233,15 @@ $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 $gifBytes = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true);
 $jpgBytes = base64_decode('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', true);
 
+$testAvatarDir = $tmpDir . '/avatars';
+mkdir($testAvatarDir, 0755, true);
+putenv('CRM_AVATAR_STORAGE_DIR=' . $testAvatarDir);
+$_ENV['CRM_AVATAR_STORAGE_DIR'] = $testAvatarDir;
+assert_isolated_avatar_dir();
+
 $pdo = db();
-$dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-ok($dbName !== '', 'Kết nối DB thử hợp lệ', "db={$dbName}");
+$dbName = assert_test_db_marker($pdo, $expectedMarker);
+ok($dbName !== '', 'Xác minh marker DB thử trực tiếp từ DB hợp lệ', "db={$dbName}");
 $avatarBefore = listAvatarFiles();
 $createdAvatars = [];
 $mailLogFile = $tmpDir . '/mail.log';
@@ -329,7 +396,7 @@ try {
     $qd->execute(['e' => $emailDraft]);
     $draftAv = (string) $qd->fetchColumn();
     $createdAvatars[] = $draftAv;
-    ok(str_ends_with($draftAv, '.gif') && file_exists(avatar_storage_dir() . '/' . $draftAv), 'Ảnh tạm đã chuyển vào web/avatar');
+    ok(str_ends_with($draftAv, '.gif') && file_exists(avatar_storage_dir() . '/' . $draftAv), 'Ảnh tạm đã chuyển vào thư mục avatar thử');
 
     // 7. Mail failure rollback (return false + throw) then retry succeeds
     $emailMailFail = $emailPrefix . 'mailfail@example.test';
@@ -376,7 +443,7 @@ try {
     ], $tmpDir);
     $codes = [$rA['code'], $rB['code']];
     sort($codes);
-    ok($codes[0] === 201 && in_array($codes[1], [409, 422], true), '2 request đồng thời: đúng 1 thành công, 1 bị chặn', json_encode($codes));
+    ok($codes[0] === 201 && in_array($codes[1], [422, 503], true), '2 request đồng thời: đúng 1 thành công, 1 bị chặn', json_encode($codes));
     $qRace = $pdo->prepare('SELECT avatar FROM users WHERE email = :e');
     $qRace->execute(['e' => $emailRace]);
     $raceRows = $qRace->fetchAll();
@@ -385,17 +452,49 @@ try {
     $createdAvatars[] = $winAv;
     ok(file_exists(avatar_storage_dir() . '/' . $winAv), 'Ảnh của request thắng vẫn nguyên vẹn');
 
+    // 9. Lock timeout returns retryable 503 without blaming email field
+    $busyModel = new class($pdo) extends UserRegisterModel {
+        public function acquireEmailLock(string $email, int $timeoutSeconds = 5): bool
+        {
+            return false;
+        }
+    };
+    $busyController = new RegisterController($busyModel, static fn(): bool => true, static fn(): int => $nowTs);
+    $busyCaught = null;
+    try {
+        $busyController->registerStep([
+            'email' => $emailPrefix . 'busy@example.test',
+            'password' => 'BusyPass1',
+            'password_confirm' => 'BusyPass1',
+            'name' => 'Busy User',
+        ], null, false);
+    } catch (ApiException $e) {
+        $busyCaught = $e;
+    }
+    ok($busyCaught instanceof ApiException, 'Chờ khóa email quá hạn ném ApiException');
+    same(503, $busyCaught->status, 'Chờ khóa email quá hạn trả 503');
+    same([], $busyCaught->errors, 'Chờ khóa email quá hạn không gắn lỗi trùng vào ô email');
+    same('Yêu cầu đăng ký cho email này đang được xử lý, vui lòng thử lại sau ít phút.', $busyCaught->getMessage(), 'Thông báo thử lại khi khóa bận');
+
     echo "\nALL PASSED: {$passed} assertions on DB {$dbName}\n";
 } finally {
+    $qCleanup = $pdo->prepare('SELECT avatar FROM users WHERE email LIKE :prefix');
+    $qCleanup->execute(['prefix' => $emailPrefix . '%']);
+    foreach ($qCleanup->fetchAll(PDO::FETCH_COLUMN) as $rowAv) {
+        if (is_string($rowAv) && $rowAv !== '') {
+            $createdAvatars[] = $rowAv;
+        }
+    }
     $del = $pdo->prepare('DELETE FROM users WHERE email LIKE :prefix');
     $del->execute(['prefix' => $emailPrefix . '%']);
-    foreach ($createdAvatars as $av) {
+    foreach (array_values(array_unique($createdAvatars)) as $av) {
         if ($av !== '') {
             delete_avatar_file($av);
         }
     }
-    foreach (array_diff(listAvatarFiles(), $avatarBefore) as $stray) {
-        delete_avatar_file($stray);
+    // Chỉ xóa thư mục avatar thử khi đã trống; không quét xóa các file ngoài lượt chạy này.
+    if (is_dir($testAvatarDir)) {
+        @rmdir($testAvatarDir);
     }
     foreach (glob($tmpDir . '/*') ?: [] as $f) {
         @unlink($f);

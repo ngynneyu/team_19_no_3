@@ -227,7 +227,7 @@ class RegisterController
         }
 
         if (!$this->model->acquireEmailLock($values['email'], 5)) {
-            throw new ApiException(409, 'Email đã được đăng ký.', ['email' => 'Email đã được đăng ký.']);
+            throw new ApiException(503, 'Yêu cầu đăng ký cho email này đang được xử lý, vui lòng thử lại sau ít phút.');
         }
 
         $lockReleased = false;

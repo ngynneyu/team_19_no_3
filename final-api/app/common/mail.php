@@ -1,6 +1,58 @@
 <?php
 declare(strict_types=1);
 
+function env_path_is_within(string $path, string $root): bool
+{
+    $realPath = realpath($path);
+    $realRoot = realpath($root);
+    if ($realPath === false || $realRoot === false) {
+        return false;
+    }
+    $normPath = str_replace('\\', '/', $realPath);
+    $normRoot = rtrim(str_replace('\\', '/', $realRoot), '/');
+    if (PHP_OS_FAMILY === 'Windows') {
+        $normPath = strtolower($normPath);
+        $normRoot = strtolower($normRoot);
+    }
+    return $normPath === $normRoot || str_starts_with($normPath, $normRoot . '/');
+}
+
+function is_forbidden_env_path(string $path): bool
+{
+    $repoRoot = dirname(__DIR__, 3);
+    if (env_path_is_within($path, $repoRoot)) {
+        return true;
+    }
+    $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+    if (is_string($docRoot) && trim($docRoot) !== '' && env_path_is_within($path, $docRoot)) {
+        return true;
+    }
+    return false;
+}
+
+function app_env_candidate_paths(): array
+{
+    $explicit = getenv('APP_ENV_FILE');
+    if (is_string($explicit) && trim($explicit) !== '') {
+        return [trim($explicit)];
+    }
+
+    $candidates = [];
+    $xdgConfig = getenv('XDG_CONFIG_HOME');
+    if (is_string($xdgConfig) && trim($xdgConfig) !== '') {
+        $candidates[] = rtrim(trim($xdgConfig), '/\\') . '/team_19_crm/.env';
+    }
+    $home = getenv('HOME');
+    if (is_string($home) && trim($home) !== '') {
+        $candidates[] = rtrim(trim($home), '/\\') . '/.config/team_19_crm/.env';
+    }
+    $userProfile = getenv('USERPROFILE');
+    if (is_string($userProfile) && trim($userProfile) !== '') {
+        $candidates[] = rtrim(trim($userProfile), '/\\') . '/.config/team_19_crm/.env';
+    }
+    return array_values(array_unique($candidates));
+}
+
 function load_app_env(): void
 {
     static $loaded = false;
@@ -9,12 +61,12 @@ function load_app_env(): void
     }
     $loaded = true;
 
-    $candidates = [
-        dirname(__DIR__, 2) . '/.env',
-        dirname(__DIR__, 3) . '/.env',
-    ];
-    foreach ($candidates as $path) {
+    foreach (app_env_candidate_paths() as $path) {
         if (!is_file($path) || !is_readable($path)) {
+            continue;
+        }
+        if (is_forbidden_env_path($path)) {
+            error_log('[mail] Refusing to load env file inside repository or document root.');
             continue;
         }
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ApiError, api } from '../services/api.js'
+import { buildRegistrationFormData, createAvatarDraftTracker } from '../services/registerFlow.js'
 
 const emit = defineEmits(['go-login', 'session-active'])
 
@@ -38,8 +39,41 @@ const removeAvatarFlag = ref(false)
 const confirmedEmail = ref('')
 const confirmedName = ref('')
 
+const draftTracker = createAvatarDraftTracker()
+let formRevision = 0
 let requestController = null
 let isUnmounted = false
+
+function syncDraftRefs() {
+  const draft = draftTracker.getDraft()
+  draftAvatarToken.value = draft.token
+  draftAvatarName.value = draft.name
+  draftAvatarSize.value = draft.size
+}
+
+function abortActiveRequest() {
+  if (requestController) {
+    requestController.abort()
+    requestController = null
+  }
+  if (!isUnmounted) {
+    submitting.value = false
+  }
+}
+
+async function cancelDraftTokenBestEffort(tokenToCancel) {
+  if (!tokenToCancel) return
+  try {
+    const token = await ensureCsrfToken()
+    await api.cancelRegistration(tokenToCancel, { csrfToken: token })
+  } catch {
+    // Best-effort temp cleanup
+  }
+}
+
+function onFieldInput() {
+  formRevision += 1
+}
 
 const maskedPassword = computed(() => '•'.repeat(Math.max(8, form.password.length)))
 const displayAvatarLabel = computed(() => {
@@ -105,6 +139,15 @@ function onFileChange(event) {
   fieldErrors.avatar = ''
   const file = event.target?.files?.[0] || null
   if (!file) return
+  formRevision += 1
+  if (step.value === 'input' && requestController) {
+    abortActiveRequest()
+  }
+  const staleToken = draftTracker.markChanged()
+  syncDraftRefs()
+  if (staleToken) {
+    cancelDraftTokenBestEffort(staleToken)
+  }
   revokePreview()
   selectedFile.value = file
   previewUrl.value = URL.createObjectURL(file)
@@ -112,46 +155,32 @@ function onFileChange(event) {
 }
 
 async function removeSelectedAvatar() {
+  formRevision += 1
+  if (step.value === 'input' && requestController) {
+    abortActiveRequest()
+  }
   revokePreview()
   selectedFile.value = null
-  draftAvatarName.value = ''
-  draftAvatarSize.value = 0
   removeAvatarFlag.value = true
   fieldErrors.avatar = ''
   resetFileInput()
 
-  if (draftAvatarToken.value) {
-    const tokenToCancel = draftAvatarToken.value
-    draftAvatarToken.value = ''
-    try {
-      const token = await ensureCsrfToken()
-      await api.cancelRegistration(tokenToCancel, { csrfToken: token })
-    } catch {
-      // Best-effort temp cleanup
-    }
+  const tokenToCancel = draftTracker.markChanged()
+  syncDraftRefs()
+  if (tokenToCancel) {
+    await cancelDraftTokenBestEffort(tokenToCancel)
   }
 }
 
 function buildFormData(action, { preferDraftToken = false } = {}) {
-  const fd = new FormData()
-  fd.append('action', action)
-  fd.append('email', form.email)
-  fd.append('password', form.password)
-  fd.append('password_confirm', form.password_confirm)
-  fd.append('name', form.name)
-
-  if (preferDraftToken && draftAvatarToken.value) {
-    fd.append('draft_avatar_token', draftAvatarToken.value)
-  } else if (selectedFile.value) {
-    fd.append('avatar', selectedFile.value)
-  } else if (draftAvatarToken.value) {
-    fd.append('draft_avatar_token', draftAvatarToken.value)
-  }
-
-  if (action === 'validate' && removeAvatarFlag.value && !selectedFile.value) {
-    fd.append('remove_avatar', '1')
-  }
-  return fd
+  return buildRegistrationFormData({
+    action,
+    fields: form,
+    selectedFile: selectedFile.value,
+    draftTracker,
+    preferDraftToken,
+    removeAvatar: removeAvatarFlag.value,
+  })
 }
 
 async function runWithCsrfRetry(actionFn, controller) {
@@ -174,6 +203,8 @@ async function handleValidate() {
 
   if (requestController) requestController.abort()
   const controller = new AbortController()
+  const requestRevision = formRevision
+  const snapshot = draftTracker.beginValidate(selectedFile.value)
   requestController = controller
   submitting.value = true
 
@@ -182,23 +213,35 @@ async function handleValidate() {
       (token) => api.validateRegistration(buildFormData('validate'), { signal: controller.signal, csrfToken: token }),
       controller
     )
-    if (isUnmounted || controller.signal.aborted) return
+    if (isUnmounted || controller.signal.aborted || requestRevision !== formRevision) {
+      if (data?.avatar_draft_token) {
+        cancelDraftTokenBestEffort(data.avatar_draft_token)
+      }
+      return
+    }
+    const applied = draftTracker.applyValidateResponse(snapshot, data, selectedFile.value)
+    if (!applied.accepted) {
+      if (applied.staleTokenToCancel) {
+        cancelDraftTokenBestEffort(applied.staleTokenToCancel)
+      }
+      return
+    }
+    syncDraftRefs()
 
     confirmedEmail.value = data?.email || form.email.trim().toLowerCase()
     confirmedName.value = data?.name || form.name.trim()
     form.email = confirmedEmail.value
     form.name = confirmedName.value
-    draftAvatarToken.value = data?.avatar_draft_token || ''
-    draftAvatarName.value = data?.avatar_name || ''
-    draftAvatarSize.value = Number(data?.avatar_size || 0)
     removeAvatarFlag.value = false
     step.value = 'confirm'
   } catch (error) {
-    if (isUnmounted || controller.signal.aborted || error?.name === 'AbortError') return
+    if (isUnmounted || controller.signal.aborted || requestRevision !== formRevision || error?.name === 'AbortError') return
     handleApiError(error, 'validate')
   } finally {
-    if (requestController === controller) requestController = null
-    if (!isUnmounted) submitting.value = false
+    if (requestController === controller) {
+      requestController = null
+      if (!isUnmounted) submitting.value = false
+    }
   }
 }
 
@@ -220,7 +263,7 @@ async function handleSubmitRegister() {
   try {
     const response = await runWithCsrfRetry(
       (token) => api.submitRegistration(
-        buildFormData('register', { preferDraftToken: Boolean(draftAvatarToken.value) }),
+        buildFormData('register', { preferDraftToken: draftTracker.canUseDraftFor(selectedFile.value) }),
         { signal: controller.signal, csrfToken: token }
       ),
       controller
@@ -234,9 +277,8 @@ async function handleSubmitRegister() {
     // Clear sensitive inputs and staged references once completed
     form.password = ''
     form.password_confirm = ''
-    draftAvatarToken.value = ''
-    draftAvatarName.value = ''
-    draftAvatarSize.value = 0
+    draftTracker.clearDraft()
+    syncDraftRefs()
     selectedFile.value = null
     revokePreview()
     resetFileInput()
@@ -245,8 +287,10 @@ async function handleSubmitRegister() {
     if (isUnmounted || controller.signal.aborted || error?.name === 'AbortError') return
     handleApiError(error, 'register')
   } finally {
-    if (requestController === controller) requestController = null
-    if (!isUnmounted) submitting.value = false
+    if (requestController === controller) {
+      requestController = null
+      if (!isUnmounted) submitting.value = false
+    }
   }
 }
 
@@ -264,8 +308,9 @@ function handleApiError(error, phase) {
 
   if (error.status === 502) {
     // Backend already cleared the server-side temp avatar on mail failure;
-    // clearing draftAvatarToken lets retry re-upload selectedFile cleanly.
-    draftAvatarToken.value = ''
+    // clearing the draft token lets retry re-upload selectedFile cleanly.
+    draftTracker.clearTokenOnly()
+    syncDraftRefs()
     bannerType.value = 'error'
     bannerMessage.value = error.message
     return
@@ -278,9 +323,8 @@ function handleApiError(error, phase) {
     applyFieldErrors(error.errors)
     if (phase === 'register') {
       if (error.errors?.avatar && !selectedFile.value) {
-        draftAvatarToken.value = ''
-        draftAvatarName.value = ''
-        draftAvatarSize.value = 0
+        draftTracker.clearDraft()
+        syncDraftRefs()
       }
       step.value = 'input'
     }
@@ -355,6 +399,8 @@ onBeforeUnmount(() => {
             type="text"
             autocomplete="email"
             placeholder="Nhập email (tối đa 100 ký tự)"
+            :disabled="submitting"
+            @input="onFieldInput"
           />
           <p v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</p>
         </div>
@@ -368,6 +414,8 @@ onBeforeUnmount(() => {
             type="password"
             autocomplete="new-password"
             placeholder="Từ 8 đến 32 ký tự, có cả chữ và số"
+            :disabled="submitting"
+            @input="onFieldInput"
           />
           <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</p>
         </div>
@@ -381,6 +429,8 @@ onBeforeUnmount(() => {
             type="password"
             autocomplete="new-password"
             placeholder="Nhập lại mật khẩu giống bên trên"
+            :disabled="submitting"
+            @input="onFieldInput"
           />
           <p v-if="fieldErrors.password_confirm" class="field-error">{{ fieldErrors.password_confirm }}</p>
         </div>
@@ -394,6 +444,8 @@ onBeforeUnmount(() => {
             type="text"
             autocomplete="name"
             placeholder="Nhập tên hiển thị (tối đa 50 ký tự)"
+            :disabled="submitting"
+            @input="onFieldInput"
           />
           <p v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</p>
         </div>
@@ -406,6 +458,7 @@ onBeforeUnmount(() => {
             name="avatar"
             type="file"
             accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+            :disabled="submitting"
             @change="onFileChange"
           />
           <p class="field-hint">Chấp nhận jpg, jpeg, png, gif · Tối đa 2MB.</p>

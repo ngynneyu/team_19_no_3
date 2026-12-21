@@ -12,6 +12,12 @@ const AVATAR_ALLOWED_TYPES = [
 
 function avatar_storage_dir(): string
 {
+    if (PHP_SAPI === 'cli') {
+        $override = getenv('CRM_AVATAR_STORAGE_DIR');
+        if (is_string($override) && trim($override) !== '') {
+            return rtrim(trim($override), '/\\');
+        }
+    }
     return dirname(__DIR__, 2) . '/web/avatar';
 }
 
