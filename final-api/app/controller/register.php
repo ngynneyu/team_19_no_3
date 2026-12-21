@@ -154,27 +154,15 @@ class RegisterController
         $draftTokenInput = is_string($input['draft_avatar_token'] ?? null) ? trim($input['draft_avatar_token']) : '';
         $hasNewFile = $avatarFile !== null && (int) ($avatarFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
 
+        $validatedAvatar = null;
         $draftInfo = null;
         if ($hasNewFile) {
             try {
                 $validatedAvatar = validate_avatar_upload($avatarFile, $checkUploadedFile);
-                $this->clearSessionDraft();
-                $tempName = stage_temp_avatar($validatedAvatar);
-                $draftInfo = [
-                    'token' => bin2hex(random_bytes(16)),
-                    'tmp_name' => $tempName,
-                    'ext' => $validatedAvatar['ext'],
-                    'original_name' => $validatedAvatar['original_name'],
-                    'size' => $validatedAvatar['size'],
-                    'created_at' => $nowTs,
-                ];
-                $_SESSION['register_draft'] = $draftInfo;
             } catch (ApiException $e) {
                 $errors = array_merge($errors, $e->errors);
             }
-        } elseif ($removeAvatar) {
-            $this->clearSessionDraft();
-        } elseif ($draftTokenInput !== '') {
+        } elseif (!$removeAvatar && $draftTokenInput !== '') {
             $draftInfo = $this->getMatchingSessionDraft($draftTokenInput);
             if ($draftInfo === null) {
                 $errors['avatar'] = 'Ảnh tạm đã hết hạn, vui lòng chọn lại ảnh.';
@@ -183,6 +171,22 @@ class RegisterController
 
         if ($errors !== []) {
             throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu.', $errors);
+        }
+
+        if ($validatedAvatar !== null) {
+            $this->clearSessionDraft();
+            $tempName = stage_temp_avatar($validatedAvatar);
+            $draftInfo = [
+                'token' => bin2hex(random_bytes(16)),
+                'tmp_name' => $tempName,
+                'ext' => $validatedAvatar['ext'],
+                'original_name' => $validatedAvatar['original_name'],
+                'size' => $validatedAvatar['size'],
+                'created_at' => $nowTs,
+            ];
+            $_SESSION['register_draft'] = $draftInfo;
+        } elseif ($removeAvatar) {
+            $this->clearSessionDraft();
         }
 
         json_response(true, 'OK', [

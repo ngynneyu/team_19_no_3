@@ -609,6 +609,27 @@ try {
     same(true, $cancelMatch['data']['cancelled'] ?? null, 'Hủy đúng token C xóa được nháp C');
     same([], array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..'])), 'Thư mục tạm cách ly sạch sau khi hủy đúng token C');
 
+    // 11. Validate lỗi 422 (tên trắng) kèm PNG hợp lệ không được tạo ảnh tạm
+    $tmpBeforeInvalid = array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..']));
+    $resInvalidWithPng = runWorker([
+        'action' => 'validate',
+        'session_id' => $lateSid,
+        'now_ts' => $nowTs,
+        'input' => [
+            'email' => $emailPrefix . 'badname@example.test',
+            'password' => 'Valid1234',
+            'password_confirm' => 'Valid1234',
+            'name' => '   ',
+        ],
+        'avatar_file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => $pngFile, 'name' => 'leak.png'],
+    ], $tmpDir);
+    same(422, $resInvalidWithPng['code'], 'Validate PNG hợp lệ kèm tên trắng trả 422');
+    same('Hãy nhập tên hiển thị.', $resInvalidWithPng['errors']['name'] ?? '', 'Trả đúng lỗi tên trống');
+    same('', $resInvalidWithPng['errors']['avatar'] ?? '', 'Không báo lỗi sai vào ảnh PNG hợp lệ');
+    same(null, $resInvalidWithPng['data'], 'Phản hồi 422 không trả dữ liệu nháp');
+    $tmpAfterInvalid = array_values(array_diff(scandir($testTempAvatarDir) ?: [], ['.', '..']));
+    same($tmpBeforeInvalid, $tmpAfterInvalid, 'Thư mục ảnh tạm không phát sinh tệp mới khi validate trả 422');
+
     echo "\nALL PASSED: {$passed} assertions on DB {$dbName}\n";
 } finally {
     $qCleanup = $pdo->prepare('SELECT avatar FROM users WHERE email LIKE :prefix');

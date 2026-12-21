@@ -343,8 +343,66 @@ function onVisibilityOrFocus() {
   }
 }
 
+let guestSyncInFlight = null
+let guestSyncEpoch = -1
+
+async function syncGuestSession() {
+  if (currentAccount.value || loggingOut.value || checkingSession.value) return
+  if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
+
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
+  guestSyncEpoch = epoch
+
+  const promise = (async () => {
+    try {
+      const { data } = await api.getSession({ signal: controller.signal })
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        !data
+      ) {
+        return
+      }
+      clearErrors()
+      currentAccount.value = data
+      sessionVersion.value += 1
+      enforceRouteAccess(currentRoute.value)
+    } catch (error) {
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        error?.name === 'AbortError'
+      ) {
+        return
+      }
+      // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
+    } finally {
+      if (activeSessionAbortController === controller) {
+        activeSessionAbortController = null
+      }
+      if (guestSyncInFlight === promise) {
+        guestSyncInFlight = null
+        guestSyncEpoch = -1
+      }
+    }
+  })()
+
+  guestSyncInFlight = promise
+  return promise
+}
+
 function onStorageSync(event) {
   if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
+    if (!currentAccount.value) {
+      syncGuestSession()
+      return
+    }
     syncActiveSession(true)
   }
 }

@@ -59,6 +59,13 @@ const { createApp: createHeadlessApp } = createRenderer({
     const idx = parent.children.indexOf(node)
     return idx >= 0 ? parent.children[idx + 1] ?? null : null
   },
+  insertStaticContent(content, parent, anchor) {
+    const node = { type: '#text', text: String(content ?? ''), parentNode: parent }
+    const idx = anchor ? parent.children.indexOf(anchor) : -1
+    if (idx >= 0) parent.children.splice(idx, 0, node)
+    else parent.children.push(node)
+    return [node, node]
+  },
 })
 
 function makeRootContainer() {
@@ -507,4 +514,142 @@ test('App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) h
       delete globalThis.document
     }
   }
+})
+
+test('No3 tab #register giữ nháp khi storage trả 401, hủy form cũ và chuyển User về #profile khi tab khác đăng nhập', async (t) => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+
+  let resolveValidate
+  let validateAborted = false
+  let formUnmounted = false
+  let staleResponseApplied = false
+  let sessionReads = 0
+
+  const stub = defineComponent({ render: () => h('div') })
+  const RegisterFormStub = defineComponent({
+    setup() {
+      const controller = new AbortController()
+      controller.signal.addEventListener('abort', () => { validateAborted = true })
+      const pendingValidate = new Promise((resolve) => { resolveValidate = resolve })
+      pendingValidate.then(() => {
+        if (formUnmounted || controller.signal.aborted) return
+        staleResponseApplied = true
+      })
+      vue.onBeforeUnmount(() => {
+        formUnmounted = true
+        controller.abort()
+      })
+      return () => h('form', { id: 'register-draft' }, 'draft@example.test')
+    },
+  })
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'no3-storage-login',
+    {
+      vue,
+      routesModule,
+      AppHeader: stub,
+      CustomerList: stub,
+      OrderList: stub,
+      RegisterForm: RegisterFormStub,
+      apiModule: {
+        ...apiModule,
+        api: {
+          async getSession() {
+            sessionReads += 1
+            if (sessionReads <= 2) {
+              throw new apiModule.ApiError('http', { status: 401, message: 'Chưa đăng nhập.' })
+            }
+            return { data: { role: 'user', name: 'User Mới' } }
+          },
+        },
+      },
+    }
+  )
+
+  const listeners = {}
+  const docListeners = {}
+  const win = {
+    location: { pathname: '/', search: '', hash: '#register' },
+    history: {
+      replaceState(_state, _title, nextUrl = '') {
+        const hashIdx = String(nextUrl).indexOf('#')
+        win.location.hash = hashIdx >= 0 ? String(nextUrl).slice(hashIdx) : ''
+      },
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener(name, fn) { listeners[name] = fn },
+    removeEventListener(name, fn) {
+      if (listeners[name] === fn) delete listeners[name]
+    },
+  }
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener(name, fn) { docListeners[name] = fn },
+    removeEventListener(name, fn) {
+      if (docListeners[name] === fn) delete docListeners[name]
+    },
+  }
+
+  globalThis.window = win
+  globalThis.document = doc
+  let appState
+  const RootHarness = defineComponent({
+    setup() {
+      const state = App.setup({}, { emit() {}, expose() {} })
+      appState = state
+      return state
+    },
+    render: App.render,
+  })
+  const rootEl = makeRootContainer()
+  const app = createHeadlessApp(RootHarness)
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  })
+
+  const flush = async () => {
+    await Promise.resolve()
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+  }
+
+  app.mount(rootEl)
+  await flush()
+  assert.equal(appState.checkingSession.value, false)
+  assert.equal(appState.currentRoute.value, 'register')
+  assert.match(serializeNode(rootEl), /draft@example\.test/)
+
+  // 1. Tab khác đăng xuất (401) -> giữ nguyên form nháp, không unmount
+  listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'logout_guest' })
+  await flush()
+  assert.equal(sessionReads, 2)
+  assert.equal(formUnmounted, false)
+  assert.equal(appState.checkingSession.value, false)
+  assert.equal(appState.currentRoute.value, 'register')
+  assert.match(serializeNode(rootEl), /draft@example\.test/)
+
+  // 2. Tab khác đăng nhập User (200) lúc Xác nhận còn đang chờ
+  listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login_user' })
+  await flush()
+  assert.equal(sessionReads, 3)
+  assert.equal(formUnmounted, true)
+  assert.equal(validateAborted, true)
+  assert.equal(appState.currentAccount.value?.role, 'user')
+  assert.equal(appState.currentRoute.value, 'profile')
+  assert.equal(win.location.hash, '#profile')
+  assert.doesNotMatch(serializeNode(rootEl), /draft@example\.test/)
+
+  // 3. Phản hồi Xác nhận cũ quay về sau khi đã unmount -> bị bỏ qua
+  resolveValidate({ avatar_draft_token: 'stale-token' })
+  await flush()
+  assert.equal(staleResponseApplied, false)
+  assert.equal(appState.currentRoute.value, 'profile')
+  assert.equal(win.location.hash, '#profile')
 })
