@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import OrderList from './components/OrderList.vue'
+import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -190,6 +191,27 @@ function enforceRouteAccess(route) {
     return
   }
 
+  if (route === 'register') {
+    if (currentAccount.value.role === 'user') {
+      currentRoute.value = 'profile'
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search + '#profile'
+      )
+      return
+    }
+    currentRoute.value = 'home'
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search + '#home'
+    )
+    bannerType.value = 'info'
+    bannerMessage.value = 'Không thể đăng ký khi đang đăng nhập Admin.'
+    return
+  }
+
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     handleWrongRoleNavigation(route)
   }
@@ -211,6 +233,19 @@ function clearErrors() {
   fieldErrors.identifier = ''
   fieldErrors.password = ''
   bannerMessage.value = ''
+}
+
+function openLoginFromRegister() {
+  clearErrors()
+  clearUrlHash()
+}
+
+async function handleRegisterLoggedIn(message) {
+  await fetchCurrentSession()
+  if (!currentAccount.value && message) {
+    bannerType.value = 'error'
+    bannerMessage.value = message
+  }
 }
 
 async function fetchCurrentSession() {
@@ -308,8 +343,66 @@ function onVisibilityOrFocus() {
   }
 }
 
+let guestSyncInFlight = null
+let guestSyncEpoch = -1
+
+async function syncGuestSession() {
+  if (currentAccount.value || loggingOut.value || checkingSession.value) return
+  if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
+
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
+  guestSyncEpoch = epoch
+
+  const promise = (async () => {
+    try {
+      const { data } = await api.getSession({ signal: controller.signal })
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        !data
+      ) {
+        return
+      }
+      clearErrors()
+      currentAccount.value = data
+      sessionVersion.value += 1
+      enforceRouteAccess(currentRoute.value)
+    } catch (error) {
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        error?.name === 'AbortError'
+      ) {
+        return
+      }
+      // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
+    } finally {
+      if (activeSessionAbortController === controller) {
+        activeSessionAbortController = null
+      }
+      if (guestSyncInFlight === promise) {
+        guestSyncInFlight = null
+        guestSyncEpoch = -1
+      }
+    }
+  })()
+
+  guestSyncInFlight = promise
+  return promise
+}
+
 function onStorageSync(event) {
   if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
+    if (!currentAccount.value) {
+      syncGuestSession()
+      return
+    }
     syncActiveSession(true)
   }
 }
@@ -438,6 +531,12 @@ onBeforeUnmount(() => {
     </main>
   </div>
 
+  <RegisterForm
+    v-else-if="currentRoute === 'register'"
+    @go-login="openLoginFromRegister"
+    @session-active="handleRegisterLoggedIn"
+  />
+
   <main v-else class="auth-shell">
     <section class="auth-card">
       <header class="auth-header">
@@ -478,6 +577,11 @@ onBeforeUnmount(() => {
           {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
         </button>
       </form>
+
+      <p class="auth-footer">
+        Chưa có tài khoản?
+        <a href="#register" class="btn-link">Đăng ký tài khoản mới</a>
+      </p>
     </section>
   </main>
 </template>
@@ -652,5 +756,11 @@ onBeforeUnmount(() => {
 .btn-primary:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+.auth-footer {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #4b5563;
 }
 </style>
