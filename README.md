@@ -198,7 +198,13 @@ Chuẩn bị database và các bảng tương ứng trước khi sử dụng API
 
 CORS backend cho phép `http://localhost:5173` và `http://127.0.0.1:5173`. Sử dụng frontend ở cổng **5173** khi tích hợp API và truy cập đúng đường dẫn controller.
 
-Các thông số kết nối database được khai báo tại [db.php](final-api/app/common/db.php). Cấu hình môi trường cần thống nhất với phần chung được giảng viên cung cấp; giữ mật khẩu DB/SMTP thật ngoài Git.
+Các thông số kết nối database được khai báo tại [db.php](final-api/app/common/db.php). Cấu hình môi trường cần thống nhất với phần chung được giảng viên cung cấp; giữ mật khẩu DB/SMTP thật ngoài Git **và ngoài document root của web server** (không lưu `.env` trong `final-api/` hoặc trong thư mục checkout dưới `htdocs`).
+
+Cấu hình SMTP từ [final-api/.env.example](final-api/.env.example) (backend ưu tiên biến môi trường OS, sau đó đến `APP_ENV_FILE`, rồi đến `~/.config/team_19_crm/.env` hoặc `%USERPROFILE%\.config\team_19_crm\.env` và tự bỏ qua mọi file nằm trong repo hoặc `DOCUMENT_ROOT`):
+
+- **PHP development server:** Sao chép `final-api/.env.example` ra ngoài repo (ví dụ `~/.config/team_19_crm/.env`, đặt quyền đọc riêng bằng `chmod 600`), hoặc truyền trực tiếp biến môi trường / `APP_ENV_FILE` trong terminal trước khi chạy `php -S`.
+- **XAMPP / Apache:** Lưu file cấu hình ở ngoài `htdocs` (ví dụ `D:\crm-secrets\team_19_crm.env`), khai báo `SetEnv APP_ENV_FILE "D:/crm-secrets/team_19_crm.env"` (hoặc từng biến `SetEnv SMTP_*`) trong `httpd.conf` / VirtualHost rồi khởi động lại Apache.
+- **Kiểm tra nhanh bằng dữ liệu giả:** Đặt tạm `SMTP_PASS=dummy-only` trong file ngoài web root để thử nạp cấu hình và xác nhận truy cập `http://127.0.0.1:8000/.env` (hoặc URL `/.env` tương ứng trên Apache) trả `404`, không lộ nội dung bí mật.
 
 ## 6. Quy trình phát triển và checkpoint
 

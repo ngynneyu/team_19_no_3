@@ -69,7 +69,7 @@ npm.cmd run build
 
 ## Kiểm tra lại theo review PR #59
 
-Bản thử là `9f46f1b` cùng các thay đổi review tại local. [Comment của Uyên](https://github.com/ngynneyu/team_19_no_3/pull/59#issuecomment-7911322127)
+Bản thử của lượt review đầu được đưa lên PR tại `19e3125`. [Comment của Uyên](https://github.com/ngynneyu/team_19_no_3/pull/59#issuecomment-7911322127)
 
 - **Đổi phiên A → B.** Test component trì hoãn cả hai lần đọc phiên. Khi nhận tín hiệu đổi phiên, No7 đóng form A. Lần đọc đầu lỗi HTTP 500, form vẫn đóng và hiện **Thử lại**. Trong lúc chờ thử lại, form vẫn đóng. Khi nhận 200 của B, No7 mở form trống. Đã kiểm tra lại trên Chrome với PHP và MySQL thật, dùng DevTools trả 500 cho lần đọc phiên đầu.
 - **CSRF.** No7 dùng đúng nội dung `session.php` của #57 và #58. HTTP trên No7 trả 403 `invalid_csrf` khi thiếu token, token sai hoặc thuộc phiên khác. Token hợp lệ tiếp tục đăng ký được.
@@ -77,4 +77,15 @@ Bản thử là `9f46f1b` cùng các thay đổi review tại local. [Comment c�
 
 Đạt 7/7 nhóm API, ca đổi phiên trên Chrome, 19/19 tệp PHP qua lint, 35/35 ca helper và 27/27 test frontend. `npm.cmd ci` và build Vue thành công.
 
-PR #56 đang mở. Xem trước bản ghép cho thấy xung đột ở `App.vue`, `routes.js` và `session-avatar.test.js`. Khi #56 vào `main`, cập nhật nhánh No7, xử lý ba tệp và chạy lại nghiệm thu cùng CI trên SHA gửi Uyên review.
+## Kiểm tra bản ghép sau PR #57
+
+Ngày 22/12/2026, ghép nhánh No7 tại `19e3125` với `main` tại `56aa8eb` và xử lý xung đột ở `App.vue`. Luồng đọc phiên của khách vẫn chạy khi tab nhận tín hiệu đồng bộ. Nếu User đang ở `#customers/new`, No7 xác nhận lại phiên trước khi mở form. Hai luồng sử dụng chung helper CSRF sẵn có trên `main`. [Review tích hợp của Uyên](https://github.com/ngynneyu/team_19_no_3/pull/59#issuecomment-7935066504)
+
+| Hồi quy | Kết quả trên bản ghép |
+| --- | --- |
+| No3 · Tab khách đang ở `#register` khi phiên chuyển sang User | Test component xác nhận giữ nháp nếu lần đọc phiên trả 401, bỏ form cũ và bỏ qua phản hồi đến muộn khi đã chuyển sang User. Trên Chrome, đổi phiên qua PHP rồi phát tín hiệu đồng bộ đưa tab về `#profile` và gỡ form đăng ký. |
+| No7 · Đổi phiên A → B, đọc phiên lỗi 500 | Test component và Chrome đều đạt. Form đóng trong lúc kiểm tra, tiếp tục đóng khi trả 500 và hiện **Thử lại**. Khi API xác nhận B, No7 mở form trống cho B. |
+
+PHP 8.6.0, MySQL 8.4.13 với dữ liệu seed riêng, Chrome, Node.js 26.14.0 và Vite 8.4.1. Đạt **38/38 test frontend**, **25/25 tệp PHP qua lint**, **35/35 ca helper**, `npm.cmd ci` và Vue build.
+
+CI của bản ghép sẽ chạy sau khi push commit lên PR #59. PR #56 vẫn đang mở và được theo dõi riêng.

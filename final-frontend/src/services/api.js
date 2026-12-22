@@ -40,7 +40,7 @@ export function createApiClient({
     root.pathname += '/'
   }
 
-  async function request(endpoint, { method = 'GET', query = {}, json, signal, csrfToken } = {}) {
+  async function request(endpoint, { method = 'GET', query = {}, json, formData, signal, csrfToken } = {}) {
     const url = new URL(endpoint, root)
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)
       || url.username || url.password) {
@@ -54,7 +54,12 @@ export function createApiClient({
 
     const headers = new Headers({ Accept: 'application/json' })
     let body
-    if (json !== undefined) {
+    if (formData !== undefined) {
+      if (json !== undefined) {
+        throw new TypeError('Chỉ truyền một trong hai: json hoặc formData.')
+      }
+      body = formData
+    } else if (json !== undefined) {
       headers.set('Content-Type', 'application/json')
       body = JSON.stringify(json)
     }
@@ -102,6 +107,9 @@ export function createApiClient({
 
   return {
     request,
+    getCsrfToken({ signal } = {}) {
+      return request('csrf.php', { signal })
+    },
     login({ identifier, password }, { signal, csrfToken } = {}) {
       return request('login.php', { method: 'POST', json: { identifier, password }, signal, csrfToken })
     },
@@ -110,6 +118,20 @@ export function createApiClient({
     },
     logout({ signal, csrfToken } = {}) {
       return request('logout.php', { method: 'POST', signal, csrfToken })
+    },
+    validateRegistration(formData, { signal, csrfToken } = {}) {
+      return request('register.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    submitRegistration(formData, { signal, csrfToken } = {}) {
+      return request('register.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    cancelRegistration(draftAvatarToken = '', { signal, csrfToken } = {}) {
+      return request('register.php', {
+        method: 'POST',
+        json: { action: 'cancel', draft_avatar_token: draftAvatarToken },
+        signal,
+        csrfToken,
+      })
     },
     searchCustomers({ q, signal } = {}) {
       return request('customers.php', { query: { q }, signal })
@@ -131,7 +153,6 @@ export function createApiClient({
     },
   }
 }
-
 
 export function resolveBackendAssetUrl(assetPath, {
   baseUrl = import.meta.env?.VITE_API_BASE_URL,
