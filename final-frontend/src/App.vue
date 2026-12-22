@@ -595,8 +595,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError" class="auth-shell">
-    <section class="auth-card">
+  <div v-if="checkingSession || activitySessionError" class="session-shell">
+    <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
         <p class="banner banner--error" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
@@ -650,16 +650,15 @@ onBeforeUnmount(() => {
       <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
     </div>
 
-    <div v-else-if="isUser && currentRoute === 'orders'">
-      <div class="subpage-back">
-        <a href="#home" class="btn-link">← Về trang chủ</a>
-      </div>
-      <OrderList :key="`orders-${sessionVersion}`" @access-denied="handleAccessDenied" />
-    </div>
+    <OrderList
+      v-else-if="isUser && currentRoute === 'orders'"
+      :key="`orders-${sessionVersion}`"
+      @access-denied="handleAccessDenied"
+    />
 
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
-      <section class="panel-card">
-        <p class="muted-text">
+      <section class="panel panel-body">
+        <p class="banner banner--error">
           {{ loggingOut
             ? 'Bạn không có quyền truy cập trang này. Đang chuyển về màn hình đăng nhập...'
             : 'Bạn không có quyền truy cập trang này. Không thể đăng xuất tự động do lỗi kết nối, vui lòng kiểm tra mạng và bấm nút bên dưới để thử lại.' }}
@@ -671,62 +670,41 @@ onBeforeUnmount(() => {
     </main>
 
     <main v-else-if="isAdmin" class="workspace-main">
-      <section class="panel-card">
-        <header class="panel-header">
-          <h1>Trang chủ Quản trị viên (Admin)</h1>
-        </header>
-
-        <div class="menu-grid">
-          <a href="#users" class="menu-card">
-            <h2>Quản lý user</h2>
-            <p>Tìm kiếm, kích hoạt, khóa/mở khóa và đặt lại mật khẩu tài khoản nhân viên (No2).</p>
-          </a>
-        </div>
-
-        <div v-if="currentRoute === 'users'" class="placeholder-box">
-          <strong>[Admin] Quản lý user (No2):</strong> Khung điều hướng T2 đã sẵn sàng, chức năng chi tiết triển khai ở T4.
-        </div>
-      </section>
+      <header class="page-header"><h1>Trang chủ Quản trị viên</h1></header>
+      <div class="menu-grid">
+        <a class="panel menu-card" href="#users">
+          <span class="menu-icon" aria-hidden="true"><span class="icon i-users-round"></span></span>
+          <h2>Quản lý user</h2>
+          <p>Tài khoản nhân viên</p>
+          <span class="icon i-chevron-right" aria-hidden="true"></span>
+        </a>
+      </div>
+      <p v-if="currentRoute === 'users'" class="banner">Chức năng quản lý user chưa được triển khai.</p>
     </main>
 
     <main v-else class="workspace-main">
-      <section class="panel-card">
-        <header class="panel-header">
-          <h1>Trang chủ Nhân viên (User)</h1>
-        </header>
+      <header class="page-header"><h1>Trang chủ Nhân viên</h1></header>
+      <div class="menu-grid">
+        <a class="panel menu-card" href="#customers">
+          <span class="menu-icon" aria-hidden="true"><span class="icon i-users-round"></span></span>
+          <h2>Khách hàng</h2>
+          <p>Tra cứu khách hàng và lịch sử chăm sóc.</p>
+          <span class="icon i-chevron-right" aria-hidden="true"></span>
+        </a>
+        <a class="panel menu-card" href="#orders">
+          <span class="menu-icon" aria-hidden="true"><span class="icon i-shopping-bag"></span></span>
+          <h2>Đơn hàng</h2>
+          <p>Tìm đơn theo khách hàng hoặc sản phẩm.</p>
+          <span class="icon i-chevron-right" aria-hidden="true"></span>
+        </a>
+      </div>
 
-        <div class="menu-grid">
-          <a href="#customers" class="menu-card">
-            <h2>Khách hàng</h2>
-            <p>Tra cứu và quản lý danh sách khách hàng thuộc phạm vi tài khoản (No6).</p>
-          </a>
-          <a href="#orders" class="menu-card">
-            <h2>Đơn hàng</h2>
-            <p>Danh sách và tìm kiếm đơn hàng theo khách hàng, sản phẩm (No11).</p>
-          </a>
-          <a href="#reports" class="menu-card">
-            <h2>Báo cáo</h2>
-            <p>Thống kê doanh thu, khách hàng và công nợ theo kỳ (No14 · T5).</p>
-          </a>
-          <a href="#profile" class="menu-card">
-            <h2>Tài khoản (My Profile)</h2>
-            <p>Cập nhật thông tin cá nhân, ảnh đại diện và đổi mật khẩu (No5 · T5).</p>
-          </a>
-        </div>
-
-        <section class="reminder-section" aria-label="Nhắc việc">
-          <h2>Nhắc việc hôm nay</h2>
-          <p class="muted-text">
-            Khung nhắc việc trên Home User đã sẵn sàng ghép dữ liệu khách cần chăm sóc và đơn hàng còn nợ ở T5.
-          </p>
-        </section>
-
-        <div v-if="currentRoute === 'reports'" class="placeholder-box">
-          <strong>Báo cáo (No14):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
-        </div>
-        <div v-if="currentRoute === 'profile'" class="placeholder-box">
-          <strong>Hồ sơ cá nhân (My Profile · No5):</strong> Khung điều hướng T2 đã sẵn sàng, triển khai chi tiết ở T5.
-        </div>
+      <p v-if="currentRoute === 'reports'" class="banner">Chức năng báo cáo chưa được triển khai.</p>
+      <p v-if="currentRoute === 'profile'" class="banner">Hồ sơ cá nhân chưa được triển khai.</p>
+      <section class="panel reminder-section" aria-label="Nhắc việc">
+        <span class="icon i-bell" aria-hidden="true"></span>
+        <h2>Nhắc việc hôm nay</h2>
+        <p>Chưa triển khai</p>
       </section>
     </main>
   </div>
@@ -739,9 +717,10 @@ onBeforeUnmount(() => {
 
   <main v-else class="auth-shell">
     <section class="auth-card">
+      <div class="brand" aria-label="CRM Nhóm 19">CRM<span>19</span></div>
       <header class="auth-header">
-        <h1>Nhóm 19 — Quản lý khách hàng (CRM)</h1>
-        <p class="subtitle">Hệ thống đăng nhập chung cho User và Admin</p>
+        <h1>Đăng nhập</h1>
+        <p class="subtitle">Hệ thống quản lý khách hàng · Nhóm 19</p>
       </header>
 
       <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
@@ -751,216 +730,88 @@ onBeforeUnmount(() => {
       <form class="login-form" novalidate @submit.prevent="handleLogin">
         <div class="field">
           <label for="identifier">Email hoặc Login ID</label>
-          <input
-            id="identifier"
-            v-model="form.identifier"
-            type="text"
-            autocomplete="username"
-            placeholder="Nhập email user hoặc login ID admin"
-          />
-          <p v-if="fieldErrors.identifier" class="field-error">{{ fieldErrors.identifier }}</p>
+          <div class="field-icon">
+            <span class="icon i-mail" aria-hidden="true"></span>
+            <input
+              id="identifier"
+              name="identifier"
+              v-model="form.identifier"
+              type="text"
+              autocomplete="username"
+              placeholder="Nhập email hoặc ID"
+              :aria-invalid="!!fieldErrors.identifier"
+              :aria-describedby="fieldErrors.identifier ? 'identifier-error' : undefined"
+            />
+          </div>
+          <p v-if="fieldErrors.identifier" id="identifier-error" class="field-error">{{ fieldErrors.identifier }}</p>
         </div>
 
         <div class="field">
           <label for="password">Mật khẩu</label>
-          <input
-            id="password"
-            v-model="form.password"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)"
-          />
-          <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</p>
+          <div class="field-icon">
+            <span class="icon i-lock-keyhole" aria-hidden="true"></span>
+            <input
+              id="password"
+              name="password"
+              v-model="form.password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Nhập mật khẩu"
+              :aria-invalid="!!fieldErrors.password"
+              :aria-describedby="fieldErrors.password ? 'password-error' : undefined"
+            />
+          </div>
+          <p v-if="fieldErrors.password" id="password-error" class="field-error">{{ fieldErrors.password }}</p>
         </div>
 
         <button type="submit" class="btn-primary" :disabled="submitting">
           {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
+          <span class="icon i-arrow-right" aria-hidden="true"></span>
         </button>
       </form>
 
       <p class="auth-footer">
         Chưa có tài khoản?
-        <a href="#register" class="btn-link">Đăng ký tài khoản mới</a>
+        <a href="#register">Đăng ký tài khoản mới</a>
       </p>
     </section>
   </main>
 </template>
 
 <style scoped>
-.app-workspace {
-  min-height: 100vh;
-  background: #f5f7fb;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #1f2937;
-}
-.workspace-banner,
-.subpage-back {
-  max-width: 1240px;
-  margin: 16px auto 0;
-  padding: 0 16px;
-}
-.workspace-main {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 20px;
-}
-.panel-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-}
-.panel-header h1 {
-  margin: 0 0 12px;
-  font-size: 1.35rem;
-}
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-top: 16px;
-}
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 18px; }
 .menu-card {
-  display: block;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #f9fafb;
-  text-decoration: none;
-  color: #111827;
-}
-.menu-card:hover {
-  border-color: #93c5fd;
-  background: #eff6ff;
-}
-.menu-card h2 {
-  margin: 0 0 6px;
-  font-size: 1.05rem;
-  color: #1d4ed8;
-}
-.menu-card p {
-  margin: 0;
-  font-size: 0.88rem;
-  color: #4b5563;
-}
-.reminder-section {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid #e5e7eb;
-}
-.reminder-section h2 {
-  margin: 0 0 6px;
-  font-size: 1.05rem;
-}
-.placeholder-box {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e3a8a;
-  font-size: 0.9rem;
-}
-.btn-link {
-  display: inline-block;
-  color: #2563eb;
-  text-decoration: none;
-  font-weight: 500;
-}
-.muted-text {
-  color: #6b7280;
-  font-size: 0.92rem;
-}
-.auth-shell {
-  min-height: 100vh;
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: #f5f7fb;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #1f2937;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  padding: clamp(18px, 2.3vw, 30px);
+  color: var(--ink);
 }
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-}
-.auth-header h1 {
-  margin: 0 0 4px;
-  font-size: 1.25rem;
-}
-.subtitle {
-  margin: 0 0 16px;
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-.banner {
-  padding: 10px 12px;
-  border-radius: 6px;
+.menu-card:hover { transform: translateY(-2px); border-color: #b2cffd; box-shadow: 0 6px 16px #1c54a30d; color: var(--primary); }
+.menu-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   margin-bottom: 16px;
-  font-size: 0.9rem;
+  border-radius: 13px;
+  color: var(--primary);
+  background: var(--accent);
+  --icon-size: 24px;
 }
-.banner--error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.banner--success {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
-}
-.banner--info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-}
-.field {
-  margin-bottom: 14px;
-}
-.field label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 6px;
-  font-size: 0.9rem;
-}
-.field input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 11px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-.field-error {
-  margin: 4px 0 0;
-  color: #dc2626;
-  font-size: 0.85rem;
-}
-.btn-primary {
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  background: #2563eb;
-  color: #ffffff;
-}
-.btn-primary:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-.auth-footer {
-  margin: 14px 0 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: #4b5563;
+.menu-card h2, .menu-card p { grid-column: 1 / -1; }
+.menu-card h2 { font-size: 1.32rem; }
+.menu-card p, .reminder-section p { color: var(--muted); font-size: .92rem; font-weight: 500; }
+.menu-card .i-chevron-right { grid-column: 2; grid-row: 1; color: #8090aa; margin-bottom: 16px; }
+.menu-card:hover .i-chevron-right { color: var(--primary); }
+.workspace-main > .banner { margin-top: 18px; }
+.reminder-section { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding: 22px 26px; }
+.reminder-section .icon { color: var(--muted); --icon-size: 20px; }
+.reminder-section h2 { font-size: 1rem; }
+.reminder-section p { margin-left: auto; }
+@media (max-width: 520px) {
+  .reminder-section { padding: 18px; }
+  .reminder-section p { width: 100%; margin-left: 32px; }
 }
 </style>

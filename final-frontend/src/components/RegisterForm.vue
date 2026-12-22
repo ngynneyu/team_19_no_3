@@ -375,6 +375,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="auth-shell">
     <section class="auth-card auth-card--wide">
+      <div class="brand" aria-label="CRM Nhóm 19">CRM<span>19</span></div>
       <header class="auth-header">
         <h1>Đăng ký tài khoản</h1>
         <p class="subtitle">
@@ -394,6 +395,8 @@ onBeforeUnmount(() => {
           <label for="reg-email">Email</label>
           <input
             id="reg-email"
+            :aria-invalid="!!fieldErrors.email"
+            :aria-describedby="fieldErrors.email ? 'reg-email-error' : undefined"
             v-model="form.email"
             name="email"
             type="text"
@@ -402,58 +405,67 @@ onBeforeUnmount(() => {
             :disabled="submitting"
             @input="onFieldInput"
           />
-          <p v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</p>
+          <p v-if="fieldErrors.email" id="reg-email-error" class="field-error">{{ fieldErrors.email }}</p>
         </div>
 
         <div class="field">
           <label for="reg-password">Mật khẩu</label>
           <input
             id="reg-password"
+            :aria-invalid="!!fieldErrors.password"
+            :aria-describedby="fieldErrors.password ? 'password-hint reg-password-error' : 'password-hint'"
             v-model="form.password"
             name="password"
             type="password"
             autocomplete="new-password"
-            placeholder="Từ 8 đến 32 ký tự, có cả chữ và số"
+            placeholder="Tạo mật khẩu"
             :disabled="submitting"
             @input="onFieldInput"
           />
-          <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</p>
+          <p id="password-hint" class="field-hint">Từ 8 đến 32 ký tự, có cả chữ và số.</p>
+          <p v-if="fieldErrors.password" id="reg-password-error" class="field-error">{{ fieldErrors.password }}</p>
         </div>
 
         <div class="field">
           <label for="reg-password-confirm">Nhập lại mật khẩu</label>
           <input
             id="reg-password-confirm"
+            :aria-invalid="!!fieldErrors.password_confirm"
+            :aria-describedby="fieldErrors.password_confirm ? 'reg-password-confirm-error' : undefined"
             v-model="form.password_confirm"
             name="password_confirm"
             type="password"
             autocomplete="new-password"
-            placeholder="Nhập lại mật khẩu giống bên trên"
+            placeholder="Nhập lại mật khẩu"
             :disabled="submitting"
             @input="onFieldInput"
           />
-          <p v-if="fieldErrors.password_confirm" class="field-error">{{ fieldErrors.password_confirm }}</p>
+          <p v-if="fieldErrors.password_confirm" id="reg-password-confirm-error" class="field-error">{{ fieldErrors.password_confirm }}</p>
         </div>
 
         <div class="field">
           <label for="reg-name">Tên hiển thị</label>
           <input
             id="reg-name"
+            :aria-invalid="!!fieldErrors.name"
+            :aria-describedby="fieldErrors.name ? 'reg-name-error' : undefined"
             v-model="form.name"
             name="name"
             type="text"
             autocomplete="name"
-            placeholder="Nhập tên hiển thị (tối đa 50 ký tự)"
+            placeholder="Tên hiển thị (tối đa 50 ký tự)"
             :disabled="submitting"
             @input="onFieldInput"
           />
-          <p v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</p>
+          <p v-if="fieldErrors.name" id="reg-name-error" class="field-error">{{ fieldErrors.name }}</p>
         </div>
 
         <div class="field">
-          <label for="reg-avatar">Avatar (tùy chọn)</label>
+          <label for="reg-avatar">Ảnh đại diện (tùy chọn)</label>
           <input
             id="reg-avatar"
+            :aria-invalid="!!fieldErrors.avatar"
+            :aria-describedby="fieldErrors.avatar ? 'reg-avatar-error' : undefined"
             ref="fileInputRef"
             name="avatar"
             type="file"
@@ -464,13 +476,13 @@ onBeforeUnmount(() => {
           <p class="field-hint">Chấp nhận jpg, jpeg, png, gif · Tối đa 2MB.</p>
 
           <div v-if="selectedFile || draftAvatarName" class="avatar-preview-row">
-            <img v-if="previewUrl" :src="previewUrl" alt="Xem trước avatar" class="avatar-thumb" />
+            <img v-if="previewUrl" :src="previewUrl" alt="Xem trước ảnh đại diện" class="avatar-thumb" />
             <span class="avatar-meta">{{ displayAvatarLabel }}</span>
             <button type="button" class="btn-text-danger" :disabled="submitting" @click="removeSelectedAvatar">
               Bỏ ảnh
             </button>
           </div>
-          <p v-if="fieldErrors.avatar" class="field-error">{{ fieldErrors.avatar }}</p>
+          <p v-if="fieldErrors.avatar" id="reg-avatar-error" class="field-error">{{ fieldErrors.avatar }}</p>
         </div>
 
         <div class="actions">
@@ -503,7 +515,7 @@ onBeforeUnmount(() => {
             <dd>{{ confirmedName }}</dd>
           </div>
           <div class="confirm-row">
-            <dt>Avatar</dt>
+            <dt>Ảnh đại diện</dt>
             <dd>
               <div class="avatar-preview-row">
                 <img v-if="previewUrl" :src="previewUrl" alt="Xem trước avatar" class="avatar-thumb" />
@@ -535,171 +547,36 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.auth-shell {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: #f5f7fb;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #1f2937;
-}
-.auth-card--wide {
-  width: 100%;
-  max-width: 500px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-}
-.auth-header h1 {
-  margin: 0 0 4px;
-  font-size: 1.25rem;
-}
-.subtitle {
-  margin: 0 0 16px;
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-.banner {
-  padding: 10px 12px;
+.auth-card--wide { max-width: 540px; padding-block: 30px; }
+.auth-card .brand { margin-bottom: 22px; }
+.auth-header { margin-bottom: 20px; }
+.auth-header h1 { font-size: 1.85rem; }
+.subtitle { font-size: .92rem; color: var(--primary); }
+.reg-form { gap: 14px; }
+.reg-form .actions { margin-top: 6px; }
+.actions { flex-direction: row-reverse; }
+.actions button { flex: 1; white-space: nowrap; }
+.avatar-preview-row { display: flex; gap: 10px; align-items: center; overflow-wrap: anywhere; }
+.field .avatar-preview-row { margin-top: 10px; }
+.avatar-thumb { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.avatar-meta { min-width: 0; font-size: .9rem; }
+.btn-text-danger { margin-left: auto; color: var(--danger); flex: none; }
+.muted-note { font-size: .84rem; font-weight: 500; color: var(--muted); }
+input[type="file"] { padding: 7px; }
+input::file-selector-button {
+  border: 0;
+  padding: 7px 12px;
   border-radius: 6px;
-  margin-bottom: 16px;
-  font-size: 0.9rem;
-}
-.banner--error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.banner--success {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
-}
-.banner--info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-}
-.field {
-  margin-bottom: 14px;
-}
-.field label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 6px;
-  font-size: 0.9rem;
-}
-.field input[type='text'],
-.field input[type='password'],
-.field input[type='file'] {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 11px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-.field-hint {
-  margin: 4px 0 0;
-  color: #6b7280;
-  font-size: 0.82rem;
-}
-.field-error {
-  margin: 4px 0 0;
-  color: #dc2626;
-  font-size: 0.85rem;
-}
-.avatar-preview-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-}
-.avatar-thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid #d1d5db;
-}
-.avatar-meta {
-  font-size: 0.85rem;
-  color: #374151;
-  word-break: break-all;
-}
-.btn-text-danger {
-  background: transparent;
-  border: none;
-  color: #dc2626;
-  font-size: 0.85rem;
+  margin-right: 10px;
+  background: var(--accent);
+  color: var(--primary);
+  font: inherit;
   cursor: pointer;
-  padding: 0;
 }
-.confirm-list {
-  margin: 0 0 18px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  overflow: hidden;
+@media (max-width: 860px) {
+  .auth-card--wide { padding-block: 24px; }
 }
-.confirm-row {
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #e5e7eb;
-  font-size: 0.92rem;
-}
-.confirm-row:last-child {
-  border-bottom: none;
-}
-.confirm-row dt {
-  font-weight: 600;
-  color: #374151;
-}
-.confirm-row dd {
-  margin: 0;
-  word-break: break-word;
-}
-.muted-note {
-  color: #6b7280;
-  font-size: 0.82rem;
-}
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.btn-primary {
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  background: #2563eb;
-  color: #ffffff;
-}
-.btn-primary:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-.btn-secondary {
-  width: 100%;
-  padding: 9px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  background: #ffffff;
-  color: #374151;
-}
-.btn-secondary:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+@media (max-width: 400px) {
+  .actions { flex-direction: column; }
 }
 </style>
