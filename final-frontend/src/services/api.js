@@ -40,7 +40,7 @@ export function createApiClient({
     root.pathname += '/'
   }
 
-  async function request(endpoint, { method = 'GET', query = {}, json, signal, csrfToken } = {}) {
+  async function request(endpoint, { method = 'GET', query = {}, json, formData, signal, csrfToken } = {}) {
     const url = new URL(endpoint, root)
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)
       || url.username || url.password) {
@@ -54,7 +54,12 @@ export function createApiClient({
 
     const headers = new Headers({ Accept: 'application/json' })
     let body
-    if (json !== undefined) {
+    if (formData !== undefined) {
+      if (json !== undefined) {
+        throw new TypeError('Chỉ truyền một trong hai: json hoặc formData.')
+      }
+      body = formData
+    } else if (json !== undefined) {
       headers.set('Content-Type', 'application/json')
       body = JSON.stringify(json)
     }
@@ -117,15 +122,40 @@ export function createApiClient({
     logout({ signal, csrfToken } = {}) {
       return request('logout.php', { method: 'POST', signal, csrfToken })
     },
+    validateRegistration(formData, { signal, csrfToken } = {}) {
+      return request('register.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    submitRegistration(formData, { signal, csrfToken } = {}) {
+      return request('register.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    cancelRegistration(draftAvatarToken = '', { signal, csrfToken } = {}) {
+      return request('register.php', {
+        method: 'POST',
+        json: { action: 'cancel', draft_avatar_token: draftAvatarToken },
+        signal,
+        csrfToken,
+      })
+    },
     searchCustomers({ q, signal } = {}) {
       return request('customers.php', { query: { q }, signal })
+    },
+    openCustomerForm({ signal } = {}) {
+      return request('customer-create.php', { signal })
+    },
+    submitCustomerForm({ action, formId, fields, csrfToken, signal }) {
+      const { code, name, customer_type, email, phone, facebook_url, note } = fields
+      return request('customer-create.php', {
+        method: 'POST',
+        json: { code, name, customer_type, email, phone, facebook_url, note, action, form_id: formId },
+        csrfToken,
+        signal,
+      })
     },
     searchOrders({ customer, product, signal } = {}) {
       return request('orders.php', { query: { customer, product }, signal })
     },
   }
 }
-
 
 export function resolveBackendAssetUrl(assetPath, {
   baseUrl = import.meta.env?.VITE_API_BASE_URL,

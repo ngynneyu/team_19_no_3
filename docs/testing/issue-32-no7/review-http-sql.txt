@@ -1,0 +1,19 @@
+No7 PR #59 | Review rerun | 2026-12-21
+Base PR head 9f46f1b + local review changes
+PHP 8.6.0 | MySQL 8.4.13 | two PHP servers (8000/8001) | isolated seed + fixtures
+HTTP codes were verified against actual HTTP responses and JSON envelopes.
+SQL counts are scoped to the temporary User. IDs and codes belong to fixtures.
+
+PASS test DB marker matches CLI and both PHP servers before writes
+PASS thiếu phiên, Admin, CSRF thiếu/sai, token từ phiên khác
+PASS ranh giới tên, mã, ghi chú; từng liên hệ và dữ liệu sai ở bước cuối
+PASS xác nhận không ghi, lưu email/điện thoại/Facebook riêng, mã KH00004
+PASS trùng theo chủ cả hai bước, chủ khác dùng lại được, số sinh theo chủ
+EVIDENCE duplicate-at-save HTTP validate=200 otherCreate=201 create=422 field=email SQL ownerRowsBefore=7 ownerRowsAfter=7
+EVIDENCE repeated-form HTTP codes=201/201 ids=58/58 SQL ownerRowsBefore=7 afterFirst=8 afterRetry=8 rowsForReturnedId=1
+PASS trùng giữa xác nhận và lưu trả lỗi theo trường; gửi lặp giữ một bản ghi
+EVIDENCE concurrent HTTP codes=201/201 customerCodes=KH00008/KH00009 SQL ownerRowsBefore=8 ownerRowsAfter=10 savedCodes=KH00008/KH00009
+PASS hai PHP server và hai phiên cùng User lưu đồng thời
+PASS logout và khóa giữa phiên trả session_required
+7/7 integration scenarios PASS
+PASS only test-owned records removed; seed remains 48 customers and 4 users

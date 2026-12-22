@@ -2,6 +2,7 @@ export const ROUTE_ACCESS = Object.freeze({
   home: ['admin', 'user'],
   users: ['admin'],
   customers: ['user'],
+  'customers/new': ['user'],
   orders: ['user'],
   reports: ['user'],
   profile: ['user'],

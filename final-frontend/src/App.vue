@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
+import CustomerCreate from './components/CustomerCreate.vue'
 import OrderList from './components/OrderList.vue'
+import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -35,6 +37,8 @@ const currentAccount = ref(null)
 const currentRoute = ref(parseHashRoute())
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
+const customerSessionState = ref('ready')
+let customerSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 
 function notifyOtherTabsSessionChanged() {
@@ -86,7 +90,7 @@ async function syncActiveSession(forceAccountReset = false) {
         !currentAccount.value ||
         !data
       ) {
-        return
+        return false
       }
 
       const prev = currentAccount.value
@@ -114,6 +118,7 @@ async function syncActiveSession(forceAccountReset = false) {
           )
         }
       }
+      return true
     } catch (error) {
       if (
         epoch !== sessionEpoch ||
@@ -122,11 +127,12 @@ async function syncActiveSession(forceAccountReset = false) {
         !currentAccount.value ||
         error?.name === 'AbortError'
       ) {
-        return
+        return false
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
       }
+      return false
     } finally {
       if (activeSessionAbortController === controller) {
         activeSessionAbortController = null
@@ -153,6 +159,8 @@ async function navigateTo(route) {
 
 function redirectToLogin(message, type = 'error') {
   invalidatePendingSessionChecks()
+  customerSessionCheck += 1
+  customerSessionState.value = 'ready'
   checkingSession.value = false
   currentAccount.value = null
   form.password = ''
@@ -208,6 +216,27 @@ function enforceRouteAccess(route) {
     return
   }
 
+  if (route === 'register') {
+    if (currentAccount.value.role === 'user') {
+      currentRoute.value = 'profile'
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search + '#profile'
+      )
+      return
+    }
+    currentRoute.value = 'home'
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search + '#home'
+    )
+    bannerType.value = 'info'
+    bannerMessage.value = 'Không thể đăng ký khi đang đăng nhập Admin.'
+    return
+  }
+
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     handleWrongRoleNavigation(route)
   }
@@ -233,6 +262,19 @@ function clearErrors() {
   fieldErrors.identifier = ''
   fieldErrors.password = ''
   bannerMessage.value = ''
+}
+
+function openLoginFromRegister() {
+  clearErrors()
+  clearUrlHash()
+}
+
+async function handleRegisterLoggedIn(message) {
+  await fetchCurrentSession()
+  if (!currentAccount.value && message) {
+    bannerType.value = 'error'
+    bannerMessage.value = message
+  }
 }
 
 async function fetchCurrentSession() {
@@ -279,6 +321,8 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
+    customerSessionCheck += 1
+    customerSessionState.value = 'ready'
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
     form.password = ''
@@ -330,16 +374,85 @@ function onVisibilityOrFocus() {
   }
 }
 
-function onStorageSync(event) {
-  if (event.key === TAB_SYNC_STORAGE_KEY && event.newValue) {
-    if (currentAccount.value) {
-      syncActiveSession(true)
-    } else {
-      forgotSessionKey.value += 1
-      clearErrors()
-      fetchCurrentSession()
-    }
+async function recheckCustomerSession() {
+  const check = ++customerSessionCheck
+  customerSessionState.value = 'checking'
+  invalidatePendingSessionChecks()
+  const verified = await syncActiveSession(true)
+  if (check === customerSessionCheck) {
+    customerSessionState.value = verified ? 'ready' : 'failed'
   }
+}
+
+let guestSyncInFlight = null
+let guestSyncEpoch = -1
+
+async function syncGuestSession() {
+  if (currentAccount.value || loggingOut.value || checkingSession.value) return
+  if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
+
+  const epoch = sessionEpoch
+  const controller = new AbortController()
+  activeSessionAbortController = controller
+  guestSyncEpoch = epoch
+
+  const promise = (async () => {
+    try {
+      const { data } = await api.getSession({ signal: controller.signal })
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        !data
+      ) {
+        return
+      }
+      clearErrors()
+      currentAccount.value = data
+      sessionVersion.value += 1
+      enforceRouteAccess(currentRoute.value)
+    } catch (error) {
+      if (
+        epoch !== sessionEpoch ||
+        controller.signal.aborted ||
+        loggingOut.value ||
+        currentAccount.value ||
+        error?.name === 'AbortError'
+      ) {
+        return
+      }
+      // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
+    } finally {
+      if (activeSessionAbortController === controller) {
+        activeSessionAbortController = null
+      }
+      if (guestSyncInFlight === promise) {
+        guestSyncInFlight = null
+        guestSyncEpoch = -1
+      }
+    }
+  })()
+
+  guestSyncInFlight = promise
+  return promise
+}
+
+async function onStorageSync(event) {
+  if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
+  if (!currentAccount.value) {
+    forgotSessionKey.value += 1
+    if (currentRoute.value !== 'register') {
+      clearErrors()
+    }
+    await syncGuestSession()
+    return
+  }
+  if (currentRoute.value === 'customers/new' && !checkingSession.value) {
+    await recheckCustomerSession()
+    return
+  }
+  await syncActiveSession(true)
 }
 
 onMounted(() => {
@@ -384,6 +497,17 @@ onBeforeUnmount(() => {
       :key="`customers-${sessionVersion}`"
       @access-denied="handleAccessDenied"
     />
+
+    <div v-else-if="isUser && currentRoute === 'customers/new'">
+      <main v-if="customerSessionState === 'checking' || loggingOut" class="workspace-main">
+        <p role="status">Đang kiểm tra phiên đăng nhập...</p>
+      </main>
+      <main v-else-if="customerSessionState === 'failed'" class="workspace-main">
+        <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
+        <button type="button" class="btn-secondary" @click="recheckCustomerSession">Thử lại</button>
+      </main>
+      <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
+    </div>
 
     <div v-else-if="isUser && currentRoute === 'orders'">
       <div class="subpage-back">
@@ -472,6 +596,12 @@ onBeforeUnmount(() => {
     @back-to-login="backToLogin"
   />
 
+  <RegisterForm
+    v-else-if="currentRoute === 'register'"
+    @go-login="openLoginFromRegister"
+    @session-active="handleRegisterLoggedIn"
+  />
+
   <main v-else class="auth-shell">
     <section class="auth-card">
       <header class="auth-header">
@@ -518,6 +648,11 @@ onBeforeUnmount(() => {
           Quên mật khẩu?
         </a>
       </div>
+
+      <p class="auth-footer">
+        Chưa có tài khoản?
+        <a href="#register" class="btn-link">Đăng ký tài khoản mới</a>
+      </p>
     </section>
   </main>
 </template>
@@ -705,5 +840,11 @@ onBeforeUnmount(() => {
 }
 .auth-link:hover {
   text-decoration: underline;
+}
+.auth-footer {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #4b5563;
 }
 </style>
