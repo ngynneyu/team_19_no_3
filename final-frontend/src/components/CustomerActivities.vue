@@ -181,19 +181,23 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="activities" aria-label="Chăm sóc khách hàng">
-    <p v-if="busy && (!history || deleteRolledBack)" role="status">Đang tải lịch sử chăm sóc…</p>
-    <div v-if="message" role="alert">
+    <a class="back-link" :href="creating ? '#customer?id=' + customer_id : '#customers'">
+      <span class="icon i-arrow-left" aria-hidden="true"></span>
+      {{ creating ? 'Lịch sử chăm sóc' : 'Danh sách khách hàng' }}
+    </a>
+    <p v-if="busy && (!history || deleteRolledBack)" class="feedback" role="status">Đang tải lịch sử chăm sóc…</p>
+    <div v-if="message" class="banner banner--error" role="alert">
       {{ message }}
       <button v-if="deleteRolledBack || !history?.csrf_token" type="button" @click="refresh()">Thử lại</button>
     </div>
     <template v-if="history">
-      <header>
+      <header class="page-header">
         <div>
-          <h2>{{ creating ? 'Thêm chăm sóc' : 'Lịch sử chăm sóc' }}</h2>
-          <span>{{ history.code }} · {{ history.name }}</span>
+          <h1>{{ creating ? 'Thêm chăm sóc' : 'Lịch sử chăm sóc' }}</h1>
+          <p>{{ history.code }} · {{ history.name }}</p>
         </div>
-        <a v-if="!creating && !busy && !deleteRolledBack" class="primary" :href="'#activity-new?customer_id=' + customer_id">
-          + Thêm chăm sóc
+        <a v-if="!creating && !busy && !deleteRolledBack" class="button primary" :href="'#activity-new?customer_id=' + customer_id">
+          <span class="icon i-plus" aria-hidden="true"></span>Thêm chăm sóc
         </a>
       </header>
       <ActivityForm
@@ -204,19 +208,19 @@ onBeforeUnmount(() => {
       />
       <template v-else>
         <dl v-if="showCards">
-          <div>
-            <dt>Lần chăm sóc gần nhất</dt>
+          <div class="panel">
+            <dt><span class="icon i-clock-3" aria-hidden="true"></span>Lần chăm sóc gần nhất</dt>
             <dd>{{ history.last_activity_at ?? 'Chưa chăm sóc' }}</dd>
           </div>
-          <div>
-            <dt>Hẹn tiếp theo</dt>
+          <div class="panel">
+            <dt><span class="icon i-calendar-clock" aria-hidden="true"></span>Hẹn tiếp theo</dt>
             <dd :class="{ due: history.next_contact_at && history.next_contact_at <= now }">
               {{ history.next_contact_at ?? '—' }}
             </dd>
           </div>
         </dl>
-        <p v-if="!history.items.length">Chưa có lịch sử chăm sóc.</p>
-        <div v-else-if="!deleteRolledBack" class="scroll">
+        <p v-if="!history.items.length" class="panel feedback">Chưa có lịch sử chăm sóc.</p>
+        <div v-else-if="!deleteRolledBack" class="panel table-scroll" tabindex="0" role="region" aria-label="Các lần chăm sóc">
           <table aria-label="Lịch sử chăm sóc">
             <thead>
               <tr>
@@ -225,11 +229,15 @@ onBeforeUnmount(() => {
             </thead>
             <tbody>
               <tr v-for="item in history.items" :key="item.id">
-                <td>{{ item.activity_at }}</td>
-                <td>{{ activityTypes[item.activity_type - 1] }}</td>
+                <td class="row-title">{{ item.activity_at }}</td>
+                <td class="row-note">{{ activityTypes[item.activity_type - 1] }}</td>
                 <td class="content">{{ item.content }}</td>
-                <td>{{ item.next_contact_at ?? '—' }}</td>
-                <td><button type="button" :disabled="busy" @click="remove(item)">Xóa</button></td>
+                <td data-label="Hẹn tiếp theo">{{ item.next_contact_at ?? '—' }}</td>
+                <td class="row-status">
+                  <button type="button" :disabled="busy" @click="remove(item)">
+                    <span class="icon i-trash-2" aria-hidden="true"></span>Xóa
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -240,37 +248,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.activities {
-  background: white;
-  padding: clamp(14px, 3vw, 28px);
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  overflow-wrap: anywhere;
+.activities { overflow-wrap: anywhere; }
+.banner { margin-bottom: 18px; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 16px; margin-bottom: 22px; }
+dl div { padding: 20px 22px; }
+dt { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .9rem; }
+dt .icon { color: var(--primary); }
+dd { margin-top: 8px; font-size: 1.1rem; font-weight: 700; }
+.table-scroll { border-radius: var(--radius); }
+.content { white-space: pre-wrap; min-width: 13rem; }
+@media (max-width: 700px) {
+  .table-scroll tbody tr .content { grid-column: 1 / -1; white-space: pre-wrap; margin: 6px 0; }
+  .row-note { margin-top: -10px; }
 }
-header, dl { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0 0 24px; }
-header { justify-content: space-between; }
-h2 { font-size: 1.35rem; margin: 0 0 4px; }
-span, dt { color: #475569; }
-dl div { flex: 1 1 220px; background: #f5f7fb; padding: 16px; border-radius: 8px; }
-dd { font-weight: 600; margin: 4px 0 0; }
-.scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-th { background: #f8fafc; }
-.content { white-space: pre-wrap; min-width: 12rem; }
-.activities :deep(button), .activities :deep(.primary) {
-  font: inherit;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  padding: 8px 14px;
-  color: #334155;
-  background: white;
-  border-radius: 6px;
-  cursor: pointer;
-  text-decoration: none;
-}
-.activities :deep(.primary) { color: white; background: #1d4ed8; border-color: #1d4ed8; }
-.activities :deep(button:disabled) { opacity: .6; cursor: wait; }
-.activities td button, .due, [role="alert"] { color: #b91c1c; }
-[role="alert"] { margin-bottom: 16px; }
+td button, .due { color: var(--danger); }
+td button { border-color: transparent; padding-inline: 10px; }
+td button:enabled:hover { color: var(--danger); background: #fff0f0; border-color: transparent; }
 </style>
