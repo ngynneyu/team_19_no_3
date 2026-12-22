@@ -68,6 +68,7 @@ onBeforeUnmount(() => activeRequest?.abort())
       <header class="page-header">
         <a href="#home">← Về trang chủ</a>
         <h1>Khách hàng</h1>
+        <a class="add-customer" href="#customers/new">+ Đăng ký khách hàng</a>
       </header>
 
       <section class="customers-panel" aria-label="Danh sách khách hàng">
@@ -149,6 +150,11 @@ onBeforeUnmount(() => activeRequest?.abort())
 .page-header a {
   color: #1d4ed8;
   font-size: 0.875rem;
+}
+.page-header .add-customer {
+  display: inline-block;
+  margin-top: 10px;
+  font-weight: 600;
 }
 .page-header h1 {
   margin: 8px 0 0;
