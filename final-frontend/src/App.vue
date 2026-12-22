@@ -88,7 +88,13 @@ let syncInFlight = null
 let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
-let activityLoginRequired = false
+let activityLoginReason = null
+
+function confirmSessionExpired() {
+  // Keep the No9 registration check, but a login after a verified 401 is a new session.
+  if (activityLoginReason) activityLoginReason = 'expired'
+  if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
+}
 
 function invalidatePendingSessionChecks() {
   sessionEpoch += 1
@@ -100,9 +106,13 @@ function invalidatePendingSessionChecks() {
   syncInFlight = null
 }
 
-// During No9 startup, a role change goes to local login regardless of which check sees it first.
+// Back can leave No9 or its registration check before the role is known.
+// Show login locally without ending the other tab's session.
 function redirectIfActivityStarting(role) {
-  if (!isActivityRoute.value || (currentAccount.value && !initialActivityPending.value)) return false
+  const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
+  const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
+    (checkingActivitySession || activityLoginReason)
+  if (!starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
   redirectToLogin(wrongRoleMessageFor(currentRoute.value))
   return true
@@ -168,8 +178,8 @@ async function syncActiveSession(forceAccountReset = false) {
         return false
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-        if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
+        confirmSessionExpired()
       }
       return false
     } finally {
@@ -198,7 +208,8 @@ async function navigateTo(route) {
 
 function redirectToLogin(message, type = 'error') {
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value) {
-    activityLoginRequired = true
+    // Only a local redirect must ignore a late Admin response. After logout, accept a new login.
+    activityLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
   }
   invalidatePendingSessionChecks()
   customerSessionCheck += 1
@@ -287,14 +298,19 @@ async function updateRoute() {
   const parsed = parseHashRoute(window.location.hash)
   const id = activityCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
+  const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
   customerId.value = id
   customerMissing.value = false
   if (changed) initialActivityPending.value = isActivityRoute.value
   // Back from the retry screen still needs a verified session at its destination.
   if (activitySessionError.value) return fetchCurrentSession(true)
-  // Check the role before mounting a new No9 view, including browser Back.
-  if (changed && isActivityRoute.value && currentAccount.value && !loggingOut.value) {
+  if (activityLoginReason && parsed.route === 'register' && !currentAccount.value) {
+    return fetchCurrentSession()
+  }
+  // Also verify the destination before mounting it if Back interrupted the first No9 read.
+  if (changed && (isActivityRoute.value || waitingForHistory) && currentAccount.value && !loggingOut.value) {
+    checkingActivitySession = true
     return fetchCurrentSession(true)
   }
   if (!checkingSession.value) {
@@ -348,10 +364,18 @@ async function fetchCurrentSession(sessionChanged = false) {
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
     activitySessionError.value = false
     setLogoutPending(false)
+    // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
+    if (activityLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
     if (redirectIfActivityStarting(data.role)) return
-    activityLoginRequired = false
+    if (checkingActivity && data.role === 'user') {
+      // This verified session supersedes any No7 check cancelled when entering No9.
+      customerSessionCheck += 1
+      customerSessionState.value = 'ready'
+    }
+    if (activityLoginReason) clearErrors()
+    activityLoginReason = null
     currentAccount.value = data
-    // Back during No9 startup can reach a User-only page before the first session response.
+    // A session switch after the page has loaded still goes to the new account's Home.
     if ((sessionChanged || checkingActivity) && !canRoleAccessRoute(data.role, currentRoute.value)) {
       clearUrlHash()
       return
@@ -364,10 +388,10 @@ async function fetchCurrentSession(sessionChanged = false) {
     currentAccount.value = null
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
       activitySessionError.value = false
-      if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
       if (currentRoute.value !== 'home' && PROTECTED_ROUTES.has(currentRoute.value)) {
         redirectToLogin(error.message, 'error')
       }
+      confirmSessionExpired()
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
@@ -396,7 +420,7 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
-    activityLoginRequired = false
+    activityLoginReason = null
     customerSessionCheck += 1
     customerSessionState.value = 'ready'
     sessionVersion.value += 1
@@ -472,8 +496,6 @@ let guestSyncInFlight = null
 let guestSyncEpoch = -1
 
 async function syncGuestSession() {
-  // Keep No9's local login after a role change. Explicit registration still checks the active session.
-  if (activityLoginRequired && currentRoute.value !== 'register') return
   if (currentAccount.value || loggingOut.value || checkingSession.value) return
   if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
 
@@ -494,8 +516,10 @@ async function syncGuestSession() {
       ) {
         return
       }
+      // A delayed Admin notification must not reopen No9, but a new User login is valid.
+      if (activityLoginReason === 'local' && data.role === 'admin' && currentRoute.value !== 'register') return
       clearErrors()
-      activityLoginRequired = false
+      activityLoginReason = null
       currentAccount.value = data
       sessionVersion.value += 1
       enforceRouteAccess(currentRoute.value)
@@ -510,6 +534,9 @@ async function syncGuestSession() {
         return
       }
       // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
+      if (activityLoginReason && error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        confirmSessionExpired()
+      }
     } finally {
       if (activeSessionAbortController === controller) {
         activeSessionAbortController = null
@@ -528,7 +555,9 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
-  if (isActivityRoute.value || checkingActivitySession || activitySessionError.value) {
+  // Back can leave #register while its session check after No9 is still pending.
+  const checkingRegistration = activityLoginReason && checkingSession.value
+  if (isActivityRoute.value || checkingActivitySession || activitySessionError.value || checkingRegistration) {
     // Unmount the old history/form immediately, even during an earlier session check.
     bannerMessage.value = ''
     if (loggingOut.value) {
@@ -604,6 +633,7 @@ onBeforeUnmount(() => {
         :key="`${sessionVersion}-${currentRoute}-${customerId}`"
         :customer_id="customerId"
         :creating="currentRoute === 'activity-new'"
+        @vue:before-mount="initialActivityPending = true"
         @ready="initialActivityPending = false"
         @not-found="customerNotFound"
         @access-denied="handleAccessDenied"

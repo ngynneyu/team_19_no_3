@@ -16,6 +16,7 @@ const now = ref('')
 const errors = ref({})
 const message = ref('')
 const busy = ref(false)
+const deleteRolledBack = ref(false)
 let request
 let clock
 let pendingDeleteId = null
@@ -51,6 +52,7 @@ async function writeActivity(method, json, signal) {
     if (error.kind === 'http' && error.status === 403 && error.errors.reason === 'invalid_csrf') {
       return 'renew'
     }
+    if (method === 'DELETE' && error.kind === 'http' && error.status === 500) return 'rollback'
     // A lost response can hide a committed DELETE. Reconcile with GET, never replay it.
     if (method === 'DELETE' && (error.kind === 'network' || error.kind === 'invalid-response' ||
       (error.kind === 'http' && error.status === 404 && error.errors.reason === 'activity_missing'))) {
@@ -74,6 +76,12 @@ async function refresh(method = 'GET', fields = {}) {
     if (method !== 'GET') {
       const result = await writeActivity(method, { customer_id, ...fields }, signal)
       if (signal.aborted) return
+      if (result === 'rollback') {
+        // Both cards are still valid. Retry only the read, never the DELETE.
+        deleteRolledBack.value = true
+        message.value = 'Chưa xóa được lần chăm sóc. Vui lòng tải lại lịch sử.'
+        return
+      }
       if (result === 'renew') history.value.csrf_token = null
       else if (method === 'POST') return back()
       else {
@@ -83,7 +91,8 @@ async function refresh(method = 'GET', fields = {}) {
     }
     // GET checks the active user and ownership again. Never replay a rejected write.
     const renewing = history.value?.customer_id === customer_id && !history.value.csrf_token
-    if (!renewing || !props.creating) history.value = null
+    // A rolled-back deletion leaves both cards valid until a fresh read succeeds.
+    if (!deleteRolledBack.value && (!renewing || !props.creating)) history.value = null
     const read = () => api.request(endpoint, { query: { customer_id }, signal })
     let requestedAt = performance.now()
     let data = (await read()).data
@@ -115,6 +124,7 @@ async function refresh(method = 'GET', fields = {}) {
     }
     startClock(data.server_time)
     history.value = { ...data, requestedAt, defaultTime }
+    deleteRolledBack.value = false
     emit('ready')
     if (pendingDeleteId !== null && data.items.some(item => item.id === pendingDeleteId)) {
       message.value = 'Lần chăm sóc vẫn còn trong lịch sử. Vui lòng kiểm tra trước khi xóa lại.'
@@ -160,6 +170,7 @@ function remove(item) {
 
 watch(() => props.customer_id, () => {
   pendingDeleteId = null
+  deleteRolledBack.value = false
   refresh()
 }, { immediate: true })
 onBeforeUnmount(() => {
@@ -170,10 +181,10 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="activities" aria-label="Chăm sóc khách hàng">
-    <p v-if="busy && !history" role="status">Đang tải lịch sử chăm sóc…</p>
+    <p v-if="busy && (!history || deleteRolledBack)" role="status">Đang tải lịch sử chăm sóc…</p>
     <div v-if="message" role="alert">
       {{ message }}
-      <button v-if="!history?.csrf_token" type="button" @click="refresh()">Thử lại</button>
+      <button v-if="deleteRolledBack || !history?.csrf_token" type="button" @click="refresh()">Thử lại</button>
     </div>
     <template v-if="history">
       <header>
@@ -181,7 +192,7 @@ onBeforeUnmount(() => {
           <h2>{{ creating ? 'Thêm chăm sóc' : 'Lịch sử chăm sóc' }}</h2>
           <span>{{ history.code }} · {{ history.name }}</span>
         </div>
-        <a v-if="!creating && !busy" class="primary" :href="'#activity-new?customer_id=' + customer_id">
+        <a v-if="!creating && !busy && !deleteRolledBack" class="primary" :href="'#activity-new?customer_id=' + customer_id">
           + Thêm chăm sóc
         </a>
       </header>
@@ -205,7 +216,7 @@ onBeforeUnmount(() => {
           </div>
         </dl>
         <p v-if="!history.items.length">Chưa có lịch sử chăm sóc.</p>
-        <div v-else class="scroll">
+        <div v-else-if="!deleteRolledBack" class="scroll">
           <table aria-label="Lịch sử chăm sóc">
             <thead>
               <tr>
