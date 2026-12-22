@@ -49,6 +49,30 @@ test('tìm đơn theo hai ô hoặc bỏ qua ô không có giá trị, giữ dan
   assert.deepEqual(queries, [[['customer', 'KH 01'], ['product', 'Cà phê & trà']], []])
 })
 
+test('No7 mở form, gửi CSRF và chỉ gửi các trường đăng ký', async () => {
+  const context = { csrf_token: 'test-only', form_id: 'form-test' }
+  const client = createApiClient({
+    fetcher(url, { method, headers, body, credentials }) {
+      assert.equal(url.pathname, '/app/controller/customer-create.php')
+      assert.equal(credentials, 'include')
+      if (method === 'GET') return respond({ data: context })
+      assert.equal(method, 'POST')
+      assert.equal(headers.get('X-CSRF-Token'), context.csrf_token)
+      assert.equal(headers.get('Content-Type'), 'application/json')
+      assert.deepEqual(JSON.parse(body), { name: 'Khách mẫu', action: 'validate', form_id: context.form_id })
+      return respond({ data: { name: 'Khách mẫu' } })
+    },
+  })
+  assert.deepEqual((await client.openCustomerForm()).data, context)
+  const { data } = await client.submitCustomerForm({
+    action: 'validate',
+    formId: context.form_id,
+    csrfToken: context.csrf_token,
+    fields: { name: 'Khách mẫu', id: 1, user_id: 2 },
+  })
+  assert.equal(data.name, 'Khách mẫu')
+})
+
 test('POST JSON đăng nhập, GET phiên và POST đăng xuất theo hợp đồng', async () => {
   const calls = []
   const user = { role: 'user', name: 'Tài khoản thử' }

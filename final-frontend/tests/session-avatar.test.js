@@ -156,6 +156,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
+    .replace(/^import\s+CustomerCreate\s+from\s+["\x27]\.\/components\/CustomerCreate\.vue["\x27]/gm, 'const CustomerCreate = __deps.CustomerCreate')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
@@ -259,6 +260,93 @@ test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi
 
     app.unmount()
   } finally {
+    delete globalThis.window
+    delete globalThis.document
+  }
+})
+
+test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra đầu trả 500', async () => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const stub = defineComponent({ render: () => h('div') })
+  const userA = { role: 'user', name: 'User A' }
+  const userB = { role: 'user', name: 'User B' }
+  let mountedForms = 0
+  const CustomerCreate = defineComponent({
+    setup() {
+      const draft = vue.ref(++mountedForms === 1 ? 'Nháp riêng của A' : '')
+      return () => h('form', { id: 'no7-form' }, [h('input', { value: draft.value })])
+    },
+  })
+  let rejectFirstSync
+  const firstSync = new Promise((_resolve, reject) => { rejectFirstSync = reject })
+  let resolveRetry
+  const retry = new Promise(resolve => { resolveRetry = resolve })
+  let calls = 0
+  const api = {
+    getSession() {
+      calls += 1
+      if (calls === 1) return Promise.resolve({ data: userA })
+      return calls === 2 ? firstSync : retry
+    },
+  }
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'no7-session-retry-test',
+    { vue, AppHeader: stub, CustomerList: stub, CustomerCreate, OrderList: stub, routesModule,
+      apiModule: { ...apiModule, api } },
+  )
+  const { doc, win } = createWindowStub()
+  win.location.hash = '#customers/new'
+  let onStorage
+  win.addEventListener = (event, callback) => {
+    if (event === 'storage') onStorage = callback
+  }
+  globalThis.window = win
+  globalThis.document = doc
+
+  let state
+  const root = makeRootContainer()
+  const app = createHeadlessApp(defineComponent({
+    setup() {
+      state = App.setup({}, { emit() {}, expose() {} })
+      return state
+    },
+    render: App.render,
+  }))
+  const findForm = () => findNode(root, node => node.props?.id === 'no7-form')
+  try {
+    app.mount(root)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.ok(findForm())
+    assert.match(serializeNode(root), /Nháp riêng của A/)
+
+    const firstCheck = onStorage({ key: 'crm_t2_session_sync_ts', newValue: 'login B' })
+    await nextTick()
+    assert.equal(findForm(), null)
+    assert.match(serializeNode(root), /Đang kiểm tra phiên/)
+    rejectFirstSync(new apiModule.ApiError('http', { status: 500, message: 'Server error' }))
+    await firstCheck
+    await nextTick()
+    assert.equal(findForm(), null)
+    assert.equal(mountedForms, 1)
+    assert.match(serializeNode(root), /Chưa xác nhận được phiên/)
+
+    const retryButton = findNode(root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+    assert.ok(retryButton)
+    const retryCheck = retryButton.props.onClick()
+    await nextTick()
+    assert.equal(findForm(), null)
+    resolveRetry({ data: userB })
+    await retryCheck
+    await nextTick()
+    assert.equal(state.currentAccount.value.name, 'User B')
+    assert.ok(findForm())
+    assert.equal(mountedForms, 2)
+    assert.doesNotMatch(serializeNode(root), /Nháp riêng của A/)
+  } finally {
+    app.unmount()
     delete globalThis.window
     delete globalThis.document
   }

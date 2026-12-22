@@ -136,6 +136,18 @@ export function createApiClient({
     searchCustomers({ q, signal } = {}) {
       return request('customers.php', { query: { q }, signal })
     },
+    openCustomerForm({ signal } = {}) {
+      return request('customer-create.php', { signal })
+    },
+    submitCustomerForm({ action, formId, fields, csrfToken, signal }) {
+      const { code, name, customer_type, email, phone, facebook_url, note } = fields
+      return request('customer-create.php', {
+        method: 'POST',
+        json: { code, name, customer_type, email, phone, facebook_url, note, action, form_id: formId },
+        csrfToken,
+        signal,
+      })
+    },
     searchOrders({ customer, product, signal } = {}) {
       return request('orders.php', { query: { customer, product }, signal })
     },
