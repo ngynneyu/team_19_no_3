@@ -54,6 +54,7 @@ onBeforeUnmount(() => controller.abort())
 
 <template>
   <main>
+    <a class="create" href="#orders/new">Tạo đơn hàng</a>
     <h1>Đơn hàng</h1>
     <form @submit.prevent="search">
       <label>
@@ -107,6 +108,14 @@ onBeforeUnmount(() => controller.abort())
 </template>
 
 <style scoped>
+.create {
+  float: right;
+  padding: 9px 14px;
+  background: #1d4ed8;
+  border-radius: 7px;
+  color: white;
+  text-decoration: none;
+}
 main {
   max-width: 1240px;
   margin: 32px auto;

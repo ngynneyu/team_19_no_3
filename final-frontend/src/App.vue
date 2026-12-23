@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import CustomerCreate from './components/CustomerCreate.vue'
+import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
@@ -14,7 +15,7 @@ import {
 
 function parseHashRoute() {
   const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase()
-  return raw || 'home'
+  return raw.split('?')[0] || 'home'
 }
 
 const form = reactive({
@@ -33,6 +34,13 @@ const submitting = ref(false)
 const loggingOut = ref(false)
 const checkingSession = ref(true)
 const currentAccount = ref(null)
+function selectedCustomer() {
+  const query = window.location.hash.split('?').slice(1).join('?')
+  const ids = new URLSearchParams(query).getAll('customer_id')
+  return ids.length > 1 ? '' : ids[0]
+}
+
+const customerId = ref(selectedCustomer())
 const currentRoute = ref(parseHashRoute())
 const sessionVersion = ref(0)
 const customerSessionState = ref('ready')
@@ -225,6 +233,7 @@ function enforceRouteAccess(route) {
 }
 
 async function updateRoute() {
+  customerId.value = selectedCustomer()
   currentRoute.value = parseHashRoute()
   if (!checkingSession.value) {
     await syncActiveSession()
@@ -418,11 +427,15 @@ async function syncGuestSession() {
 
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
+  if (checkingSession.value && currentRoute.value === 'orders/new') {
+    await fetchCurrentSession()
+    return
+  }
   if (!currentAccount.value) {
     await syncGuestSession()
     return
   }
-  if (currentRoute.value === 'customers/new' && !checkingSession.value) {
+  if (['customers/new', 'orders/new'].includes(currentRoute.value) && !checkingSession.value) {
     await recheckCustomerSession()
     return
   }
@@ -472,7 +485,7 @@ onBeforeUnmount(() => {
       @access-denied="handleAccessDenied"
     />
 
-    <div v-else-if="isUser && currentRoute === 'customers/new'">
+    <div v-else-if="isUser && ['customers/new', 'orders/new'].includes(currentRoute)">
       <main v-if="customerSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
@@ -480,6 +493,8 @@ onBeforeUnmount(() => {
         <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
         <button type="button" class="btn-secondary" @click="recheckCustomerSession">Thử lại</button>
       </main>
+      <OrderCreate v-else-if="currentRoute === 'orders/new'" :key="JSON.stringify([sessionVersion, customerId])"
+        :customer-id="customerId" @access-denied="handleAccessDenied" />
       <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
     </div>
 

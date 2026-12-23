@@ -4,6 +4,7 @@ export const ROUTE_ACCESS = Object.freeze({
   customers: ['user'],
   'customers/new': ['user'],
   orders: ['user'],
+  'orders/new': ['user'],
   reports: ['user'],
   profile: ['user'],
 })

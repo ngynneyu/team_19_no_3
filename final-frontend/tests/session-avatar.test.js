@@ -157,6 +157,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
     .replace(/^import\s+CustomerCreate\s+from\s+["\x27]\.\/components\/CustomerCreate\.vue["\x27]/gm, 'const CustomerCreate = __deps.CustomerCreate')
+    .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')

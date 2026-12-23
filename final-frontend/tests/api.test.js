@@ -276,3 +276,22 @@ test('chặn cấu hình khác hostname và endpoint đi ra ngoài thư mục AP
   await assert.rejects(request('https://example.test/'), TypeError)
   await assert.rejects(request('../common/db.php'), TypeError)
 })
+
+test('No12 gửi ID khách, lượt lưu và CSRF, bỏ chủ và tổng do trình duyệt cung cấp', async () => {
+  const client = createApiClient({
+    fetcher(url, { method, headers, body }) {
+      assert.equal(url.pathname, '/app/controller/order-create.php')
+      if (method === 'GET') assert.equal(url.search, '?customer_id=27')
+      else {
+        assert.equal(headers.get('X-CSRF-Token'), 'token')
+        assert.deepEqual(JSON.parse(body), { action: 'create', form_id: 'form', customer_id: 27 })
+      }
+      return respond(envelope())
+    },
+  })
+  await client.openOrderForm({ customerId: '27' })
+  await client.submitOrderForm({
+    action: 'create', formId: 'form', csrfToken: 'token',
+    fields: { customer_id: 27, user_id: 2, total_amount: 1 },
+  })
+})

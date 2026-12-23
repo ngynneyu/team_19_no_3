@@ -1,0 +1,196 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { api } from '../services/api.js'
+import OrderForm from './OrderForm.vue'
+
+const props = defineProps({ customerId: String })
+const emit = defineEmits(['access-denied'])
+const context = ref(null)
+const draft = ref({})
+const preview = ref(null)
+const receipt = ref(null)
+const errors = ref({})
+const pending = ref(false)
+const message = ref('')
+const controller = new AbortController()
+const { signal } = controller
+
+function edit() {
+  preview.value = null
+  message.value = ''
+}
+
+async function request(action) {
+  if (pending.value || receipt.value) return
+  pending.value = true
+  errors.value = {}
+  message.value = ''
+  try {
+    if (action === 'open') {
+      const { data } = await api.openOrderForm({ customerId: props.customerId, signal })
+      if (signal.aborted) return
+      context.value = data
+      draft.value = {
+        customer_id: data.customer_id ?? '',
+        order_date: data.today,
+        payment_status: '1',
+        product_name: '',
+        quantity: '',
+        unit_price: '',
+        paid_amount: '',
+        note: '',
+      }
+      return
+    }
+    const { data } = await api.submitOrderForm({
+      action,
+      fields: draft.value,
+      formId: context.value.form_id,
+      csrfToken: context.value.csrf_token,
+      signal,
+    })
+    if (signal.aborted) return
+    if (action === 'validate') preview.value = data
+    else receipt.value = data
+  } catch (error) {
+    if (signal.aborted) return
+    if (error.status === 403) {
+      emit('access-denied', error.message)
+    } else if (error.status === 422 && error.errors?.customer_id && !context.value) {
+      errors.value = error.errors
+      message.value = error.errors.customer_id
+    } else if (error.status === 422 && context.value) {
+      errors.value = error.errors
+      preview.value = null
+    } else if (error.status === 409) {
+      message.value = error.message
+      context.value = preview.value = null
+    } else {
+      message.value = 'Không thể hoàn tất yêu cầu. Vui lòng thử lại.'
+    }
+  } finally {
+    pending.value = false
+  }
+}
+onMounted(() => request('open'))
+onBeforeUnmount(() => controller.abort())
+</script>
+
+<template>
+  <main>
+    <a href="#orders">← Đơn hàng</a>
+    <section>
+      <h1>Tạo đơn hàng</h1>
+      <ol>
+        <li
+          v-for="(name, i) in ['Nhập', 'Xác nhận', 'Hoàn tất']"
+          :key="name"
+          :aria-current="i === (receipt ? 2 : preview ? 1 : 0) ? 'step' : undefined"
+        >
+          {{ i + 1 }}. {{ name }}
+        </li>
+      </ol>
+      <p v-if="message" role="alert">{{ message }}</p>
+      <template v-if="receipt">
+        <p role="status">
+          Bạn đã đăng ký thành công đơn hàng. <strong>{{ receipt.order_code }}</strong>
+        </p>
+        <a href="#home">Trở về trang chủ</a>
+      </template>
+      <template v-else-if="!context">
+        <p v-if="pending" role="status">Đang tải khách hàng…</p>
+        <a v-else-if="errors.customer_id" href="#orders/new">Chọn khách hàng khác</a>
+        <button v-else @click="request('open')">Thử lại</button>
+      </template>
+      <p v-else-if="!context.customers.length">
+        Chưa có khách hàng. <a href="#customers/new">Thêm khách hàng</a>
+      </p>
+      <form v-else novalidate @submit.prevent="request(preview ? 'create' : 'validate')">
+        <fieldset :disabled="pending">
+          <OrderForm v-model="draft" :customers="context.customers" :preview="preview" :errors="errors" />
+          <footer>
+            <button
+              v-if="preview"
+              type="button"
+              class="back"
+              @click="edit"
+            >
+              Sửa lại
+            </button>
+            <button type="submit">{{ pending ? 'Đang xử lý…' : preview ? 'Đăng ký' : 'Xác nhận' }}</button>
+          </footer>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+main {
+  max-width: 780px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+section {
+  background: white;
+  margin-top: 16px;
+  border: 1px solid #dbe3ed;
+  border-radius: 12px;
+  padding: clamp(16px, 4vw, 32px);
+}
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+ol {
+  list-style: none;
+  display: flex;
+  padding: 0;
+  margin: 20px 0 24px;
+  color: #526175;
+}
+li {
+  flex: 1;
+  padding-bottom: 10px;
+  font-size: 0.9rem;
+  border-bottom: 3px solid #e2e8f0;
+}
+[aria-current],
+a {
+  color: #1d4ed8;
+  border-color: currentColor;
+  font-weight: 600;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+button {
+  background: #1d4ed8;
+  color: white;
+  border: 0;
+  padding: 11px 20px;
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.back {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+[role='alert'] {
+  color: #b91c1c;
+}
+</style>

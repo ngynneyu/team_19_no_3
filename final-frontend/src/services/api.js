@@ -148,6 +148,17 @@ export function createApiClient({
         signal,
       })
     },
+    openOrderForm({ customerId, signal } = {}) {
+      return request('order-create.php', { query: { customer_id: customerId }, signal })
+    },
+    submitOrderForm({ action, formId, fields, csrfToken, signal }) {
+      const { customer_id, order_date, product_name, quantity, unit_price, payment_status, paid_amount, note } = fields
+      return request('order-create.php', {
+        method: 'POST', csrfToken, signal,
+        json: { action, form_id: formId, customer_id, order_date, product_name, quantity, unit_price,
+          payment_status, paid_amount, note },
+      })
+    },
     searchOrders({ customer, product, signal } = {}) {
       return request('orders.php', { query: { customer, product }, signal })
     },

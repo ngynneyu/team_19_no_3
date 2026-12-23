@@ -84,3 +84,23 @@ foreach ([
 foreach (['https://facebook.com/a', 'https://www.facebook.com/a', 'https://fb.com/a'] as $url) {
     expectSame($url, customer_input($customer + ['facebook_url' => $url])['facebook_url'], "No7 nhận $url");
 }
+
+require_once __DIR__ . '/../../final-api/app/controller/order-input.php';
+
+$order = [
+    'customer_id' => '1', 'product_name' => 'Dịch vụ', 'order_date' => '2024-02-29',
+    'quantity' => '2', 'unit_price' => '100000', 'total_amount' => 1,
+    'payment_status' => '1', 'paid_amount' => '50000',
+];
+$validate = fn(array $changes) => order_input($changes + $order, fn(int $id) => $id === 1);
+foreach ([1 => 0, 2 => 50000, 3 => 200000, 4 => 0] as $status => $paid) {
+    $result = $validate(['payment_status' => $status]);
+    expectSame([200000, $paid], [$result['total_amount'], $result['paid_amount']], "No12 trạng thái $status");
+}
+expectSame(999999999999, $validate(['quantity' => 1001, 'unit_price' => 999000999])['total_amount'], 'No12 đúng trần');
+expectInvalid('form', fn() => $validate(['quantity' => 1000, 'unit_price' => 1000000000]), 'No12 vượt trần');
+expectInvalid('form', fn() => $validate(['payment_status' => 2, 'paid_amount' => 200000]), 'No12 thu bằng tổng');
+foreach (['customer_id' => 2, 'quantity' => true, 'unit_price' => '1.1', 'product_name' => ' ',
+          'payment_status' => 5, 'order_date' => '2025-02-29', 'note' => str_repeat('ế', 1001)] as $key => $value) {
+    expectInvalid($key, fn() => $validate([$key => $value]), "No12 từ chối $key");
+}
