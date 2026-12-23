@@ -2,9 +2,11 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ApiError, api } from '../services/api.js'
 
-const emit = defineEmits(['access-denied'])
+const props = defineProps({ customerId: { type: Number, default: null } })
+const emit = defineEmits(['access-denied', 'not-found'])
+const editing = props.customerId !== null
 const fields = [
-  { key: 'code', label: 'Mã khách hàng', hint: 'Bỏ trống để hệ thống tự sinh mã.' },
+  { key: 'code', label: 'Mã khách hàng', hint: editing ? 'Bắt buộc nhập mã khách hàng.' : 'Bỏ trống để hệ thống tự sinh mã.' },
   { key: 'name', label: 'Tên khách hàng' },
   { key: 'customer_type', label: 'Phân loại' },
   { key: 'email', label: 'Email', type: 'email' },
@@ -30,9 +32,17 @@ function handleError(error) {
       emit('access-denied', error.message)
       return
     }
+    if (editing && error.status === 404) {
+      emit('not-found')
+      return
+    }
     if (['invalid_csrf', 'form_expired'].includes(error.errors.reason)) {
       Object.assign(draft, emptyDraft)
       context.value = null
+      preview.value = null
+      step.value = 'input'
+    }
+    if (error.errors.reason === 'confirmation_required') {
       preview.value = null
       step.value = 'input'
     }
@@ -70,8 +80,12 @@ async function runRequest(operation) {
 
 function openForm() {
   return runRequest(async signal => {
-    const { data } = await api.openCustomerForm({ signal })
-    if (!signal.aborted) context.value = data
+    const { data } = await api.openCustomerForm({ customerId: props.customerId, signal })
+    if (signal.aborted) return
+    if (editing) {
+      for (const { key } of fields) draft[key] = data.fields[key] ?? ''
+    }
+    context.value = data
   })
 }
 
@@ -79,6 +93,7 @@ function submit(action) {
   if (!context.value) return
   return runRequest(async signal => {
     const { data } = await api.submitCustomerForm({
+      customerId: props.customerId,
       action,
       formId: context.value.form_id,
       fields: action === 'validate' ? { ...draft } : preview.value,
@@ -106,15 +121,16 @@ onBeforeUnmount(() => activeRequest?.abort())
 </script>
 
 <template>
-  <main class="workspace-main customer-create">
+  <main class="workspace-main customer-form">
     <a href="#customers" class="back-link"><span class="icon i-arrow-left" aria-hidden="true"></span>Danh sách khách hàng</a>
     <header class="page-header">
-      <h1>Đăng ký khách hàng</h1>
+      <h1>{{ editing ? 'Sửa khách hàng' : 'Đăng ký khách hàng' }}</h1>
       <span class="muted">Bước {{ step === 'input' ? 1 : step === 'confirm' ? 2 : 3 }} / 3</span>
     </header>
     <p v-if="message" role="alert" class="banner banner--error">{{ message }}</p>
     <p v-if="pending" role="status">
-      {{ !context ? 'Đang mở biểu mẫu…' : step === 'confirm' ? 'Đang đăng ký…' : 'Đang kiểm tra thông tin…' }}
+      {{ !context ? 'Đang mở biểu mẫu…' : step === 'confirm'
+        ? (editing ? 'Đang cập nhật…' : 'Đang đăng ký…') : 'Đang kiểm tra thông tin…' }}
     </p>
 
     <div v-if="!context">
@@ -175,22 +191,24 @@ onBeforeUnmount(() => activeRequest?.abort())
       </dl>
       <div class="actions">
         <button type="button" :disabled="pending" @click="edit">Sửa lại</button>
-        <button type="button" class="primary" :disabled="pending" @click="submit('create')">Đăng ký</button>
+        <button type="button" class="primary" :disabled="pending" @click="submit(editing ? 'update' : 'create')">
+          {{ editing ? 'Cập nhật' : 'Đăng ký' }}
+        </button>
       </div>
     </section>
 
     <section class="panel feedback" v-else>
       <span class="icon i-circle-check" aria-hidden="true"></span>
       <h2>Hoàn tất</h2>
-      <p role="status">Bạn đã đăng ký thành công khách hàng {{ result.code }}.</p>
+      <p role="status">Bạn đã {{ editing ? 'cập nhật' : 'đăng ký' }} thành công khách hàng {{ result.code }}.</p>
       <a class="button primary" href="#home">Trở về trang chủ</a>
     </section>
   </main>
 </template>
 
 <style scoped>
-.customer-create { max-width: 1020px; }
-.customer-create > p { margin-bottom: 16px; }
+.customer-form { max-width: 1020px; }
+.customer-form > p { margin-bottom: 16px; }
 .form-grid { display: grid; gap: 18px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wide { grid-column: 1 / -1; }
 .type-option { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; margin-right: 20px; cursor: pointer; font-weight: 550; }

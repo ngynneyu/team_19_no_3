@@ -136,14 +136,21 @@ export function createApiClient({
     searchCustomers({ q, signal } = {}) {
       return request('customers.php', { query: { q }, signal })
     },
-    openCustomerForm({ signal } = {}) {
-      return request('customer-create.php', { signal })
+    openCustomerForm({ customerId = null, signal } = {}) {
+      return request(customerId === null ? 'customer-create.php' : 'customer-edit.php', {
+        query: { id: customerId }, signal,
+      })
     },
-    submitCustomerForm({ action, formId, fields, csrfToken, signal }) {
+    submitCustomerForm({ customerId = null, action, formId, fields, csrfToken, signal }) {
       const { code, name, customer_type, email, phone, facebook_url, note } = fields
-      return request('customer-create.php', {
-        method: 'POST',
-        json: { code, name, customer_type, email, phone, facebook_url, note, action, form_id: formId },
+      const json = { code, name, customer_type, email, phone, facebook_url, note, form_id: formId }
+      if (customerId === null) return request('customer-create.php', {
+        method: 'POST', json: { ...json, action }, csrfToken, signal,
+      })
+      return request('customer-edit.php', {
+        method: action === 'update' ? 'PUT' : 'POST',
+        query: { id: customerId },
+        json,
         csrfToken,
         signal,
       })
