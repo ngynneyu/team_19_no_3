@@ -35,7 +35,7 @@ HTTP 403 có `errors.reason` là `session_required`, `wrong_role` hoặc `invali
 
 | Bàn giao | Vị trí và cách sử dụng |
 | --- | --- |
-| No8 | Hình thức ba bước trong [CustomerCreate.vue](../../../final-frontend/src/components/CustomerCreate.vue), chuẩn hóa trong [customer-input.php](../../../final-api/app/controller/customer-input.php). No8 cần kiểm mã bắt buộc và kiểm trùng có loại trừ chính khách đang sửa. |
+| No8 | Hình thức ba bước trong [CustomerForm.vue](../../../final-frontend/src/components/CustomerForm.vue), chuẩn hóa trong [customer-input.php](../../../final-api/app/controller/customer-input.php). No8 cần kiểm mã bắt buộc và kiểm trùng có loại trừ chính khách đang sửa. |
 | No9 / Uyên | Đề xuất gắn khối chăm sóc trong component màn Chi tiết khách hàng của No9. Component cha truyền `customerId` là `customers.id`. No7 trả ID này ở `data.id`; bảng và khóa ngoại hiện có dùng `customer_id`. PHP của No9 cần kiểm tra ID cùng User từ phiên trước khi đọc/ghi. Chờ thống nhất tên tệp và vị trí ghép với Uyên. |
 
 ## Kết quả trên DB thử và Chrome

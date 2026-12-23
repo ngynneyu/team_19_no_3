@@ -118,6 +118,7 @@ Hưng ghép cập nhật hồ sơ [#46](https://github.com/ngynneyu/team_19_no_3
 - [ ] [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) **B-BB-02 · No7 · T4 · Thêm khách** — Kiểm tên, phân loại và ít nhất một liên hệ. Chuẩn hóa email về chữ thường, điện thoại còn 10–11 chữ số bắt đầu bằng 0, kiểm URL Facebook. Liên hệ trống lưu `NULL`.
   - [ ] Nếu để trống mã, sinh `KH` + 5 chữ số theo user trong giao dịch. Kiểm tra trùng mã, email và điện thoại trong phạm vi user. Thử hai yêu cầu tạo đồng thời và hai user dùng cùng mã.
 - [ ] [#33](https://github.com/ngynneyu/team_19_no_3/issues/33) **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.
+  - [PR #62](https://github.com/ngynneyu/team_19_no_3/pull/62) · [Biên bản nghiệm thu No8](docs/testing/issue-33-no8.md) · Chờ Uyên review.
 - [ ] [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) **B-BB-04 · No9 · T4 · Chi tiết khách** — Hiện thông tin và sáu thẻ gồm số đơn, doanh thu, đã thu, còn phải thu, lần chăm sóc gần nhất, hẹn tiếp theo. Bảng đơn xếp theo ngày đặt giảm dần. Cho sửa khách, mở đơn và tạo đơn với khách đã chọn.
   - [ ] Ghép lịch sử do Uyên làm. Đối chiếu tiền với No11 và cập nhật hai thẻ chăm sóc sau khi thêm hoặc xóa lịch sử. ID của user khác xử lý như không tìm thấy.
 
