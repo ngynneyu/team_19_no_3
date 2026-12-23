@@ -1,16 +1,18 @@
-SHA 7c3f61131c1533e82002f68a3d1195552f547317
+SHA 01e5b17e28a862afd5d2e06eb6155273450b8315
+Tree c35c9a23071a07f49d60708afb149d8bbc8e093e
+No12 | NO35_IPV4=1 | 127.0.0.1:5173 / PHP 18351, 18352
 PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
 PASS 2 Vue No7 Lead 1 NULL
-PASS 3 No11 → No12 defaults, required errors
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors
 PASS 4 foreign URL rejected, no fallback
 PASS 5 validate 200 count=0 unchanged 1	NULL
 PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
 PASS 7 replay 201, count=1
 PASS 8 validate 200 count=1 unchanged 1	NULL
-PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-23 10:18:19
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-23 10:49:48
 PASS 10 replay 201, count=2
-PASS 11 validate 200 count=2 unchanged 2	2026-12-23 10:18:19
-PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-23 10:18:19
+PASS 11 validate 200 count=2 unchanged 2	2026-12-23 10:49:48
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-23 10:49:48
 PASS 13 replay 201, count=3
 PASS 14 Vue No11 3 rows DH000049..51
 PASS 15 customer_id="" 422 customer_id
@@ -58,8 +60,8 @@ PASS 56 KT-02 KH00001 and DH000049 isolated, 3 paid 200000
 PASS 57 deleted after validate 422, SQL 0
 PASS 58 conversion failure 500 rollback 1 NULL 0
 PASS 59 insert failure 500 rollback 1 NULL 0
-PROCESSLIST at +505ms 162	User sleep	DO SLEEP(1.5)
-163	Statistics	SELECT id FROM users WHERE id = ? AND status = 1 FOR UPDATE POST start ms 0 / 152 end [ [ 'DH000052', 1520 ], [ 'DH000053', 3027 ] ]
+PROCESSLIST at +515ms 165	User sleep	DO SLEEP(1.5)
+166	Statistics	SELECT id FROM users WHERE id = ? AND status = 1 FOR UPDATE POST start ms 0 / 155 end [ [ 'DH000052', 1524 ], [ 'DH000053', 3037 ] ]
 PASS 60 two workers two sessions same user same fields, 1 paid 0
 PASS 61 ceiling persisted 999999999999
 PASS 62 guest GET + POST 403 session_required
@@ -70,5 +72,21 @@ PASS 66 F5 clean draft
 PASS 67 network error and retry
 PASS 68 lost create response, Vue retry, SQL count 1
 PASS 69 loading, late A response after B login, empty B and reload
-69/69 passed, Chromium 151.0.7922.34
+PASS 70 375px, leading zeros, draft after 409
+70/70 passed, Chromium 151.0.7922.34
+Removed private instance, sessions and test build
+
+SQL + PHP + api-browser | 127.0.0.1:5173 / PHP 18356, 18357
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+02_customers 3	2	1	3	0
+03_orders_activities PASS	6	1	5	1	15
+04_integration PASS	12	5	14	8
+auth_session ALL 11 ISOLATED INTEGRATION TESTS PASSED!
+logout_home ALL 6 HOME & LOGOUT INTEGRATION TESTS PASSED!
+register ALL PASSED: 90 assertions on DB test35
+PASS 2 CI CORS 204 and GET 422
+Đạt
+OPTIONS · HTTP 204
+GET · HTTP 422 · lỗi trường id
+POST · HTTP 422 · lỗi trường title
 Removed private instance, sessions and test build
