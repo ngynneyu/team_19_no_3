@@ -1,6 +1,6 @@
 # Tiến độ nhóm 19 · Đề No.3 — Quản lý khách hàng (CRM)
 
-**Cập nhật ngày 18/12/2026** · [Repository](https://github.com/ngynneyu/team_19_no_3) · Nhánh `main` · [Hướng dẫn chạy](README.md) · [Quy trình làm việc](CONTRIBUTING.md)
+**Cập nhật ngày 23/12/2026** · [Repository](https://github.com/ngynneyu/team_19_no_3) · Nhánh `main` · [Hướng dẫn chạy](README.md) · [Quy trình làm việc](CONTRIBUTING.md)
 
 **Mốc tiếp theo là T4, ngày 03/01/2027.** Cả 11 issue T2 đã đóng. Nhóm đã giao 13 issue T4 và 12 issue T5. Xem [bảng T4](#t4--03012027), [bảng T5](#t5--10012027) và [phần nâng cao](#7-phần-nâng-cao).
 
@@ -137,6 +137,7 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
 ### T4 · Chăm sóc, tạo và sửa đơn
 
 - [ ] [#34](https://github.com/ngynneyu/team_19_no_3/issues/34) **C-BB-01 · No9 · Lịch sử chăm sóc** — Hiện lịch sử mới nhất trước. Thêm bằng trang Vue riêng, chọn một trong năm hình thức, nhập nội dung tối đa 1.000 ký tự. Thời gian chăm sóc không ở tương lai. Hẹn tiếp theo có thể trống, nếu có phải sau thời gian chăm sóc.
+  - **23/12 · Đang làm, chờ Hưng review** [#56](https://github.com/ngynneyu/team_19_no_3/pull/56). Đã triển khai xem, thêm, xóa lịch sử và đồng bộ hẹn. [#60](https://github.com/ngynneyu/team_19_no_3/pull/60) đã ghép giao diện web và menu bên trái vào nhánh #56. Vinh ghép khối chăm sóc vào trang chi tiết ở [#38](https://github.com/ngynneyu/team_19_no_3/issues/38).
   - [ ] Thêm/xóa và cập nhật `customers.next_contact_at` trong cùng giao dịch. Chỉ lần có `activity_at` mới nhất quyết định hẹn. Thử thêm lùi ngày, bỏ trống hẹn, xóa lần mới nhất và xóa lần cuối cùng.
 - [ ] [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) **C-BB-03 · No12 · Tạo đơn** — Kiểm khách thuộc user, ngày đặt không sau hôm nay, mỗi đơn một sản phẩm hoặc dịch vụ nhập tự do. Số lượng nguyên từ 1 đến 100.000, đơn giá nguyên từ 0 đến 1.000.000.000 đồng. PHP tính lại thành tiền.
   - [ ] Sinh mã `DH` + 6 chữ số theo user. Nếu khách là Lead và đơn không hủy, chuyển thành khách hàng và ghi `converted_at` trong cùng giao dịch với đơn.
@@ -352,6 +353,8 @@ Các ca dưới đây là **kết quả mong đợi**. Xem [biên bản T2](docs
 - [ ] **KT-04 · T4 · Vinh** — Nhập cùng số điện thoại ở hai định dạng. Trong cùng user phải phát hiện trùng, khác user được phép. Thử xóa user có khách, khách có đơn hủy và khách chỉ có lịch sử chăm sóc.
 - [ ] **KT-05 · T4 · Vinh và Uyên** — Tạo đồng thời hai khách hoặc hai đơn cho cùng user. Kiểm mã không trùng. Thử thay thành tiền trên request, thanh toán một phần bằng 0 hoặc bằng tổng, đơn hủy và chuyển Lead.
 - [ ] **KT-06 · T4/T5 · Uyên** — Tạo hai lần chăm sóc có hẹn khác nhau rồi thêm một lần lùi ngày. Hẹn hiện tại không đổi. Xóa lần mới nhất phải khôi phục hẹn của lần kế tiếp. Xóa hết thì hẹn trống.
+  - **22/12 · Trước UI** — [Bản 705724e](https://github.com/ngynneyu/team_19_no_3/commit/705724e) đạt 116/116 ca Edge → PHP → MySQL cho #34, gồm kiểm tra quyền (KT-02) và đồng bộ hẹn (KT-06). [Bảng kết quả trong #56](https://github.com/ngynneyu/team_19_no_3/pull/56).
+  - **23/12 · Sau UI** — [CI của db09ea0](https://github.com/ngynneyu/team_19_no_3/actions/runs/51115446683) đạt 2/2. Local đạt 176/176 test Vue và build. Trên Edge → Vue → PHP → MariaDB với bản sao dữ liệu T2, đã thử đăng nhập, chuyển giữa Khách hàng, Đơn hàng và Trang chủ, mở No9 bằng URL, hủy và thêm chăm sóc có hẹn. Tải lại thấy hẹn mới. Xóa rồi tải lại khôi phục cả hai thẻ, SQL còn 48 dòng lịch sử như ban đầu. **Đã chạy lại đầy đủ trên UI mới ở 30b0732, kết quả cuối 116/116 đạt, không bỏ qua**. Lượt đầu đạt 101 ca, 15 ca dùng bộ chọn cũ đã chạy lại và đạt sau khi cập nhật theo UI mới. [Biên bản và kết quả từng ca](docs/testing/no9-ui-regression-20261223.md).
 - [ ] **KT-07 · T4/T5 · Uyên** — Thử hơn 10 đơn, đổi kích thước trang và đối chiếu dòng tổng. Kiểm doanh thu theo ngày đặt, tháng không có giao dịch, top 5, bộ lọc 24/25 tháng và công nợ hiện tại.
 - [ ] **KT-08 · T5 · Hưng và Uyên** — Kiểm hẹn hôm qua, cuối hôm nay và ngày mai. Mở “Xem tất cả” từ cả hai bảng. Kiểm đúng điều kiện lọc, số tổng, trạng thái rỗng và giới hạn 10 dòng mỗi bảng.
 - [ ] **KT-09 · T5 · Vinh** — Chạy lại demo từ bản clone sạch, kiểm hướng dẫn, dữ liệu mẫu, tài khoản, phiên đăng nhập và lỗi biểu mẫu. Tổng hợp kết quả của cả ba người.

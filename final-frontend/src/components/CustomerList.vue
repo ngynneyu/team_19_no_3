@@ -63,213 +63,93 @@ onBeforeUnmount(() => activeRequest?.abort())
 </script>
 
 <template>
-  <main class="customers-page">
-    <div class="customers-layout">
-      <header class="page-header">
-        <a href="#home">← Về trang chủ</a>
+  <main class="workspace-main">
+    <header class="page-header">
+      <div>
         <h1>Khách hàng</h1>
-        <a class="add-customer" href="#customers/new">+ Đăng ký khách hàng</a>
-      </header>
+        <p>Chọn tên khách hàng để xem lịch sử chăm sóc.</p>
+      </div>
+      <a class="button primary" href="#customers/new">
+        <span class="icon i-plus" aria-hidden="true"></span>Đăng ký khách hàng
+      </a>
+    </header>
 
-      <section class="customers-panel" aria-label="Danh sách khách hàng">
-        <form class="search-form" @submit.prevent="loadCustomers(keyword.trim())">
-          <div class="search-field">
-            <label for="customer-keyword">Từ khóa</label>
-            <input
-              id="customer-keyword"
-              v-model="keyword"
-              type="search"
-              maxlength="100"
-              placeholder="Tìm theo mã, tên, email hoặc SĐT"
-            />
+    <section class="panel" aria-label="Danh sách khách hàng">
+      <form class="search-form" @submit.prevent="loadCustomers(keyword.trim())">
+        <div class="search-field">
+          <label for="customer-keyword" class="sr-only">Từ khóa tìm khách hàng</label>
+          <div class="field-icon">
+            <span class="icon i-search" aria-hidden="true"></span>
+            <input id="customer-keyword" v-model="keyword" type="search" maxlength="100"
+              placeholder="Mã, tên, email hoặc SĐT" />
           </div>
-          <button type="submit" class="primary">Tìm kiếm</button>
-          <button type="button" :disabled="!keyword && !searchedKeyword" @click="clearKeyword">
-            Xóa từ khóa
-          </button>
-        </form>
-
-        <p v-if="loading" class="feedback" role="status">Đang tải dữ liệu…</p>
-        <div v-else-if="errorMessage" class="feedback feedback-error" role="alert">
-          <p>{{ errorMessage }}</p>
-          <button type="button" @click="loadCustomers(searchedKeyword)">Thử lại</button>
         </div>
-        <template v-else>
-          <p class="result-count" role="status">{{ total }} kết quả</p>
-          <p v-if="items.length === 0" class="feedback">
-            {{ searchedKeyword ? 'Không tìm thấy khách hàng khớp với từ khóa.' : 'Bạn chưa có khách hàng nào.' }}
-          </p>
-          <div v-else class="table-scroll" tabindex="0" aria-label="Bảng kết quả tìm kiếm khách hàng">
-            <table aria-label="Kết quả tìm kiếm khách hàng">
-              <thead>
-                <tr>
-                  <th scope="col">Mã khách hàng</th>
-                  <th scope="col">Họ tên</th>
-                  <th scope="col">Phân loại</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Số điện thoại</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="customer in items" :key="customer.id">
-                  <td class="customer-code">{{ customer.code }}</td>
-                  <th scope="row">{{ customer.name }}</th>
-                  <td>
-                    <span :class="['customer-type', { lead: customer.customer_type === 1 }]">
-                      {{ customer.customer_type === 1 ? 'Lead' : 'Khách hàng' }}
-                    </span>
-                  </td>
-                  <td>{{ customer.email ?? '—' }}</td>
-                  <td>{{ customer.phone ?? '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </template>
-      </section>
-    </div>
+        <button type="submit" class="primary">Tìm kiếm</button>
+        <button type="button" :disabled="!keyword && !searchedKeyword" @click="clearKeyword">Xóa từ khóa</button>
+      </form>
+
+      <p v-if="loading" class="feedback" role="status">Đang tải dữ liệu…</p>
+      <div v-else-if="errorMessage" class="feedback" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button type="button" @click="loadCustomers(searchedKeyword)">Thử lại</button>
+      </div>
+      <template v-else>
+        <p class="result-count" role="status">{{ total }} kết quả</p>
+        <p v-if="items.length === 0" class="feedback">
+          <span class="icon i-users-round" aria-hidden="true"></span>
+          {{ searchedKeyword ? 'Không tìm thấy khách hàng khớp với từ khóa.' : 'Bạn chưa có khách hàng nào.' }}
+        </p>
+        <div v-else class="table-scroll" tabindex="0" role="region" aria-label="Bảng kết quả tìm kiếm khách hàng">
+          <table aria-label="Kết quả tìm kiếm khách hàng">
+            <thead>
+              <tr>
+                <th scope="col">Họ tên</th>
+                <th scope="col">Mã khách hàng</th>
+                <th scope="col">Phân loại</th>
+                <th scope="col">Email</th>
+                <th scope="col">Số điện thoại</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="customer in items" :key="customer.id">
+                <th scope="row">
+                  <a :href="'#customer?id=' + customer.id">
+                    <span class="initial" aria-hidden="true">{{ customer.name.trim().charAt(0).toUpperCase() }}</span>
+                    {{ customer.name }}
+                  </a>
+                </th>
+                <td class="row-note">{{ customer.code }}</td>
+                <td class="row-status">
+                  <span :class="['badge', { lead: customer.customer_type === 1 }]">
+                    {{ customer.customer_type === 1 ? 'Lead' : 'Khách hàng' }}
+                  </span>
+                </td>
+                <td data-label="Email">{{ customer.email ?? '—' }}</td>
+                <td data-label="Điện thoại">{{ customer.phone ?? '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
   </main>
 </template>
 
 <style scoped>
-.customers-page {
-  min-height: 100vh;
-  box-sizing: border-box;
-  padding: clamp(16px, 4vw, 48px);
-  background: #f5f7fb;
-  color: #1f2937;
-  font-family: system-ui, -apple-system, sans-serif;
+.search-field input { margin-top: 0; }
+tbody a { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 700; min-height: 44px; }
+tbody a:hover { color: var(--primary); }
+.initial { display: grid; place-items: center; background: #e2eeff; color: var(--primary); width: 35px; height: 35px; border-radius: 50%; }
+tr:nth-child(3n + 2) .initial { background: #dff6ee; color: var(--success); }
+tr:nth-child(3n) .initial { background: #fff0d7; color: #995203; }
+tbody th { padding-block: 9px; }
+@media (max-width: 700px) {
+  tbody a { font-size: .95rem; }
+  .initial { flex: none; }
+  .row-note { margin: -6px 0 5px 46px; font-size: .8rem; }
 }
-.customers-layout {
-  max-width: 1100px;
-  margin: 0 auto;
-}
-.page-header {
-  margin-bottom: 24px;
-}
-.page-header a {
-  color: #1d4ed8;
-  font-size: 0.875rem;
-}
-.page-header .add-customer {
-  display: inline-block;
-  margin-top: 10px;
-  font-weight: 600;
-}
-.page-header h1 {
-  margin: 8px 0 0;
-  font-size: clamp(1.65rem, 4vw, 2.25rem);
-  letter-spacing: -0.025em;
-}
-.customers-panel {
-  padding: clamp(12px, 3vw, 24px);
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
-}
-.search-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px;
-}
-.search-field {
-  flex: 1 1 250px;
-  display: grid;
-  gap: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.search-field input,
-button {
-  box-sizing: border-box;
-  min-height: 42px;
-  padding: 9px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-}
-button {
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-button:hover:not(:disabled) {
-  background: #f1f5ff;
-}
-button.primary {
-  border-color: #1d4ed8;
-  background: #2563eb;
-  color: #fff;
-}
-button.primary:hover {
-  background: #1d4ed8;
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.result-count {
-  margin: 22px 0 10px;
-  color: #475569;
-  font-size: 0.875rem;
-}
-.table-scroll {
-  overflow-x: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-th,
-td {
-  padding: 12px 14px;
-  text-align: left;
-  white-space: nowrap;
-}
-thead {
-  background: #f1f5f9;
-  color: #475569;
-}
-tbody tr {
-  border-top: 1px solid #e5e7eb;
-}
-tbody tr:hover {
-  background: #f8fafc;
-}
-.customer-code {
-  font-variant-numeric: tabular-nums;
-  color: #475569;
-}
-.customer-type {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
-  font-weight: 600;
-}
-.customer-type.lead {
-  background: #ffedd5;
-  color: #9a3412;
-}
-.feedback {
-  margin: 16px 0 0;
-  padding: 14px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  color: #475569;
-}
-.feedback-error {
-  background: #fef2f2;
-  color: #991b1b;
-}
-.feedback-error p {
-  margin: 0 0 8px;
+@media (max-width: 370px) {
+  .initial { display: none; }
+  .row-note { margin-left: 0; }
 }
 </style>

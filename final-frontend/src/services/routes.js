@@ -2,11 +2,26 @@ export const ROUTE_ACCESS = Object.freeze({
   home: ['admin', 'user'],
   users: ['admin'],
   customers: ['user'],
+  customer: ['user'],
+  'activity-new': ['user'],
   'customers/new': ['user'],
   orders: ['user'],
   reports: ['user'],
   profile: ['user'],
 })
+
+export function parseHashRoute(hash) {
+  const [path, ...query] = hash.replace(/^#/, '').split('?')
+  const route = path.trim().toLowerCase() || 'home'
+  const params = new URLSearchParams(query.join('?'))
+  return { route, params }
+}
+
+export function activityCustomerId({ route, params }) {
+  const ids = params.getAll(route === 'customer' ? 'id' : 'customer_id')
+  if (ids.length !== 1 || !/^[1-9]\d{0,9}$/.test(ids[0]) || Number(ids[0]) > 2147483647) return null
+  return Number(ids[0])
+}
 
 export const PROTECTED_ROUTES = new Set(Object.keys(ROUTE_ACCESS))
 
