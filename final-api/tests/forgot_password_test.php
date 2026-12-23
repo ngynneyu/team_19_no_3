@@ -309,7 +309,8 @@ try {
         'không có @' => 'admin01',
         'thiếu tên miền' => 'user@',
         'có khoảng trắng' => 'user name@example.test',
-        'quá 100 ký tự' => str_repeat('a', 90) . '@example.test',
+        'local-part quá 64 ký tự' => str_repeat('a', 65) . '@example.test',
+        'tổng quá 254 ký tự' => str_repeat('a', 64) . '@' . str_repeat('b', 60) . '.' . str_repeat('c', 60) . '.' . str_repeat('d', 60) . '.' . str_repeat('e', 10) . '.test',
         'có ký tự xuống dòng' => "user@example.test
 ",
     ];
@@ -324,13 +325,14 @@ try {
     same(0, (int) $activeAfterInvalid['reset_requested'], 'Email trống/sai/thiếu CSRF không ghi reset_requested');
     same(null, $activeAfterInvalid['reset_requested_at'], 'Email trống/sai/thiếu CSRF không ghi reset_requested_at');
 
-    // 3. Uniform response across all 5 email types
+    // 3. Uniform response across all 6 email types (including valid 105-char email)
     $expectedRaw = null;
     $targets = [
         'user hoạt động' => $activeEmail,
         'user chưa kích hoạt' => $inactiveEmail,
         'user bị khóa' => $lockedEmail,
         'email lạ' => $unknownEmail,
+        'email hợp lệ dài 105 ký tự' => str_repeat('a', 50) . '@' . str_repeat('b', 41) . '.example.test',
         'admin login_id dạng email' => $adminEmail,
     ];
     foreach ($targets as $label => $email) {
@@ -386,9 +388,11 @@ try {
     $t0 = time() - 700;
     $rlSidFile = $tmpDir . '/sid_rl.txt';
     // Invalid request first should NOT consume quota
-    runWorker(['mode' => 'csrf_issue', 'session_id_out_file' => $rlSidFile], $tmpDir); $rlSidInit = is_file($rlSidFile) ? trim((string) file_get_contents($rlSidFile)) : ''; ok($rlSidInit !== '', 'Khởi tạo phiên riêng cho test giới hạn'); $rlInvalid = runWorker(['session_id' => $rlSidInit, 'now_ts' => $t0, 'input' => ['email' => 'bad']], $tmpDir);
+    runWorker(['mode' => 'csrf_issue', 'session_id_out_file' => $rlSidFile], $tmpDir);
     $rlSid = is_file($rlSidFile) ? trim((string) file_get_contents($rlSidFile)) : '';
+    ok($rlSid !== '', 'Khởi tạo phiên riêng cho test giới hạn');
     $sessionIds[] = $rlSid;
+    $rlInvalid = runWorker(['session_id' => $rlSid, 'now_ts' => $t0, 'input' => ['email' => 'bad']], $tmpDir);
     same(422, $rlInvalid['code'], 'Email sai trong phiên giới hạn trả 422');
 
     // 5 valid requests with different emails at t0

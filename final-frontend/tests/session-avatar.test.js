@@ -2037,3 +2037,134 @@ test('No3 tab #register giữ nháp khi storage trả 401, hủy form cũ và ch
   assert.equal(appState.currentRoute.value, 'profile')
   assert.equal(win.location.hash, '#profile')
 })
+
+test('No1 tab khác đăng xuất khi đang ở #forgot-password làm mới form quên mật khẩu và xóa thông tin đăng nhập cũ', async (t) => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const stub = defineComponent({ render: () => h('div') })
+
+  let sessionReads = 0
+  let forgotMounted = 0
+  let forgotUnmounted = 0
+  let emitBackToLogin = null
+
+  const ForgotPasswordFormStub = defineComponent({
+    name: 'ForgotPasswordForm',
+    emits: ['back-to-login'],
+    setup(_props, { emit }) {
+      forgotMounted += 1
+      emitBackToLogin = () => emit('back-to-login')
+      vue.onBeforeUnmount(() => {
+        forgotUnmounted += 1
+      })
+      return () => h('div', { id: 'forgot-stub' }, 'Quên mật khẩu')
+    },
+  })
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'no1-forgot-storage-logout',
+    {
+      vue,
+      routesModule,
+      AppHeader: stub,
+      CustomerList: stub,
+      OrderList: stub,
+      ForgotPasswordForm: ForgotPasswordFormStub,
+      apiModule: {
+        ...apiModule,
+        api: {
+          async getSession() {
+            sessionReads += 1
+            throw new apiModule.ApiError('http', { status: 401, message: 'Chưa đăng nhập.' })
+          },
+        },
+      },
+    }
+  )
+
+  const listeners = {}
+  const docListeners = {}
+  const win = {
+    location: { pathname: '/', search: '', hash: '' },
+    history: {
+      replaceState(_state, _title, nextUrl = '') {
+        const hashIdx = String(nextUrl).indexOf('#')
+        win.location.hash = hashIdx >= 0 ? String(nextUrl).slice(hashIdx) : ''
+      },
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener(name, fn) { listeners[name] = fn },
+    removeEventListener(name, fn) {
+      if (listeners[name] === fn) delete listeners[name]
+    },
+  }
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener(name, fn) { docListeners[name] = fn },
+    removeEventListener(name, fn) {
+      if (docListeners[name] === fn) delete docListeners[name]
+    },
+  }
+
+  globalThis.window = win
+  globalThis.document = doc
+  let appState
+  const RootHarness = defineComponent({
+    setup() {
+      const state = App.setup({}, { emit() {}, expose() {} })
+      appState = state
+      return state
+    },
+    render: App.render,
+  })
+  const rootEl = makeRootContainer()
+  const app = createHeadlessApp(RootHarness)
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  })
+
+  const flush = async () => {
+    await Promise.resolve()
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+  }
+
+  app.mount(rootEl)
+  await flush()
+  assert.equal(appState.checkingSession.value, false)
+
+  // 1. Nhập thông tin đăng nhập rồi chuyển sang #forgot-password
+  appState.form.identifier = 'user@example.test'
+  appState.form.password = 'secret123'
+  appState.openForgotPassword()
+  await flush()
+  assert.equal(appState.currentRoute.value, 'forgot-password')
+  assert.equal(win.location.hash, '#forgot-password')
+  assert.equal(forgotMounted, 1)
+  assert.equal(forgotUnmounted, 0)
+
+  // 2. Tab khác đăng xuất -> storage event remount form quên mật khẩu và xóa form đăng nhập cũ
+  listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'logout_other_tab' })
+  await flush()
+  assert.equal(sessionReads, 2)
+  assert.equal(forgotUnmounted, 1)
+  assert.equal(forgotMounted, 2)
+  assert.equal(appState.form.identifier, '')
+  assert.equal(appState.form.password, '')
+  assert.equal(appState.bannerMessage.value, '')
+
+  // 3. Quay về Đăng nhập -> không còn thông tin đăng nhập hay mật khẩu cũ
+  emitBackToLogin()
+  await flush()
+  assert.equal(win.location.hash, '')
+  assert.notEqual(appState.currentRoute.value, 'forgot-password')
+  assert.equal(appState.form.identifier, '')
+  assert.equal(appState.form.password, '')
+  assert.match(serializeNode(rootEl), /Đăng nhập/)
+  assert.doesNotMatch(serializeNode(rootEl), /secret123/)
+})

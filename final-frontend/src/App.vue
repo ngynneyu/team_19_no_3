@@ -591,6 +591,8 @@ async function onStorageSync(event) {
   }
   if (!currentAccount.value) {
     forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
     if (currentRoute.value !== 'register' && !activityLoginReason) {
       clearErrors()
     }

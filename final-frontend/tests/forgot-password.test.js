@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/services/api.js'
 import {
+  FORGOT_PASSWORD_SERVER_ERROR_MESSAGE,
   createForgotPasswordFlow,
   createInitialForgotPasswordState,
 } from '../src/services/forgotPasswordFlow.js'
@@ -219,4 +220,83 @@ test('flow bỏ phản hồi cũ khi đổi phiên (resetSession) và khi rời 
   assert.equal(flow.state.bannerMessage, '')
   assert.equal(flow.state.email, '')
   assert.equal(flow.state.submitting, false)
+})
+
+test('flow ẩn chi tiết lỗi 5xx, hiện thông báo chung tiếng Việt và giữ nút Thử lại', async () => {
+  let attempt = 0
+  const flow = createForgotPasswordFlow({
+    apiClient: {
+      async getCsrfToken() {
+        return envelope({ data: { csrf_token: 'csrf-5xx' } })
+      },
+      async requestPasswordReset() {
+        attempt += 1
+        if (attempt === 1) {
+          throw new ApiError('http', {
+            status: 500,
+            code: 500,
+            message: 'SQLSTATE[HY000]: Check database and PHP logs',
+            errors: {},
+          })
+        }
+        if (attempt === 2) {
+          throw new ApiError('http', {
+            status: 503,
+            code: 503,
+            message: 'DB unavailable - inspect php_error.log',
+            errors: {},
+          })
+        }
+        return envelope({ message: 'Đã ghi nhận yêu cầu.', data: null })
+      },
+    },
+  })
+
+  flow.state.email = 'user@example.test'
+  assert.equal(await flow.submit(), false)
+  assert.equal(flow.state.bannerType, 'error')
+  assert.equal(flow.state.bannerMessage, FORGOT_PASSWORD_SERVER_ERROR_MESSAGE)
+  assert.doesNotMatch(flow.state.bannerMessage, /SQLSTATE|database|PHP logs/i)
+  assert.equal(flow.state.canRetry, true)
+  assert.equal(flow.state.submitting, false)
+  assert.equal(flow.state.email, 'user@example.test')
+
+  assert.equal(await flow.submit(), false)
+  assert.equal(flow.state.bannerMessage, FORGOT_PASSWORD_SERVER_ERROR_MESSAGE)
+  assert.doesNotMatch(flow.state.bannerMessage, /unavailable|php_error/i)
+  assert.equal(flow.state.canRetry, true)
+  assert.equal(flow.state.submitting, false)
+
+  assert.equal(await flow.submit(), true)
+  assert.equal(flow.state.bannerType, 'success')
+  assert.equal(flow.state.canRetry, false)
+  assert.equal(flow.state.email, '')
+})
+
+test('flow ẩn chi tiết lỗi 5xx từ csrf.php và cho phép thử lại', async () => {
+  let csrfAttempt = 0
+  const flow = createForgotPasswordFlow({
+    apiClient: {
+      async getCsrfToken() {
+        csrfAttempt += 1
+        if (csrfAttempt === 1) {
+          throw new ApiError('http', { status: 502, code: 502, message: 'Check PHP logs', errors: {} })
+        }
+        return envelope({ data: { csrf_token: 'csrf-recovered' } })
+      },
+      async requestPasswordReset() {
+        return envelope({ message: 'OK', data: null })
+      },
+    },
+  })
+
+  flow.state.email = 'csrf5xx@example.test'
+  assert.equal(await flow.submit(), false)
+  assert.equal(flow.state.bannerMessage, FORGOT_PASSWORD_SERVER_ERROR_MESSAGE)
+  assert.doesNotMatch(flow.state.bannerMessage, /PHP logs/i)
+  assert.equal(flow.state.canRetry, true)
+  assert.equal(flow.state.submitting, false)
+
+  assert.equal(await flow.submit(), true)
+  assert.equal(flow.state.canRetry, false)
 })

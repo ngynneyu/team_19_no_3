@@ -30,7 +30,6 @@ function validate_forgot_password_email(array $input): string
 
     if (
         preg_match('/[\x00-\x1F\x7F]/', $rawEmail) === 1
-        || mb_strlen($email, 'UTF-8') > FORGOT_PASSWORD_MAX_EMAIL_LENGTH
         || filter_var($email, FILTER_VALIDATE_EMAIL) === false
     ) {
         throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu.', ['email' => 'Email không đúng định dạng.']);
@@ -70,7 +69,9 @@ class ForgotPasswordController
             throw new ApiException(429, FORGOT_PASSWORD_RATE_LIMIT_MESSAGE);
         }
 
-        $this->model->markResetRequestedIfActive($email);
+        if (mb_strlen($email, 'UTF-8') <= FORGOT_PASSWORD_MAX_EMAIL_LENGTH) {
+            $this->model->markResetRequestedIfActive($email);
+        }
 
         $recentAttempts[] = $nowTs;
         $_SESSION[FORGOT_PASSWORD_SESSION_KEY] = $recentAttempts;

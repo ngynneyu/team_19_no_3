@@ -1,4 +1,5 @@
 export const FORGOT_PASSWORD_ROUTE = 'forgot-password'
+export const FORGOT_PASSWORD_SERVER_ERROR_MESSAGE = 'Máy chủ gặp lỗi. Vui lòng thử lại.'
 
 export function createInitialForgotPasswordState() {
   return {
@@ -97,17 +98,22 @@ export function createForgotPasswordFlow({
       }
       state.bannerType = 'error'
       if (error?.kind === 'http') {
-        state.bannerMessage = error.message
-        if (error.status === 422 && error.errors) {
-          state.emailError = error.errors.email || ''
-          state.canRetry = false
-        } else if (error.status === 429) {
-          state.canRetry = false
-        } else if (error.status === 403 && error.errors?.reason === 'invalid_csrf') {
-          csrfToken = ''
+        if (error.status >= 500) {
+          state.bannerMessage = FORGOT_PASSWORD_SERVER_ERROR_MESSAGE
           state.canRetry = true
         } else {
-          state.canRetry = error.status >= 500
+          state.bannerMessage = error.message
+          if (error.status === 422 && error.errors) {
+            state.emailError = error.errors.email || ''
+            state.canRetry = false
+          } else if (error.status === 429) {
+            state.canRetry = false
+          } else if (error.status === 403 && error.errors?.reason === 'invalid_csrf') {
+            csrfToken = ''
+            state.canRetry = true
+          } else {
+            state.canRetry = false
+          }
         }
       } else {
         state.bannerMessage = error?.message || 'Không thể nhận dữ liệu từ API. Vui lòng thử lại.'
