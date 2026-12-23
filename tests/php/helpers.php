@@ -84,3 +84,21 @@ foreach ([
 foreach (['https://facebook.com/a', 'https://www.facebook.com/a', 'https://fb.com/a'] as $url) {
     expectSame($url, customer_input($customer + ['facebook_url' => $url])['facebook_url'], "No7 nhận $url");
 }
+
+expectInvalid('code', fn() => customer_input($customer, requireCode: true), 'No8 bắt buộc có mã khách hàng');
+expectInvalid('code', fn() => customer_input($customer + ['code' => '  '], requireCode: true), 'No8 từ chối mã chỉ có khoảng trắng');
+expectSame('KH-123', customer_input($customer + ['code' => ' KH-123 '], requireCode: true)['code'], 'No8 nhận mã hợp lệ');
+
+$maxEmail = str_repeat('a', 64) . '@' . str_repeat('b', 30) . '.test';
+$maxFacebook = 'https://facebook.com/' . str_repeat('c', 234);
+$maxValues = customer_input([
+    'code' => str_repeat('A', 20), 'name' => str_repeat('ế', 100), 'customer_type' => '2',
+    'email' => strtoupper($maxEmail), 'phone' => '0901 234.567-8',
+    'facebook_url' => $maxFacebook, 'note' => str_repeat('ế', 1000),
+], requireCode: true);
+expectSame(
+    [20, 100, 2, 100, $maxEmail, '09012345678', 255, 1000],
+    [strlen($maxValues['code']), mb_strlen($maxValues['name']), $maxValues['customer_type'], strlen($maxValues['email']),
+        $maxValues['email'], $maxValues['phone'], strlen($maxValues['facebook_url']), mb_strlen($maxValues['note'])],
+    'No8 chấp nhận và chuẩn hóa các trường ở giới hạn tối đa của No7'
+);

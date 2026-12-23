@@ -43,7 +43,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         throw new ApiException(409, 'Biểu mẫu này đã được lưu. Vui lòng mở biểu mẫu mới.', ['reason' => 'form_expired']);
     }
     if ($action === 'validate') {
-        $customers->validateRegistration($userId, $values);
+        $customers->validateCustomer($userId, $values);
         json_response(true, 'Thông tin hợp lệ.', $values);
     }
     // The session lock also serializes repeated submissions of the same form.
