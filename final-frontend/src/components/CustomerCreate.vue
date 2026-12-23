@@ -106,10 +106,13 @@ onBeforeUnmount(() => activeRequest?.abort())
 </script>
 
 <template>
-  <main class="customer-create">
-    <a href="#customers">← Danh sách khách hàng</a>
-    <h1>Đăng ký khách hàng</h1>
-    <p v-if="message" role="alert" class="field-error">{{ message }}</p>
+  <main class="workspace-main customer-create">
+    <a href="#customers" class="back-link"><span class="icon i-arrow-left" aria-hidden="true"></span>Danh sách khách hàng</a>
+    <header class="page-header">
+      <h1>Đăng ký khách hàng</h1>
+      <span class="muted">Bước {{ step === 'input' ? 1 : step === 'confirm' ? 2 : 3 }} / 3</span>
+    </header>
+    <p v-if="message" role="alert" class="banner banner--error">{{ message }}</p>
     <p v-if="pending" role="status">
       {{ !context ? 'Đang mở biểu mẫu…' : step === 'confirm' ? 'Đang đăng ký…' : 'Đang kiểm tra thông tin…' }}
     </p>
@@ -117,11 +120,11 @@ onBeforeUnmount(() => activeRequest?.abort())
     <div v-if="!context">
       <button v-if="!pending" type="button" @click="openForm">Thử mở lại biểu mẫu</button>
     </div>
-    <form v-else-if="step === 'input'" novalidate @submit.prevent="submit('validate')">
+    <form class="panel panel-body" v-else-if="step === 'input'" novalidate @submit.prevent="submit('validate')">
       <h2>Nhập thông tin</h2>
       <p v-if="errors.contact" role="alert" class="field-error">{{ errors.contact }}</p>
-      <fieldset :disabled="pending">
-        <div v-for="field in fields" :key="field.key" class="form-field">
+      <fieldset class="form-grid" :disabled="pending">
+        <div v-for="field in fields" :key="field.key" :class="['form-field', { wide: ['customer_type', 'facebook_url', 'note'].includes(field.key) }]">
           <fieldset v-if="field.key === 'customer_type'" :aria-describedby="errors[field.key] ? 'error-customer_type' : undefined">
             <legend>{{ field.label }}</legend>
             <label v-for="(label, value) in customerTypes" :key="value" class="type-option">
@@ -153,13 +156,15 @@ onBeforeUnmount(() => activeRequest?.abort())
             {{ errors[field.key] }}
           </p>
         </div>
-        <button type="submit" class="primary">Xác nhận</button>
+        <div class="actions wide">
+          <button type="submit" class="primary">Xác nhận<span class="icon i-arrow-right" aria-hidden="true"></span></button>
+        </div>
       </fieldset>
     </form>
 
-    <section v-else-if="step === 'confirm'">
+    <section class="panel panel-body" v-else-if="step === 'confirm'">
       <h2>Xác nhận thông tin</h2>
-      <dl>
+      <dl class="confirm-list">
         <div v-for="field in fields" :key="field.key">
           <dt>{{ field.label }}</dt>
           <dd>
@@ -174,56 +179,28 @@ onBeforeUnmount(() => activeRequest?.abort())
       </div>
     </section>
 
-    <section v-else>
+    <section class="panel feedback" v-else>
+      <span class="icon i-circle-check" aria-hidden="true"></span>
       <h2>Hoàn tất</h2>
       <p role="status">Bạn đã đăng ký thành công khách hàng {{ result.code }}.</p>
-      <a href="#home">Trở về trang chủ</a>
+      <a class="button primary" href="#home">Trở về trang chủ</a>
     </section>
   </main>
 </template>
 
 <style scoped>
-.customer-create {
-  box-sizing: border-box;
-  max-width: 720px;
-  margin: 24px auto;
-  padding: clamp(16px, 4vw, 32px);
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  color: #1e293b;
-  font-family: system-ui, sans-serif;
+.customer-create { max-width: 1020px; }
+.customer-create > p { margin-bottom: 16px; }
+.form-grid { display: grid; gap: 18px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wide { grid-column: 1 / -1; }
+.type-option { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; margin-right: 20px; cursor: pointer; font-weight: 550; }
+.form-grid .actions { margin-top: 0; }
+.actions { border-top: 1px solid var(--line); padding-top: 20px; }
+.feedback p { margin-block: 12px; }
+.feedback .button { margin: 6px; }
+.feedback .icon { color: var(--success); }
+@media (max-width: 650px) {
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .type-option { margin-right: 0; display: flex; }
 }
-h1 { margin-bottom: 0.5rem; }
-h2 { font-size: 1.2rem; }
-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend, .form-field > label, dt { font-weight: 600; }
-.form-field { display: grid; gap: 4px; margin-bottom: 14px; }
-.type-option { display: inline-flex; align-items: center; gap: 4px; margin-right: 16px; }
-small { color: #475569; }
-input:not([type="radio"]), textarea {
-  box-sizing: border-box;
-  width: 100%;
-  border: 1px solid #94a3b8;
-  border-radius: 6px;
-  padding: 9px 12px;
-  font: inherit;
-}
-textarea { resize: vertical; }
-.field-error { margin: 0 0 4px; color: #991b1b; }
-[aria-invalid="true"] { border-color: #b91c1c; }
-dl > div { display: grid; gap: 3px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
-dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-button {
-  padding: 9px 14px;
-  border: 1px solid #94a3b8;
-  border-radius: 6px;
-  background: white;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.primary { background: #1d4ed8; border-color: #1d4ed8; color: white; }
-button:disabled, fieldset:disabled button { opacity: 0.6; cursor: wait; }
 </style>

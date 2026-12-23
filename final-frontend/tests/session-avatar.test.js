@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import { createRenderer, defineComponent, h, nextTick, reactive } from 'vue'
-import { resolveBackendAssetUrl } from '../src/services/api.js'
+import { ApiError, createApiClient, resolveBackendAssetUrl } from '../src/services/api.js'
 
 const { createApp: createHeadlessApp } = createRenderer({
   patchProp(el, key, _prevValue, nextValue) {
@@ -153,14 +153,18 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   const renderFn = new Function('__deps', `${renderCode}; return render;`)(extraDeps)
 
   let scriptCode = scriptCompiled.content
+    .replace(/^import ActivityForm from .*$/gm, 'const ActivityForm = __deps.ActivityForm')
+    .replace(/^import \{([^}]+)\} from '\.\.\/services\/activity\.js'/gm, 'const {$1} = __deps.activity')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
+    .replace(/^import\s+CustomerActivities\s+from\s+["\x27]\.\/components\/CustomerActivities\.vue["\x27]/gm, 'const CustomerActivities = __deps.CustomerActivities')
     .replace(/^import\s+CustomerCreate\s+from\s+["\x27]\.\/components\/CustomerCreate\.vue["\x27]/gm, 'const CustomerCreate = __deps.CustomerCreate')
     .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/order\.js["\x27]/gm, 'const {$1} = __deps.orderModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
@@ -170,6 +174,1296 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     { ...extraDeps, render: renderFn }
   )
 }
+
+async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub()) {
+  const { doc, win } = browser
+  const events = {}
+  win.addEventListener = (name, handler) => { events[name] = handler }
+  doc.addEventListener = (name, handler) => { events[name] = handler }
+  win.location.hash = hash
+  globalThis.window = win
+  globalThis.document = doc
+  const stub = defineComponent({ render: () => h('div') })
+  const deps = {
+    vue: await import('vue'),
+    routesModule: await import('../src/services/routes.js'),
+    apiModule: { ...await import('../src/services/api.js'), api },
+    activity: await import('../src/services/activity.js'),
+    AppHeader: stub, CustomerList: stub, OrderList: stub,
+    ActivityForm: defineComponent({
+      emits: ['save'],
+      setup(_, { emit }) {
+        return () => h('button', { onClick: () => emit('save', { content: 'Bản nháp' }) }, 'Lưu')
+      },
+    }),
+  }
+  const load = (name) => loadSfcComponent(
+    fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
+  )
+  deps.CustomerActivities = await load('components/CustomerActivities')
+  if (hash === '#customers/new') deps.CustomerCreate = await load('components/CustomerCreate')
+  const app = createHeadlessApp(await load('App'))
+  const root = makeRootContainer()
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  })
+  app.mount(root)
+  await settleNo9()
+  return { events, win, root, html: () => serializeNode(root) }
+}
+
+const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
+const userSession = { data: { role: 'user', name: 'User A' } }
+const historyData = {
+  customer_id: 1, code: 'KH00001', name: 'Khách A', items: [],
+  server_time: '2026-01-01 10:00:00', csrf_token: 'test-only',
+}
+
+test('Tab khách ở Home vẫn nhận đăng nhập từ tab khác sau khi ghép No9', async t => {
+  let reads = 0
+  const page = await mountNo9(t, {
+    getSession: async () => {
+      if (++reads === 1) throw new ApiError('http', { status: 401, message: 'Hết phiên.' })
+      return userSession
+    },
+  }, '#home')
+  assert.match(page.html(), /Email hoặc Login ID/)
+  await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login' })
+  await settleNo9()
+  assert.equal(reads, 2)
+  assert.match(page.html(), /app-workspace/)
+})
+
+test('No9 nhận User đăng nhập từ tab khác trước khi mở đăng ký và chuyển về Hồ sơ', async t => {
+  let signedIn = false
+  const page = await mountNo9(t, {
+    getSession: async () => {
+      if (!signedIn) throw new ApiError('http', { status: 401, message: 'Hết phiên.' })
+      return userSession
+    },
+  })
+  assert.match(page.html(), /Email hoặc Login ID/)
+  signedIn = true
+  await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login' })
+  await settleNo9()
+  assert.match(page.html(), /Trang chủ Nhân viên/)
+  page.win.location.hash = '#register'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.equal(page.win.location.hash, '#profile')
+  assert.match(page.html(), /Hồ sơ cá nhân/)
+})
+
+test('No9 nhận đăng nhập khi đang mở đăng ký và bỏ qua 401 cũ', async t => {
+  const expired = new ApiError('http', { status: 401, message: 'Vui lòng đăng nhập lại.' })
+  const pending = Promise.withResolvers()
+  let getSession = async () => { throw expired }
+  const page = await mountNo9(t, { getSession: () => getSession() })
+  assert.match(page.html(), /Vui lòng đăng nhập lại/)
+  getSession = () => pending.promise
+  page.win.location.hash = '#register'
+  const opening = page.events.hashchange()
+  await settleNo9()
+  assert.match(page.html(), /Đang kiểm tra phiên/)
+
+  getSession = async () => userSession
+  const login = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login' })
+  pending.reject(expired)
+  await Promise.all([opening, login])
+  await settleNo9()
+  assert.equal(page.win.location.hash, '#profile')
+  assert.match(page.html(), /Hồ sơ cá nhân/)
+  assert.doesNotMatch(page.html(), /Vui lòng đăng nhập lại|Đang kiểm tra phiên/)
+})
+
+for (const change of ['login', 'logout']) {
+  test(`No9 Back khi đang kiểm phiên đăng ký vẫn nhận ${change} từ tab khác`, async t => {
+    const admin = { data: { role: 'admin', login_id: 'admin' } }
+    const expired = new ApiError('http', { status: 401, message: 'Vui lòng đăng nhập lại.' })
+    const guest = async () => { throw expired }
+    const pending = Promise.withResolvers()
+    let getSession = change === 'login' ? guest : async () => admin
+    const page = await mountNo9(t, { getSession: () => getSession() })
+    assert.match(page.html(), /Email hoặc Login ID/)
+
+    getSession = () => pending.promise
+    page.win.location.hash = '#register'
+    const opening = page.events.hashchange()
+    await settleNo9()
+    page.win.location.hash = ''
+    await page.events.hashchange()
+    assert.match(page.html(), /Đang kiểm tra phiên/)
+
+    getSession = change === 'login' ? async () => userSession : guest
+    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: change })
+    if (change === 'login') pending.reject(expired)
+    else pending.resolve(admin)
+    await opening
+    await settleNo9()
+    assert.equal(page.win.location.hash, '')
+    assert.doesNotMatch(page.html(), /Đang kiểm tra phiên|Trang chủ Quản trị viên/)
+    if (change === 'login') {
+      assert.match(page.html(), /Trang chủ Nhân viên/)
+      assert.doesNotMatch(page.html(), /Vui lòng đăng nhập lại/)
+    } else {
+      assert.match(page.html(), /Email hoặc Login ID/)
+      assert.doesNotMatch(page.html(), /app-workspace/)
+    }
+  })
+}
+
+test('No9 mở đăng ký giữa lúc đồng bộ User thì Hồ sơ không còn banner hết phiên', async t => {
+  const pending = Promise.withResolvers()
+  let getSession = async () => {
+    throw new ApiError('http', { status: 401, message: 'Vui lòng đăng nhập lại.' })
+  }
+  const page = await mountNo9(t, { getSession: () => getSession() }, '#activity-new?customer_id=1')
+  assert.match(page.html(), /Vui lòng đăng nhập lại/)
+  getSession = () => pending.promise
+  const login = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login' })
+  await settleNo9()
+
+  getSession = async () => userSession
+  page.win.location.hash = '#register'
+  await page.events.hashchange()
+  pending.resolve(userSession)
+  await login
+  await settleNo9()
+  assert.equal(page.win.location.hash, '#profile')
+  assert.match(page.html(), /Hồ sơ cá nhân/)
+  assert.doesNotMatch(page.html(), /Vui lòng đăng nhập lại/)
+})
+
+test('No9 về đăng nhập vẫn kiểm phiên khi người dùng mở trang đăng ký', async t => {
+  const page = await mountNo9(t, {
+    getSession: async () => ({ data: { role: 'admin', login_id: 'admin' } }),
+  })
+  assert.match(page.html(), /Email hoặc Login ID/)
+  page.win.location.hash = '#register'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.match(page.html(), /Trang chủ Quản trị viên/)
+})
+
+test('No9 hủy kiểm tra phiên No7 rồi Back mở lại form khi phiên mới đã được xác nhận', async t => {
+  let account = userSession
+  let holdNext = false
+  const page = await mountNo9(t, {
+    getSession: async ({ signal }) => {
+      if (!holdNext) return account
+      holdNext = false
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      })
+    },
+    openCustomerForm: async () => ({ data: { form_id: 1, csrf_token: 'test-only' } }),
+    request: async () => ({ data: { ...historyData, name: 'Khách B' } }),
+  }, '#customers/new')
+  assert.match(page.html(), /customer-name/)
+  account = { data: { role: 'user', name: 'User B' } }
+  holdNext = true
+  const checking = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login B' })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /customer-name/)
+  page.win.location.hash = '#customer?id=1'
+  await page.events.hashchange()
+  await checking
+  await settleNo9()
+  assert.match(page.html(), /Khách B/)
+  page.win.location.hash = '#customers/new'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Chưa xác nhận được phiên|Đang kiểm tra phiên/)
+  assert.match(page.html(), /customer-name/)
+})
+
+for (const route of ['#customer?id=1', '#activity-new?customer_id=1']) {
+  for (const target of ['#customers', '#customers/new', '#orders']) {
+    for (const load of ['đầu tiên', 'sau storage', 'sau focus']) {
+      test(`No9 Back từ ${route} về ${target} khi lịch sử ${load} còn chờ phải kiểm phiên trước khi mở trang`, async t => {
+        const history = Promise.withResolvers()
+        const session = Promise.withResolvers()
+        let loading = load === 'đầu tiên'
+        let getSession = async () => userSession
+        let logouts = 0
+        const page = await mountNo9(t, {
+          getSession: () => getSession(),
+          request: async () => loading ? history.promise : { data: historyData },
+          logout: async () => { logouts++ },
+        }, route)
+        if (!loading) {
+          assert.match(page.html(), /Khách A/)
+          loading = true
+          if (load === 'sau storage') {
+            await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'same-user' })
+          } else {
+            getSession = async () => ({ data: { role: 'user', name: 'User B' } })
+            page.events.focus()
+          }
+          await settleNo9()
+        }
+        assert.match(page.html(), /Đang tải lịch sử/)
+        getSession = () => session.promise
+        page.win.location.hash = target
+        const back = page.events.hashchange()
+        await settleNo9()
+        assert.match(page.html(), /Đang kiểm tra phiên/)
+        assert.doesNotMatch(page.html(), /app-workspace/)
+        session.resolve({ data: { role: 'admin', login_id: 'admin' } })
+        await back
+        history.resolve({ data: historyData })
+        await settleNo9()
+        assert.equal(logouts, 0)
+        assert.equal(page.win.location.hash, '')
+        assert.match(page.html(), /Email hoặc Login ID/)
+        assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+        assert.doesNotMatch(page.html(), /app-workspace|Đang kiểm tra phiên|Khách A/)
+      })
+    }
+
+    for (const flow of ['F5', 'Đăng ký rồi Back hai lần', 'Đăng ký nhận Admin giữa hai lần Back']) {
+      test(`No9 ${route} ${flow} về ${target} khi chờ Admin chỉ hiện đăng nhập cục bộ`, async t => {
+        const admin = { data: { role: 'admin', login_id: 'admin' } }
+        const pending = Promise.withResolvers()
+        const registering = flow !== 'F5'
+        const between = flow === 'Đăng ký nhận Admin giữa hai lần Back'
+        let getSession = registering ? async () => admin : () => pending.promise
+        let logouts = 0
+        const page = await mountNo9(t, {
+          getSession: () => getSession(),
+          logout: async () => { logouts++ },
+        }, route)
+        let opening
+        if (registering) {
+          assert.match(page.html(), /Email hoặc Login ID/)
+          getSession = () => pending.promise
+          page.win.location.hash = '#register'
+          opening = page.events.hashchange()
+          await settleNo9()
+          page.win.location.hash = ''
+          await page.events.hashchange()
+          if (between) {
+            pending.resolve(admin)
+            await opening
+            await settleNo9()
+            assert.match(page.html(), /Email hoặc Login ID/)
+          }
+        }
+        page.win.location.hash = target
+        await page.events.hashchange()
+        if (!between) {
+          assert.match(page.html(), /Đang kiểm tra phiên/)
+          pending.resolve(admin)
+          await opening
+        }
+        await settleNo9()
+        assert.equal(logouts, 0)
+        assert.equal(page.win.location.hash, '')
+        assert.match(page.html(), /Email hoặc Login ID/)
+        assert.match(page.html(), between ? /Vui lòng đăng nhập để tiếp tục/ : /Vui lòng đăng nhập bằng tài khoản User/)
+        assert.doesNotMatch(page.html(), /app-workspace|Đang kiểm tra phiên|Lịch sử chăm sóc/)
+      })
+    }
+  }
+}
+
+for (const target of ['#customers', '#orders', '#home']) {
+  for (const offline of [true, false]) {
+    test(`No9 Back về ${target} bỏ phiên cũ khi tab kia logout, mất mạng=${offline}`, async t => {
+      const stale = Promise.withResolvers()
+      let checks = 0
+      const api = createApiClient({ fetcher: async () => {
+        checks++
+        if (checks === 1) return activityResponse(userSession.data)
+        if (offline && checks === 2) throw new TypeError('offline')
+        if (checks === (offline ? 3 : 2)) return stale.promise
+        return Response.json({
+          success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+        }, { status: 401 })
+      } })
+      const page = await mountNo9(t, api, target)
+      page.win.location.hash = '#customer?id=1'
+      const entering = page.events.hashchange()
+      await settleNo9()
+      if (offline) assert.match(page.html(), /Thử lại/)
+      page.win.location.hash = target
+      const back = page.events.hashchange()
+      await settleNo9()
+      assert.match(page.html(), /Đang kiểm tra phiên/)
+      page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'logout' })
+      await settleNo9()
+      stale.resolve(activityResponse(userSession.data))
+      await Promise.all([entering, back])
+      await settleNo9()
+      assert.match(page.html(), /Email hoặc Login ID/)
+      assert.doesNotMatch(page.html(), /app-workspace|Thử lại|Đang kiểm tra phiên/)
+      assert.equal(checks, offline ? 4 : 3)
+    })
+  }
+
+  test(`No9 Back khi mất mạng về ${target} thử lại phiên ngay tại đích`, async t => {
+    let checks = 0
+    const page = await mountNo9(t, {
+      getSession: async () => {
+        checks++
+        if (checks === 2 || checks === 3) throw new TypeError('offline')
+        return userSession
+      },
+    }, target)
+    page.win.location.hash = '#customer?id=1'
+    await page.events.hashchange()
+    await settleNo9()
+    assert.match(page.html(), /Thử lại/)
+    page.win.location.hash = target
+    await page.events.hashchange()
+    await settleNo9()
+    assert.equal(checks, 3)
+    assert.match(page.html(), /Thử lại/)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|app-workspace/)
+    findNode(page.root, el => el.type === 'button').props.onClick()
+    await settleNo9()
+    assert.equal(checks, 4)
+    assert.equal(page.win.location.hash, target)
+    assert.match(page.html(), /app-workspace/)
+  })
+}
+
+for (const outcome of ['ok', 'network', 'invalid-response', 'activity_missing']) {
+  test(`No9 báo hai thẻ hết hiệu lực sau DELETE ${outcome} và chỉ đồng bộ khi GET thành công`, async t => {
+    await checkDeleteSync(t, outcome)
+  })
+}
+
+test('No9 thử lại GET sau DELETE mất kết nối nhắc người dùng khi dòng vẫn còn', async t => {
+  await checkDeleteSync(t, 'network', true)
+})
+
+async function checkDeleteSync(t, outcome, stillPresent = false) {
+  const calls = []
+  const events = []
+  const reload = Promise.withResolvers()
+  const api = { request: async (_, { method = 'GET' }) => {
+    calls.push(method)
+    if (method === 'DELETE') {
+      if (outcome === 'ok') return {}
+      if (outcome === 'activity_missing') {
+        throw new ApiError('http', { status: 404, errors: { reason: outcome } })
+      }
+      throw new ApiError(outcome, { status: 200 })
+    }
+    if (calls.length === 3) return reload.promise
+    const present = calls.length === 1 || stillPresent
+    return { data: { ...historyData,
+      last_activity_at: present ? historyData.server_time : null,
+      next_contact_at: present ? '2026-01-02 10:00:00' : null,
+      items: present ? [{ id: 5, activity_type: 1, activity_at: historyData.server_time }] : [],
+    } }
+  } }
+  const component = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/CustomerActivities.vue', import.meta.url)), 'cards',
+    { vue: await import('vue'), apiModule: { api }, activity: await import('../src/services/activity.js') }
+  )
+  globalThis.window = { confirm: () => true }
+  const app = createHeadlessApp(component, {
+    customer_id: 1, showCards: false,
+    onInvalidated: data => events.push(['invalidated', data]),
+    onSynced: data => events.push(['synced', data]),
+  })
+  const root = makeRootContainer()
+  t.after(() => { app.unmount(); delete globalThis.window })
+  app.mount(root)
+  await settleNo9()
+  const click = () => findNode(root, el => el.type === 'button').props.onClick()
+  click()
+  await settleNo9()
+  assert.deepEqual(events[1], ['invalidated', { customer_id: 1 }])
+  reload.reject(new TypeError('offline'))
+  await settleNo9()
+  assert.equal(events.length, 2)
+  assert.match(serializeNode(root), /Thử lại/)
+  click()
+  await settleNo9()
+  assert.deepEqual(calls, ['GET', 'DELETE', 'GET', 'GET'])
+  if (stillPresent) {
+    assert.match(serializeNode(root), /vẫn còn trong lịch sử/)
+    assert.deepEqual(events[2], events[0])
+  } else {
+    assert.doesNotMatch(serializeNode(root), /vẫn còn trong lịch sử/)
+    assert.deepEqual(events[2], ['synced', { customer_id: 1, last_activity_at: null, next_contact_at: null }])
+  }
+}
+
+test('No9 bỏ cả phiên và lịch sử cũ khi tab khác đổi tài khoản giữa hai yêu cầu', async t => {
+  const oldSession = Promise.withResolvers()
+  const oldHistory = Promise.withResolvers()
+  const newSession = Promise.withResolvers()
+  const sessions = [userSession, oldSession.promise, newSession.promise]
+  const page = await mountNo9(t, {
+    getSession: () => sessions.shift(),
+    request: () => oldHistory.promise,
+  })
+  page.events.focus()
+  page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+  oldSession.resolve(userSession)
+  oldHistory.resolve({ data: historyData })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Khách A/)
+  assert.match(page.html(), /Đang kiểm tra phiên/)
+  newSession.resolve({ data: { role: 'admin', login_id: 'admin' } })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Khách A|Đang kiểm tra phiên/)
+})
+
+test('No9 nhận thông báo khi tab khác tự đăng xuất vì sai vai trò', async t => {
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    logout: async () => ({ data: null }),
+  }, '#customers')
+  const notifications = []
+  page.win.localStorage.setItem = (key, value) => {
+    if (value) notifications.push(key)
+  }
+  page.win.location.hash = '#users'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.match(page.html(), /Email hoặc Login ID/)
+  assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+})
+
+test('No9 bỏ lịch sử cũ và kiểm lại phiên khi tab khác đổi tài khoản giữa lúc đăng xuất lỗi mạng', async t => {
+  const logout = Promise.withResolvers()
+  const oldHistory = Promise.withResolvers()
+  const sessions = [userSession, { data: { role: 'admin', login_id: 'admin' } }]
+  const page = await mountNo9(t, {
+    getSession: () => sessions.shift(),
+    request: () => oldHistory.promise,
+    logout: () => logout.promise,
+  })
+  const pending = findNode(page.root, el => el.props?.onLogout).props.onLogout()
+  page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+  await settleNo9()
+  const waiting = page.html()
+  logout.reject(new TypeError('offline'))
+  await pending
+  oldHistory.resolve({ data: historyData })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Khách A|Đang kiểm tra phiên/)
+  assert.match(page.html(), /Trang chủ Quản trị viên/)
+  assert.match(waiting, /Đang kiểm tra phiên/)
+})
+
+for (const route of ['#customer?id=1', '#activity-new?customer_id=1']) {
+  test(`No9 thử lại phiên khi mất mạng lúc mở ${route}`, async t => {
+    const calls = []
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/session.php')) {
+        calls.push('session')
+        if (calls.length === 2) throw new TypeError('offline')
+        return activityResponse(userSession.data)
+      }
+      calls.push('history')
+      return activityResponse(historyData)
+    } })
+    const page = await mountNo9(t, api, '#customers')
+    page.win.location.hash = route
+    await page.events.hashchange()
+    await settleNo9()
+    assert.match(page.html(), /Thử lại/)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|Khách A/)
+    assert.deepEqual(calls, ['session', 'session'])
+    findNode(page.root, el => el.type === 'button').props.onClick()
+    await settleNo9()
+    assert.equal(page.win.location.hash, route)
+    assert.match(page.html(), /Khách A/)
+    assert.deepEqual(calls, ['session', 'session', 'session', 'history'])
+  })
+
+  for (const mode of ['Back', 'No6', 'storage']) {
+    test(`No9 đổi hash ${mode} ${route} giữ Admin và về đăng nhập cục bộ`, async t => {
+      const admin = { data: { role: 'admin', login_id: 'admin' } }
+      const history = Promise.withResolvers()
+      const calls = []
+      let session = mode === 'Back' ? admin : userSession
+      const page = await mountNo9(t, {
+        getSession: async () => session,
+        request: () => { calls.push('history'); return history.promise },
+        logout: async () => calls.push('logout'),
+      }, mode === 'Back' ? '#home' : '#customers')
+      page.win.localStorage.setItem = () => calls.push('notify')
+      if (mode !== 'storage') session = admin
+      page.win.location.hash = route
+      await page.events.hashchange()
+      await settleNo9()
+      if (mode === 'storage') {
+        assert.match(page.html(), /Đang tải lịch sử/)
+        session = admin
+        page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+        await settleNo9()
+      }
+      history.resolve({ data: historyData })
+      await settleNo9()
+      assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+      assert.equal(page.win.location.hash, '')
+      assert.doesNotMatch(page.html(), /Khách A|Trang chủ Quản trị viên/)
+      assert.deepEqual(calls, mode === 'storage' ? ['history'] : [])
+    })
+  }
+
+  test(`No9 F5 ${route} giữ phiên Admin khi GET đầu tiên trả Admin trước storage`, async t => {
+    const first = Promise.withResolvers()
+    const calls = []
+    const page = await mountNo9(t, {
+      getSession: () => first.promise,
+      request: async () => { calls.push('history'); return { data: historyData } },
+      logout: async () => calls.push('logout'),
+    }, route)
+    page.win.localStorage.setItem = () => calls.push('notify')
+    page.events.focus()
+    first.resolve({ data: { role: 'admin', login_id: 'admin' } })
+    await settleNo9()
+    assert.deepEqual(calls, [])
+    assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+    page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+    await settleNo9()
+    assert.equal(page.win.location.hash, '')
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Khách A|Trang chủ Quản trị viên|Đang kiểm tra phiên/)
+    assert.deepEqual(calls, [])
+  })
+
+  test(`No9 F5 ${route} về đăng nhập khi đổi sang Admin, giữ phiên tab kia`, async t => {
+    const first = Promise.withResolvers()
+    const sessions = [first.promise, { data: { role: 'admin', login_id: 'admin' } }]
+    const calls = []
+    const page = await mountNo9(t, {
+      getSession: () => sessions.shift(),
+      request: async () => { calls.push('history'); return { data: historyData } },
+      logout: async () => { calls.push('logout') },
+    }, route)
+    page.win.localStorage.setItem = () => calls.push('notify')
+    page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+    await settleNo9()
+    first.resolve(userSession)
+    await settleNo9()
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+    assert.doesNotMatch(page.html(), /Khách A|Trang chủ Quản trị viên|Đang kiểm tra phiên/)
+    assert.equal(page.win.location.hash, '')
+    assert.deepEqual(calls, [])
+  })
+
+  test(`No9 F5 ${route} đổi sang Admin khi đang tải lịch sử đầu tiên`, async t => {
+    const history = Promise.withResolvers()
+    const sessions = [userSession, { data: { role: 'admin', login_id: 'admin' } }]
+    const page = await mountNo9(t, {
+      getSession: () => sessions.shift(),
+      request: () => history.promise,
+      logout: () => assert.fail('Không đăng xuất Admin ở tab khác'),
+    }, route)
+    assert.match(page.html(), /Đang tải lịch sử/)
+    const notifications = []
+    page.win.localStorage.setItem = key => notifications.push(key)
+    page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+    await settleNo9()
+    history.resolve({ data: historyData })
+    await settleNo9()
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+    assert.doesNotMatch(page.html(), /Khách A|Trang chủ Quản trị viên|Đang kiểm tra phiên/)
+    assert.equal(page.win.location.hash, '')
+    assert.deepEqual(notifications, [])
+  })
+
+  for (const event of ['focus', 'visibilitychange']) {
+    test(`No9 F5 ${route} nhận Admin qua ${event} trước storage khi lịch sử còn chờ`, async t => {
+      const history = Promise.withResolvers()
+      const sessions = [userSession, { data: { role: 'admin', login_id: 'admin' } }]
+      const calls = []
+      const page = await mountNo9(t, {
+        getSession: () => sessions.shift(),
+        request: () => history.promise,
+        logout: async () => calls.push('logout'),
+      }, route)
+      assert.match(page.html(), /Đang tải lịch sử/)
+      page.win.localStorage.setItem = () => calls.push('notify')
+      page.events[event]()
+      await settleNo9()
+      assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+      page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+      history.resolve({ data: historyData })
+      await settleNo9()
+      assert.match(page.html(), /Email hoặc Login ID/)
+      assert.doesNotMatch(page.html(), /Khách A|Trang chủ Quản trị viên|Đang kiểm tra phiên/)
+      assert.equal(page.win.location.hash, '')
+      assert.deepEqual(calls, [])
+    })
+  }
+
+  for (const outcome of ['200', '401', 'mất phản hồi rồi GET 401']) {
+    test(`No9 ${route} nhận đăng nhập Admin mới sau logout ${outcome}`, async t => {
+      const expired = new ApiError('http', { status: 401, message: 'Hết phiên.' })
+      let session = userSession
+      let logouts = 0
+      const page = await mountNo9(t, {
+        getSession: async () => {
+          if (!session) throw expired
+          return session
+        },
+        request: async () => ({ data: historyData }),
+        logout: async () => {
+          logouts++
+          session = null
+          if (outcome === '401') throw expired
+          if (outcome !== '200') throw new TypeError('offline')
+        },
+      }, route)
+      assert.match(page.html(), /Khách A/)
+      await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+      await settleNo9()
+      assert.match(page.html(), /Email hoặc Login ID/)
+      session = { data: { role: 'admin', login_id: 'admin' } }
+      await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'new-login' })
+      await settleNo9()
+      assert.equal(logouts, 1)
+      assert.match(page.html(), /Trang chủ Quản trị viên/)
+      assert.doesNotMatch(page.html(), /Khách A|Email hoặc Login ID|Đã đăng xuất|Hết phiên/)
+    })
+  }
+
+  for (const event of ['storage', 'focus', 'visibilitychange']) {
+    test(`No9 ${route} nhận Admin mới sau khi tab khác logout và ${event} xác nhận 401`, async t => {
+      let session = userSession
+      let logouts = 0
+      const page = await mountNo9(t, {
+        getSession: async () => {
+          if (!session) throw new ApiError('http', { status: 401, message: 'Hết phiên.' })
+          return session
+        },
+        request: async () => ({ data: historyData }),
+        logout: async () => { logouts++ },
+      }, route)
+      assert.match(page.html(), /Khách A/)
+      session = null
+      await page.events[event]({ key: 'crm_t2_session_sync_ts', newValue: 'logout' })
+      await settleNo9()
+      assert.match(page.html(), /Email hoặc Login ID/)
+      assert.doesNotMatch(page.html(), /Khách A|app-workspace/)
+
+      session = { data: { role: 'admin', login_id: 'admin' } }
+      await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'new-login' })
+      await settleNo9()
+      assert.match(page.html(), /Trang chủ Quản trị viên/)
+      assert.doesNotMatch(page.html(), /Khách A|Email hoặc Login ID|workspace-banner/)
+      assert.equal(logouts, 0)
+    })
+  }
+
+  test(`No9 ${route} bỏ qua Admin cũ nhưng nhận Admin mới sau khi tab khác logout`, async t => {
+    const admin = { data: { role: 'admin', login_id: 'admin' } }
+    let session = admin
+    let logouts = 0
+    const page = await mountNo9(t, {
+      getSession: async () => {
+        if (!session) throw new ApiError('http', { status: 401, message: 'Hết phiên.' })
+        return session
+      },
+      logout: async () => { logouts++ },
+    }, route)
+    const notify = newValue => page.events.storage({ key: 'crm_t2_session_sync_ts', newValue })
+    await notify('delayed-admin')
+    assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+    session = null
+    await notify('logout')
+    assert.match(page.html(), /Email hoặc Login ID/)
+    session = admin
+    await notify('new-login')
+    await settleNo9()
+    assert.match(page.html(), /Trang chủ Quản trị viên/)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|workspace-banner/)
+    assert.equal(logouts, 0)
+  })
+
+  test(`No9 ${route} đã tải xong vẫn về Home khi đổi sang Admin`, async t => {
+    const sessions = [userSession, { data: { role: 'admin', login_id: 'admin' } }]
+    const page = await mountNo9(t, {
+      getSession: () => sessions.shift(),
+      request: async () => ({ data: historyData }),
+    }, route)
+    assert.match(page.html(), /Khách A/)
+    page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+    await settleNo9()
+    assert.match(page.html(), /Trang chủ Quản trị viên/)
+    assert.doesNotMatch(page.html(), /Khách A/)
+  })
+
+  test(`No9 ${route} xác nhận hết phiên khi có mạng lại sau hai phản hồi bị mất`, async t => {
+    let logouts = 0
+    let offline = true
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        logouts++
+        return { status: 200, text: async () => { throw new TypeError('offline') } }
+      }
+      if (!url.pathname.endsWith('/session.php')) return activityResponse(historyData)
+      if (!logouts) return activityResponse(userSession.data)
+      if (offline) throw new TypeError('offline')
+      return Response.json({
+        success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+      }, { status: 401 })
+    } })
+    const page = await mountNo9(t, api, route)
+    const notifications = []
+    page.win.localStorage.setItem = key => notifications.push(key)
+    await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    await settleNo9()
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.deepEqual(notifications, [])
+    offline = false
+    page.events.focus()
+    await settleNo9()
+    page.events.focus()
+    await settleNo9()
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    assert.equal(logouts, 1)
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Khách A|Đang kiểm tra phiên/)
+  })
+
+  test(`No9 ${route} F5 sau khi mất hai phản hồi chỉ báo hết phiên một lần`, async t => {
+    const browser = createWindowStub()
+    const stored = new Map()
+    browser.win.sessionStorage = {
+      getItem: key => stored.get(key) ?? null,
+      setItem: (key, value) => stored.set(key, value),
+      removeItem: key => stored.delete(key),
+    }
+    const notifications = []
+    browser.win.localStorage.setItem = key => notifications.push(key)
+    let logouts = 0
+    let offline = true
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        logouts++
+        throw new TypeError('offline')
+      }
+      if (!url.pathname.endsWith('/session.php')) return activityResponse(historyData)
+      if (!logouts) return activityResponse(userSession.data)
+      if (offline) throw new TypeError('offline')
+      return Response.json({
+        success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+      }, { status: 401 })
+    } })
+    let unmount
+    t.after(() => unmount?.())
+    const reload = async () => {
+      unmount?.()
+      return mountNo9({ after: fn => { unmount = fn } }, api, browser.win.location.hash, browser)
+    }
+    const page = await mountNo9({ after: fn => { unmount = fn } }, api, route, browser)
+    await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    await settleNo9()
+    await reload()
+    assert.deepEqual(notifications, [])
+    offline = false
+    const login = await reload()
+    assert.match(login.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(login.html(), /Khách A|Đang kiểm tra phiên/)
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    await reload()
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    assert.equal(logouts, 1)
+  })
+}
+
+for (const route of ['#customer?id=1', '#activity-new?customer_id=1', '#customers', '#orders', '#users']) {
+  test(`No9 nhận thông báo khi F5 giữa POST đăng xuất từ ${route}`, async t => {
+    const browser = createWindowStub()
+    const stored = new Map()
+    browser.win.sessionStorage = {
+      getItem: key => stored.get(key) ?? null,
+      setItem: (key, value) => stored.set(key, value),
+      removeItem: key => stored.delete(key),
+    }
+    const notifications = []
+    browser.win.localStorage.setItem = key => notifications.push(key)
+    let logouts = 0
+    const pending = Promise.withResolvers()
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        logouts++
+        return pending.promise
+      }
+      if (!url.pathname.endsWith('/session.php')) return activityResponse(historyData)
+      if (!logouts) return activityResponse(userSession.data)
+      return Response.json({
+        success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+      }, { status: 401 })
+    } })
+    let unmount
+    const page = await mountNo9({ after: fn => { unmount = fn } }, api, route, browser)
+    if (route !== '#users') findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    await settleNo9()
+    unmount()
+    assert.equal(logouts, 1)
+    assert.deepEqual(notifications, [])
+    const login = await mountNo9(t, api, route, browser)
+    assert.match(login.html(), /Email hoặc Login ID/)
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    assert.equal(logouts, 1)
+  })
+}
+
+function activityApi(fetcher) {
+  return { ...createApiClient({ fetcher }), getSession: async () => userSession }
+}
+
+function activityResponse(data) {
+  return Response.json({ success: true, code: 200, message: 'OK', data, errors: {} })
+}
+
+test('No9 bỏ GET cũ khi mất phản hồi logout sau khi PHP đã hủy phiên', async t => {
+  const history = Promise.withResolvers()
+  const expired = Promise.withResolvers()
+  let signedIn = true
+  const api = createApiClient({ fetcher: async url => {
+    if (url.pathname.endsWith('/session.php')) {
+      return signedIn ? activityResponse(userSession.data) : expired.promise
+    }
+    if (url.pathname.endsWith('/logout.php')) {
+      signedIn = false
+      return { status: 200, text: async () => { throw new TypeError('offline') } }
+    }
+    return history.promise
+  } })
+  const page = await mountNo9(t, api)
+  const notifications = []
+  page.win.localStorage.setItem = (key, value) => {
+    if (value) notifications.push(key)
+  }
+  const pending = findNode(page.root, el => el.props?.onLogout).props.onLogout()
+  await settleNo9()
+  history.resolve(activityResponse(historyData))
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Khách A/)
+  assert.match(page.html(), /Đang kiểm tra phiên/)
+  expired.resolve(Response.json({
+    success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+  }, { status: 401 }))
+  await pending
+  await settleNo9()
+  assert.match(page.html(), /Email hoặc Login ID/)
+  assert.doesNotMatch(page.html(), /Khách A|Đang kiểm tra phiên/)
+  assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+})
+
+for (const source of ['No6', 'No11', 'sai vai trò']) {
+  test(`No9 được báo hết phiên khi tab khác mất phản hồi đăng xuất từ ${source}`, async t => {
+    let ended = false
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        ended = true
+        return { status: 200, text: async () => { throw new TypeError('offline') } }
+      }
+      if (!ended) return activityResponse(userSession.data)
+      return Response.json({
+        success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+      }, { status: 401 })
+    } })
+    const page = await mountNo9(t, api, source === 'No11' ? '#orders' : '#customers')
+    const notifications = []
+    page.win.localStorage.setItem = (key, value) => {
+      if (value) notifications.push(key)
+    }
+    if (source === 'sai vai trò') {
+      page.win.location.hash = '#users'
+      await page.events.hashchange()
+    } else {
+      await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    }
+    await settleNo9()
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    assert.match(page.html(), /Email hoặc Login ID/)
+  })
+}
+
+for (const mode of ['No6', 'No11', 'No9', 'sai vai trò', 'thử lại', 'focus']) {
+  test(`No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua ${mode}`, async t => {
+    const recover = mode === 'thử lại' || mode === 'focus'
+    let logoutCount = 0
+    let lostCheck = false
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        logoutCount++
+        if (recover && logoutCount === 1) throw new TypeError('offline')
+      } else if (url.pathname.endsWith('/session.php')) {
+        if (!logoutCount) return activityResponse(userSession.data)
+        if (recover && !lostCheck) {
+          lostCheck = true
+          throw new TypeError('offline')
+        }
+      } else return activityResponse(historyData)
+      return Response.json({
+        success: false, code: 401, message: 'Hết phiên.', data: null, errors: {},
+      }, { status: 401 })
+    } })
+    const route = mode === 'No9' ? '#customer?id=1' : mode === 'No11' ? '#orders' : '#customers'
+    const page = await mountNo9(t, api, route)
+    const notifications = []
+    page.win.localStorage.setItem = (key, value) => {
+      if (value) notifications.push(key)
+    }
+    const logout = () => findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    if (mode === 'sai vai trò') {
+      page.win.location.hash = '#users'
+      await page.events.hashchange()
+    } else {
+      await logout()
+    }
+    await settleNo9()
+    if (recover) {
+      assert.deepEqual(notifications, [])
+      assert.match(page.html(), /thử đăng xuất lại/i)
+      if (mode === 'focus') page.events.focus()
+      else await logout()
+      await settleNo9()
+    }
+    assert.deepEqual(notifications, ['crm_t2_session_sync_ts'])
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.equal(logoutCount, mode === 'thử lại' ? 2 : 1)
+  })
+}
+
+for (const [route, offline] of [['#customers', false], ['#orders', true]]) {
+  test(`No9 không nhận báo hết phiên khi ${route} mất phản hồi và GET phiên ${offline ? 'lỗi mạng' : 'trả 200'}`, async t => {
+    let logoutStarted = false
+    const api = createApiClient({ fetcher: async url => {
+      if (url.pathname.endsWith('/logout.php')) {
+        logoutStarted = true
+        throw new TypeError('offline')
+      }
+      if (logoutStarted && offline) throw new TypeError('offline')
+      return activityResponse(userSession.data)
+    } })
+    const page = await mountNo9(t, api, route)
+    let notified = false
+    page.win.localStorage.setItem = () => { notified = true }
+    await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+    await settleNo9()
+    assert.equal(notified, false)
+    assert.equal(page.win.location.hash, route)
+    assert.match(page.html(), /thử đăng xuất lại/i)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|Đang kiểm tra phiên/)
+  })
+}
+
+test('No9 về No6 sau 404 không che lỗi đăng xuất tiếp theo', async t => {
+  const api = activityApi(async url => {
+    if (url.pathname.endsWith('/logout.php')) throw new TypeError('offline')
+    return Response.json({
+      success: false, code: 404, message: 'Không tìm thấy khách hàng.', data: null, errors: {},
+    }, { status: 404 })
+  })
+  const page = await mountNo9(t, api)
+  assert.equal(page.win.location.hash, '#customers')
+  assert.match(page.html(), /Không tìm thấy khách hàng/)
+  await findNode(page.root, el => el.props?.onLogout).props.onLogout()
+  await settleNo9()
+  assert.match(page.html(), /thử đăng xuất lại/i)
+  assert.doesNotMatch(page.html(), /Không tìm thấy khách hàng/)
+})
+
+test('No9 cho thử lại khi 404 trả HTML thay vì báo sai chủ và chuyển về No6', async t => {
+  const page = await mountNo9(t, activityApi(async () => new Response('<html/>', { status: 404 })))
+  assert.match(page.html(), /Thử lại/)
+  assert.equal(page.win.location.hash, '#customer?id=1')
+})
+
+test('No9 cho thử lại khi server_time thiếu hoặc sai, chỉ hiện dữ liệu sau GET hợp lệ', async t => {
+  const times = [undefined, 'sai', '2026-02-30 10:00:00', historyData.server_time]
+  const api = activityApi(async () => activityResponse({ ...historyData, server_time: times.shift() }))
+  const page = await mountNo9(t, api)
+  for (let i = 0; i < 3; i++) {
+    assert.match(page.html(), /Thử lại/)
+    assert.doesNotMatch(page.html(), /Khách A|Chưa chăm sóc/)
+    findNode(page.root, el => el.type === 'button').props.onClick()
+    await settleNo9()
+  }
+  assert.match(page.html(), /Khách A/)
+  assert.doesNotMatch(page.html(), /Thử lại/)
+})
+
+for (const skew of [20000, -20000]) {
+  test(`No9 kiểm lại giờ khi GET chậm và đồng hồ lệch ${skew} ms`, async t => {
+    let elapsed = 0
+    let reads = 0
+    t.mock.method(Date, 'now', () => Date.parse('2026-01-01T03:00:00Z') + skew + elapsed)
+    t.mock.method(performance, 'now', () => elapsed)
+    const page = await mountNo9(t, {
+      getSession: async () => userSession,
+      request: async () => {
+        elapsed = 30000
+        reads++
+        return { data: { ...historyData,
+          server_time: skew < 0 && reads === 1 ? historyData.server_time : '2026-01-01 10:00:30',
+          next_contact_at: skew < 0 ? '2026-01-01 10:00:20' : '2026-01-01 10:00:40',
+        } }
+      },
+    })
+    assert.equal(page.html().includes('class="due"'), skew < 0)
+    assert.equal(reads, 2)
+  })
+}
+
+test('No9 lấy giờ mặc định mới khi cả hai lần tải trang thêm đều chậm', async t => {
+  let elapsed = 0
+  let reads = 0
+  t.mock.method(performance, 'now', () => elapsed)
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    request: async (_, { query, csrfToken }) => {
+      if (query.clock_only) {
+        assert.equal(csrfToken, historyData.csrf_token)
+        return { data: { server_time: '2026-01-01 10:01:00' } }
+      }
+      elapsed += 30000
+      return { data: { ...historyData,
+        server_time: ++reads === 1 ? historyData.server_time : '2026-01-01 10:00:30',
+      } }
+    },
+  }, '#activity-new?customer_id=1')
+  assert.equal(reads, 2)
+  assert.match(page.html(), /default-time="2026-01-01 10:01:00"/)
+  assert.doesNotMatch(page.html(), /Kết nối chậm/)
+})
+
+test('No9 lấy giờ bị invalid_csrf cho thử lại và nhận token mới, không tự gửi POST', async t => {
+  let elapsed = 0
+  let reads = 0
+  let samples = 0
+  const calls = []
+  t.mock.method(performance, 'now', () => elapsed)
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    request: async (_, opts) => {
+      calls.push(opts.method || 'GET')
+      if (opts.query.clock_only) {
+        assert.equal(opts.csrfToken, reads < 3 ? 'old' : 'new')
+        if (++samples === 1) {
+          throw new ApiError('http', { status: 403, errors: { reason: 'invalid_csrf' } })
+        }
+        return { data: { server_time: '2026-01-01 10:00:10' } }
+      }
+      elapsed += 2000
+      return { data: { ...historyData, csrf_token: ++reads < 3 ? 'old' : 'new' } }
+    },
+  }, '#activity-new?customer_id=1')
+  assert.match(page.html(), /Thử lại/)
+  assert.doesNotMatch(page.html(), /Email hoặc Login ID|Khách A/)
+  assert.equal(samples, 1)
+  await findNode(page.root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /default-time="2026-01-01 10:00:10"/)
+  assert.doesNotMatch(page.html(), /Email hoặc Login ID|Thử lại/)
+  assert.deepEqual(calls, Array(6).fill('GET'))
+})
+
+for (const reason of ['session_required', 'wrong_role']) {
+  test(`No9 lấy giờ bị ${reason} vẫn về đăng nhập`, async t => {
+    let elapsed = 0
+    t.mock.method(performance, 'now', () => elapsed)
+    const page = await mountNo9(t, {
+      getSession: async () => userSession,
+      request: async (_, { query }) => {
+        if (query.clock_only) throw new ApiError('http', { status: 403, errors: { reason } })
+        elapsed += 2000
+        return { data: historyData }
+      },
+    }, '#activity-new?customer_id=1')
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Khách A|Thử lại/)
+  })
+}
+
+test('No9 DELETE 500 đã rollback giữ hai thẻ độc lập khi GET chậm, mất mạng rồi thử lại', async t => {
+  const methods = []
+  const retry = Promise.withResolvers()
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    request: async (_, { method = 'GET' }) => {
+      methods.push(method)
+      if (method === 'DELETE') throw new ApiError('http', { status: 500, message: 'Rollback' })
+      if (methods.length === 3) return retry.promise
+      return { data: {
+        ...historyData, last_activity_at: '2025-10-01 10:00:00',
+        next_contact_at: methods.length === 1 ? '2025-10-02 10:00:00' : '2025-10-03 10:00:00',
+        items: [{ id: 5, activity_type: 1, activity_at: '2025-10-01 10:00:00' }],
+      } }
+    },
+  })
+  page.win.confirm = () => true
+  const click = label => findNode(page.root,
+    el => el.type === 'button' && serializeNode(el).includes(label)).props.onClick()
+  const checkCards = () => {
+    assert.match(page.html(), /<dd[^>]*>2025-10-01 10:00:00<\/dd>/)
+    assert.match(page.html(), /<dd[^>]*>2025-10-02 10:00:00<\/dd>/)
+    assert.doesNotMatch(page.html(), /Gọi điện|Thêm chăm sóc/)
+  }
+  click('Xóa')
+  await settleNo9()
+  checkCards()
+  click('Thử lại')
+  await settleNo9()
+  assert.match(page.html(), /Đang tải lịch sử/)
+  checkCards()
+  retry.reject(new ApiError('network', { message: 'Offline' }))
+  await settleNo9()
+  checkCards()
+  assert.match(page.html(), /Chưa thể cập nhật lịch sử/)
+  click('Thử lại')
+  await settleNo9()
+  assert.deepEqual(methods, ['GET', 'DELETE', 'GET', 'GET'])
+  assert.match(page.html(), /<dd[^>]*>2025-10-03 10:00:00<\/dd>/)
+  assert.match(page.html(), /Gọi điện/)
+})
+
+test('No9 DELETE 500 đã rollback giữ hai thẻ trang cha và chỉ thử lại GET', async t => {
+  const calls = []
+  const events = []
+  const data = { ...historyData, last_activity_at: historyData.server_time,
+    next_contact_at: '2026-01-02 10:00:00',
+    items: [{ id: 5, activity_type: 1, activity_at: historyData.server_time }],
+  }
+  const api = { request: async (_, { method = 'GET' }) => {
+    calls.push(method)
+    if (method === 'DELETE') throw new ApiError('http', { status: 500, message: 'Rollback' })
+    return { data }
+  } }
+  const component = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/CustomerActivities.vue', import.meta.url)), 'rollback-cards',
+    { vue: await import('vue'), apiModule: { api }, activity: await import('../src/services/activity.js') }
+  )
+  globalThis.window = { confirm: () => true }
+  const root = makeRootContainer()
+  const app = createHeadlessApp(component, {
+    customer_id: 1, showCards: false,
+    onInvalidated: value => events.push(['invalidated', value]),
+    onSynced: value => events.push(['synced', value]),
+  })
+  t.after(() => { app.unmount(); delete globalThis.window })
+  app.mount(root)
+  await settleNo9()
+  const original = events[0]
+  findNode(root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(serializeNode(root), /Thử lại/)
+  assert.deepEqual(events, [original])
+  findNode(root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.deepEqual(calls, ['GET', 'DELETE', 'GET'])
+  assert.deepEqual(events, [original, original])
+  assert.match(serializeNode(root), /Gọi điện/)
+})
+
+test('No9 không dùng giờ lỗi, chỉ lấy giờ một lần mỗi lượt và cảnh báo nếu vẫn chậm', async t => {
+  let elapsed = 0
+  let samples = 0
+  t.mock.method(performance, 'now', () => elapsed)
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    request: async (_, { query }) => {
+      elapsed += 2000
+      if (!query.clock_only) return { data: historyData }
+      return { data: { server_time: ++samples === 1 ? 'sai' : '2026-01-01 10:00:10' } }
+    },
+  }, '#activity-new?customer_id=1')
+  assert.match(page.html(), /Thử lại/)
+  assert.doesNotMatch(page.html(), /Khách A/)
+  await findNode(page.root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.equal(samples, 2)
+  assert.match(page.html(), /Kết nối chậm/)
+  assert.match(page.html(), /default-time="2026-01-01 10:00:10"/)
+})
+
+for (const delayed of [true, false]) {
+  test(`No9 đồng hồ khi GET chậm 30 giây do ${delayed ? 'truyền dữ liệu' : 'xử lý trước khi lấy giờ'}`, async t => {
+    const start = Date.parse('2026-01-01T03:00:00Z')
+    let now = start
+    t.mock.method(Date, 'now', () => now)
+    t.mock.method(performance, 'now', () => now - start)
+    const page = await mountNo9(t, {
+      getSession: async () => userSession,
+      request: async () => {
+        const first = now === start
+        if (first) now += 30000
+        return { data: { ...historyData,
+          server_time: delayed && first ? historyData.server_time : '2026-01-01 10:00:30',
+          next_contact_at: delayed ? '2026-01-01 10:00:20' : '2026-01-01 10:00:40',
+        } }
+      },
+    })
+    assert.equal(page.html().includes('class="due"'), delayed)
+  })
+}
+
+test('No9 báo lỗi khi mất kết nối lúc đọc 422 và giữ trang thêm', async t => {
+  const api = activityApi(async (_, { method }) => method === 'GET'
+    ? activityResponse(historyData)
+    : { status: 422, text: async () => { throw new TypeError('offline') } })
+  const page = await mountNo9(t, api, '#activity-new?customer_id=1')
+  const save = findNode(page.root, el => el.type === 'button')
+  save.props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /Chưa xác nhận được kết quả lưu/)
+  assert.equal(findNode(page.root, el => el.type === 'button'), save)
+})
+
+function csrfRejected() {
+  return Response.json({
+    success: false, code: 403, message: 'Vui lòng tải lại trang.',
+    data: null, errors: { reason: 'invalid_csrf' },
+  }, { status: 403 })
+}
+
+test('No9 cập nhật token qua GET, giữ form và chỉ gửi lại khi người dùng bấm Lưu', async t => {
+  const requests = []
+  const api = activityApi(async (_, { method, headers }) => {
+    requests.push([method, headers.get('X-CSRF-Token')])
+    if (method === 'GET') {
+      return activityResponse({ ...historyData, csrf_token: requests.length === 1 ? 'first' : 'second' })
+    }
+    return requests.length === 2 ? csrfRejected() : activityResponse(null)
+  })
+  const page = await mountNo9(t, api, '#activity-new?customer_id=1')
+  const save = findNode(page.root, el => el.type === 'button')
+  save.props.onClick()
+  await settleNo9()
+  assert.deepEqual(requests, [['GET', null], ['POST', 'first'], ['GET', null]])
+  assert.equal(findNode(page.root, el => el.type === 'button'), save)
+  assert.match(page.html(), /Lưu lại/)
+  save.props.onClick()
+  await settleNo9()
+  assert.deepEqual(requests.at(-1), ['POST', 'second'])
+  assert.equal(page.win.location.hash, '#customer?id=1')
+})
+
+test('No9 xóa form khi kiểm tra lại CSRF phát hiện phiên đã hết', async t => {
+  const responses = [
+    activityResponse(historyData),
+    csrfRejected(),
+    Response.json({
+      success: false, code: 403, message: 'Vui lòng đăng nhập lại.',
+      data: null, errors: { reason: 'session_required' },
+    }, { status: 403 }),
+  ]
+  const page = await mountNo9(t, activityApi(async () => responses.shift()), '#activity-new?customer_id=1')
+  findNode(page.root, el => el.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /Vui lòng đăng nhập lại/)
+  assert.doesNotMatch(page.html(), /Khách A/)
+})
 
 test('resolveBackendAssetUrl trỏ ảnh tương đối về cổng backend 8000 thay vì Vite 5173', () => {
   assert.equal(
@@ -405,6 +1699,7 @@ test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm 
       vue,
       AppHeader: stubComp,
       CustomerList: stubComp,
+      CustomerActivities: stubComp,
       OrderList: stubComp,
       apiModule: {
         ...apiModule,
@@ -495,14 +1790,15 @@ test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại
       return { data: { items: [order], total: 1 } }
     },
   }
-  const deps = { vue, apiModule: { ...apiModule, api }, routesModule }
+  const orderModule = await import('../src/services/order.js')
+  const deps = { vue, apiModule: { ...apiModule, api }, routesModule, orderModule }
   const OrderList = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11-list', deps
   )
   const stub = defineComponent({ render: () => h('div') })
   const App = await loadSfcComponent(
     fileURLToPath(new URL('../src/App.vue', import.meta.url)), 'no11-home',
-    { ...deps, AppHeader: stub, CustomerList: stub, OrderList }
+    { ...deps, AppHeader: stub, CustomerList: stub, CustomerActivities: stub, OrderList }
   )
 
   const { doc, win } = createWindowStub()
@@ -554,6 +1850,7 @@ test('App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) h
       vue,
       AppHeader: stubComp,
       CustomerList: stubComp,
+      CustomerActivities: stubComp,
       OrderList: stubComp,
       apiModule: {
         ...apiModule,
@@ -563,7 +1860,7 @@ test('App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) h
     }
   )
 
-  for (const hash of ['#home', '#customers', '#orders']) {
+  for (const hash of ['#home', '#customers', '#orders', '#customer?id=1', '#activity-new?customer_id=1']) {
     const { doc, win } = createWindowStub()
     win.location.hash = hash
     win.location.href = `http://localhost:5173/${hash}`

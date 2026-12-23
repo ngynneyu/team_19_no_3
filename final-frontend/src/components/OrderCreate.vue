@@ -64,7 +64,8 @@ async function request(action) {
       preview.value = null
     } else if (error.status === 409) {
       message.value = error.message
-      context.value = preview.value = null
+      preview.value = null
+      if (error.errors?.reason !== 'confirmation_changed') context.value = null
     } else {
       message.value = 'Không thể hoàn tất yêu cầu. Vui lòng thử lại.'
     }

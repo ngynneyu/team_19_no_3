@@ -9,8 +9,10 @@ const { setTimeout: wait } = require('node:timers/promises')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'no35-'))
 const data = path.join(tmp, 'data')
 const bin = process.env.MARIADB_BIN || 'D:/xampp/mysql/bin'
-const web = 'http://localhost:5173/'
-const api = 'http://localhost:18351/app/controller/'
+const host = process.env.NO35_IPV4 === '1' ? '127.0.0.1' : 'localhost'
+const bind = host === 'localhost' ? '[::1]' : host
+const web = 'http://' + host + ':5173/'
+const api = 'http://' + host + ':18351/app/controller/'
 const workers = []
 let browser,
   checks = 0
@@ -82,14 +84,14 @@ async function setup() {
       '-d',
       'session.save_path="' + tmp.replaceAll('\\', '/') + '"',
       '-S',
-      '[::1]:' + port,
+      bind + ':' + port,
       '-t',
       root,
     )
   await wait(500)
   async function verify(name) {
     for (const port of [18351, 18352]) {
-      const marker = await (await fetch('http://[::1]:' + port + '/marker.php')).json()
+      const marker = await (await fetch('http://' + bind + ':' + port + '/marker.php')).json()
       assert.equal(path.resolve(marker[0]), data)
       assert.equal(marker[1], name)
     }
@@ -112,8 +114,8 @@ async function setup() {
     { cwd: 'final-frontend', windowsHide: true },
   )
   fs.writeFileSync(path.join(tmp, 'vue', 'test-id.txt'), path.basename(tmp))
-  const vue = start('php', '-S', '[::1]:5173', '-t', path.join(tmp, 'vue'))
-  browser = await chromium.launch({ headless: false, args: ['--host-resolver-rules=MAP localhost [::1]'] })
+  const vue = start('php', '-S', bind + ':5173', '-t', path.join(tmp, 'vue'))
+  browser = await chromium.launch({ headless: false, args: host === 'localhost' ? ['--host-resolver-rules=MAP localhost [::1]'] : [] })
   assert.equal(vue.exitCode, null)
 }
 async function cleanup() {
@@ -189,18 +191,40 @@ async function test() {
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
   const today = sql('SELECT CURRENT_DATE')
   assert.equal(await value('order_date'), today)
+  assert.equal(await get('#navigation a[aria-current="page"]').getAttribute('href'), '#orders')
+  assert.equal(await get('.breadcrumb strong').innerText(), 'Đơn hàng')
   assert.equal(await value('customer_id'), '')
   assert.equal(await value('payment_status'), '1')
   assert.equal(await get('#paid_amount').count(), 0)
   await button('Xác nhận')
   await see('Hãy chọn khách hàng.')
   await see('Hãy nhập tên sản phẩm.')
-  pass('No11 → No12 defaults, required errors')
+  pass('No11 → No12 sidebar, breadcrumb, defaults, required errors')
   await goto('orders/new?customer_id=25')
   await see('Khách hàng không hợp lệ.')
   assert.equal(await get('#customer_id').count(), 0)
   pass('foreign URL rejected, no fallback')
   const route = 'orders/new?customer_id=' + lead
+  await goto(route)
+  await fill('product_name', 'Draft')
+  await fill('quantity', '00000000000000001')
+  await fill('unit_price', 100000)
+  assert.equal(await get('#total_amount').innerText(), '100.000')
+  await page.setViewportSize({ width: 375, height: 812 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await button('Xác nhận')
+  await see('Sửa lại')
+  assert.equal(await get('#total_amount').innerText(), '100.000')
+  await page.route(endpoint, (r) => r.continue({
+    postData: JSON.stringify({ ...r.request().postDataJSON(), quantity: 2 }),
+  }), { times: 1 })
+  await button('Đăng ký')
+  await see('Vui lòng xác nhận lại')
+  assert.equal(await value('product_name'), 'Draft')
+  assert.equal(count(), '0')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await goto('orders')
+  await page.getByText('Tạo đơn hàng', { exact: true }).waitFor()
   let stamp
   for (const [idx, status, qty, price, paid] of [
     [0, 4, 1, 90000, 0],
@@ -255,14 +279,15 @@ async function test() {
         ' ORDER BY id DESC LIMIT 1',
     )
     assert.equal(row, [1, 'DH0000' + (49 + idx), status, qty * price, paid].join('\t'))
-    if (status === 4) assert.equal(state(), '1\tNULL')
+    const after = state()
+    if (status === 4) assert.equal(after, '1\tNULL')
     if (status === 2) {
-      stamp = state()
+      stamp = after
       assert.match(stamp, /^2\t\d{4}/)
       await wait(1100)
     }
-    if (status === 3) assert.equal(state(), stamp)
-    pass('201 SQL ' + row + ' customer ' + state())
+    if (status === 3) assert.equal(after, stamp)
+    pass('201 SQL ' + row + ' customer ' + after)
     const replay = await http(ctx, endpoint, ...sent, 201)
     assert.equal(replay.data.order_code, row.split('\t')[1])
     assert.equal(count(), String(idx + 1))
@@ -569,5 +594,6 @@ async function test() {
   await see('Chưa có khách hàng.')
   assert.ok(!(await get('body').innerText()).includes('Lead No35'))
   pass('loading, late A response after B login, empty B and reload')
+  pass('375px, leading zeros, draft after 409')
   console.log(checks + '/' + checks + ' passed, Chromium ' + browser.version())
 }

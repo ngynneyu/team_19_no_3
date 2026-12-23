@@ -52,7 +52,7 @@ if (isset($form['result'])) {
     json_response(true, 'Thông tin hợp lệ.', $values);
 } else {
     if (($form['values'] ?? null) !== $values) {
-        throw new ApiException(409, 'Vui lòng xác nhận lại thông tin đơn hàng.');
+        throw new ApiException(409, 'Vui lòng xác nhận lại thông tin đơn hàng.', ['reason' => 'confirmation_changed']);
     }
     $form['result'] = $orders->create($userId, $values);
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { paymentStatusLabels } from '../services/order.js'
 
 const draft = defineModel({ required: true })
 const props = defineProps({
@@ -7,7 +8,6 @@ const props = defineProps({
   preview: Object,
   errors: { type: Object, required: true },
 })
-const statuses = { 1: 'Chưa thanh toán', 2: 'Thanh toán một phần', 3: 'Đã thanh toán', 4: 'Đã hủy' }
 const money = new Intl.NumberFormat('vi-VN')
 const fields = [
   ['customer_id', 'Khách hàng'],
@@ -27,18 +27,23 @@ const visibleFields = computed(() =>
 function customerLabel(customer) {
   return customer ? customer.code + ' – ' + customer.name : ''
 }
+function amount(value) {
+  const digits = String(value).replace(/^0+(?=\d)/, '')
+  return /^\d{1,16}$/.test(digits) ? BigInt(digits) : null
+}
+
 function display(key) {
   const values = props.preview || draft.value
   if (key === 'customer_id') return customerLabel(props.customers.find((c) => c.id === values.customer_id))
-  if (key === 'payment_status') return statuses[values[key]]
+  if (key === 'payment_status') return paymentStatusLabels[values[key]]
   if (key === 'total_amount' && !props.preview) {
-    const { quantity, unit_price } = values
-    return /^\d{1,16}$/.test(quantity) && /^\d{1,16}$/.test(unit_price)
-      ? money.format(BigInt(quantity) * BigInt(unit_price))
-      : '—'
+    const quantity = amount(values.quantity)
+    const price = amount(values.unit_price)
+    return quantity === null || price === null ? '—' : money.format(quantity * price)
   }
   if (['unit_price', 'paid_amount', 'total_amount'].includes(key)) {
-    return /^\d{1,16}$/.test(values[key]) ? money.format(BigInt(values[key])) : ''
+    const number = amount(values[key])
+    return number === null ? '' : money.format(number)
   }
   return values[key] || '—'
 }
@@ -60,7 +65,7 @@ function display(key) {
           <option v-for="c in customers" :key="c.id" :value="String(c.id)">{{ customerLabel(c) }}</option>
         </select>
         <select v-else-if="key === 'payment_status'" :id="key" v-model="draft[key]">
-          <option v-for="(name, status) in statuses" :key="status" :value="status">{{ name }}</option>
+          <option v-for="(name, status) in paymentStatusLabels" :key="status" :value="status">{{ name }}</option>
         </select>
         <textarea v-else-if="key === 'note'" :id="key" v-model="draft[key]" rows="3"></textarea>
         <input
