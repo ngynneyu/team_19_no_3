@@ -31,7 +31,7 @@ const icons = {
 }
 const section = computed(() => {
   if (['customer', 'activity-new', 'customers/new', 'customers/edit'].includes(props.activeRoute)) return 'customers'
-  if (props.activeRoute === 'orders/new') return 'orders'
+  if (['orders/new', 'orders/edit'].includes(props.activeRoute)) return 'orders'
   return props.activeRoute
 })
 const title = computed(() => navItems.value.find(item => item.route === section.value)?.label ?? 'Trang chủ')

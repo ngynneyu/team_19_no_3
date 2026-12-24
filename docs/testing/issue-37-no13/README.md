@@ -1,0 +1,101 @@
+# No13 · CV-T4-11 · C-BB-04
+
+## Đối chiếu trước triển khai
+
+Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/37), [đặc tả](../../requirements/No3_quan_ly_khach_hang_crm.md#no13user-đơn-hàng--sửa) và [phân công](../../requirements/assigne_list.md). Không có bình luận bổ sung khi kiểm tra. Dùng khách của đơn theo mục khởi tạo, bỏ qua gợi ý tạo mới từ No9. Quy tắc sinh DH chỉ áp dụng khi thêm. HTML minh họa. Lỗi cú pháp tiền thuộc trường, so sánh với tổng thuộc đầu form sau khi từng trường hợp lệ.
+
+| Mục | Căn cứ và nơi xử lý | Ca cần đối chiếu |
+|---|---|---|
+| 1 | Khởi tạo, App, OrderList, order-edit | A mở ID, D sai chủ, C xóa giữa chừng |
+| 2 | 1.1 OrderForm, OrderModel, order_input | B khách, ngày, tên, ghi chú |
+| 3 | 1.1–1.2 OrderForm, order_input | B biên số, trần, tổng giả |
+| 4 | 1.1–1.2 OrderForm, order_input | B bốn trạng thái, giảm tổng |
+| 5 | UPDATE mục 8 OrderModel | C Lead, mốc cũ, rollback |
+| 6 | UPDATE mục 1–7 OrderModel | A bất biến, C đổi khách, hủy |
+| 7 | Ba bước OrderCreate, order-edit | A sửa lại, gửi lặp, B POST sai |
+| 8 | Quyền, session, order-edit, OrderModel | D hai chủ, CSRF |
+| Test 1 | KT-05 | A SQL trước sau và B biên |
+| Test 2 | Thanh toán | B 50.000 / 50.000 |
+| Test 3 | Chuyển đổi | C lỗi ghi, đổi khách và xóa |
+| Test 4 | KT-02 | D phiên, vai trò và giả chủ |
+| Test 5 | Vue và API chung | E tải, mạng, F5, phiên, mobile |
+| Hồ sơ 1 | api.js, PR | Contract, URL, JSON |
+| Hồ sơ 2 | tests/no35.cjs và No13 | CLI, datadir ngẫu nhiên, dọn sau chạy |
+| Hồ sơ 3 | CI, PHP, Node | Lệnh và kết quả theo phiên bản |
+| Hồ sơ 4 | Biên bản #40 | Ảnh, HTTP/SQL và môi trường |
+| Hồ sơ 5 | PROGRESS, PR | Chờ duyệt, CI, Hưng review và merge |
+## Kết quả trên bản nháp ngày 24/12/2026
+
+**Issue** [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · Uyên · Hưng (@thqhpla15) review sau khi mở PR.
+
+**Base** `323dce49d7a893a174b14d254d6ab4c90011258f` trên main, gồm [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61). **Head** chưa có commit riêng. Các số dưới đây thuộc working tree `feature/37-edit-order` trên base này. Chưa chạy CRM CI hoặc bản merge GitHub. Chưa kiểm trên MySQL.
+
+Windows, PHP 8.6.0 PDO MySQL, MariaDB 10.4.32, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Chromium 151.0.7922.34. Dữ liệu giả. [Log HTTP/SQL](http-sql.txt) đánh số theo lần chạy cuối. [Kết quả SELECT](sql.txt) lấy từ hai truy vấn JOIN trước và sau khi sửa. [Ảnh kết quả SQL](08-sql.png) chụp tệp này trong Chromium.
+
+| Ca #37 | Dữ liệu và bước | Mong đợi | Thực tế | Kết quả và minh chứng |
+|---|---|---|---|---|
+| 1 · A/B | No7 tạo Lead 52, No12 tạo đơn hủy, mở mã từ No11. Đổi ngày, sản phẩm, SL, giá, ghi chú. Gửi mã DH999999, chủ 2 và tổng 7. Đổi khách ở ca 97. | Giữ một đơn, ID, mã, chủ và ngày tạo. Bỏ qua giá trị giả. Kiểm từng biên cả khi POST cuối. | ID 106, DH000056, chủ 1, tạo 12:01:49. 3 × 120.000 = 360.000. Tổng giả bị bỏ qua. Trống, ngày mai, ngày sai, số lẻ, độ dài và ngoài biên trả 422. 200/1.000 ký tự và 999.999.999.999 hợp lệ. | PASS 74–93, 97 · [Danh sách trước](00-list-before.png), [Form DB](01-form.png), [Vượt trần](03-limit.png), [Danh sách sau](06-list.png) |
+| 2 · B | 2 × 100.000 đã thu 50.000, giảm còn 1 × 50.000. Thử tổng 0, số thu 0, bằng hoặc lớn hơn tổng. Đổi 2 → 3 → 2, lưu đủ, hủy, chưa thu. | Báo lỗi trên form sau kiểm tra từng trường. Xóa tiền ẩn, tính lại tiền đủ. | 422, giữ giá trị. Ô hiện lại trống. SQL trạng thái 3 lưu 50.000, 4 và 1 lưu 0. | PASS 76, 80–95 · [Lỗi giữ nháp](02-partial.png) |
+| 3 · C | Bỏ hủy, hủy lại, đổi sang Lead 53. Trigger BEFORE UPDATE báo lỗi trên khách đích, sau đó bỏ trigger và thử lại. Xóa khách hoặc đơn sau validate. | Chuyển một lần, rollback cả hai khi lỗi. Khách mất trả 422, đơn mất trả 404. | Khách 52 giữ 12:01:51. HTTP 500 giữ nguyên đơn và khách 53 loại 1, NULL. Gửi lại chuyển khách 53 lúc 12:01:58. Xóa trả 422 và 404, không tạo lại. | PASS 78, 94–98, 109 · [SQL](08-sql.png) |
+| 4 · D | Hai User cùng KH00001 và DH000049. Đổi ID, user_id, biểu mẫu, CSRF. Thử GET/POST thiếu phiên, logout, khóa, Admin. | Không đọc ghi chéo. 403 đúng lý do. | 404 như ID không tồn tại, sai form 409. B sửa được đơn B, đơn A giữ nguyên. 403 session_required, wrong_role, invalid_csrf. | PASS 99–106 · [HTTP/SQL](http-sql.txt) |
+| 5 · A/E | Sửa lại, bấm lưu hai lần, bỏ phản hồi sau commit, gửi với CSRF cũ, thử lại. Mất mạng, F5, đổi ID, giữ phản hồi A khi tab B đăng nhập. | Chưa ghi khi xác nhận, không ghi lặp, không lộ nháp. | Xác nhận chỉ đọc, SQL chưa đổi. Làm mới CSRF theo form ban đầu, nhận lại biên nhận. F5 tải DB, B về No11. 375px không tràn. | PASS 77–79, 94–95, 107–108 · [Xác nhận](04-preview.png), [Hoàn tất](05-success.png), [Mobile](07-mobile.png) |
+
+Lần chạy đầu phát hiện số tiền cũ khi quay về trạng thái 2. Đã sửa OrderForm và chạy lại toàn bộ. Form của đơn hợp lệ luôn có ít nhất khách đang liên kết nhờ FK. ID thiếu, trùng tham số trên Vue, không tồn tại hoặc khác chủ quay về No11.
+
+## Bàn giao No9 và API
+
+Vinh dùng liên kết `#orders/edit?id=${order.id}` từ dòng đơn của No9, giống liên kết mã đơn No11. Không truyền mã khách hoặc chủ. Ví dụ chạy thử [Vue](http://127.0.0.1:5173/#orders/edit?id=106) và [API](http://127.0.0.1:18351/app/controller/order-edit.php?id=106). Máy chủ tạm đã dừng sau kiểm thử. Khi chạy dev mặc định API dùng cổng 8000, cùng hostname với Vue.
+
+- GET với id trả order, customers xếp theo name, id, form_id và csrf_token. GET thêm form_id để kiểm tra lại phiên và lấy CSRF khi cần.
+- POST cùng URL, cookie phiên và X-CSRF-Token. Gửi action validate trước, sau đó update cùng form và dữ liệu. PHP kiểm lại bằng order_input ở cả hai bước. Không nhận tổng, mã hoặc chủ từ client. Không có trường duy nhất mới cần kiểm trùng.
+- Trong transaction, khóa User đang hoạt động rồi khách đích theo thứ tự No12, đọc lại đơn theo chủ với FOR UPDATE. UPDATE và chuyển Lead dùng cùng PDO. Biên nhận trong phiên chỉ trả lại khi trùng form, đơn và dữ liệu đã chuẩn hóa. Biểu mẫu hết hạn hoặc bị loại khỏi 20 lượt gần nhất trả 409. F5 mở lại từ DB.
+
+Ví dụ POST và phản hồi đã ẩn thông tin phiên
+
+```json
+{"action":"update","form_id":"<ẩn>","customer_id":52,"order_date":"2026-12-23","product_name":"Bảo trì mở rộng","quantity":3,"unit_price":120000,"payment_status":3,"paid_amount":"","note":"Đã nghiệm thu"}
+```
+```json
+{"success":true,"code":200,"message":"Bạn đã cập nhật thành công đơn hàng.","data":{"id":106,"order_code":"DH000056"},"errors":{}}
+```
+```json
+{"success":false,"code":422,"message":"Vui lòng kiểm tra dữ liệu.","data":null,"errors":{"form":"Thành tiền vượt quá giới hạn cho phép."}}
+```
+
+## Chạy lại từ thư mục gốc
+
+Cần Playwright và Chromium đã cài cho Node, MariaDB Windows với mysql_install_db.exe, mysqld.exe, mysql.exe trong MARIADB_BIN (mặc định D:/xampp/mysql/bin). Nếu Playwright nằm ngoài dự án, đặt NODE_PATH trỏ đến node_modules chứa Playwright.
+
+```powershell
+Get-ChildItem final-api,tests/php -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
+php tests/php/helpers.php
+php tests/php/customer_activity.php
+php tests/php/customer_activity_model.php
+Push-Location final-frontend
+npm ci
+node --test --test-forbid-only "tests/**/*.test.js"
+npm run build
+Pop-Location
+$env:NO35_IPV4 = '1'
+$env:NO37 = '1'
+$env:NO37_SHOTS = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+node tests/no35.cjs
+git diff --check
+```
+
+[Runner No12](../../../tests/no35.cjs) gọi [No13](../../../tests/no37.cjs) khi NO37=1. CLI tạo datadir ngẫu nhiên riêng cổng 33355. Trước khi nạp fixture, so sánh @@datadir và DATABASE() với cả hai PHP 18351, 18352 qua marker ở bản sao tạm. Vue build cổng 5173 cũng đối chiếu dấu riêng. FK bật. finally dừng tiến trình của lần chạy và dọn thư mục tạm kể cả khi lỗi. Ảnh chỉ ghi khi đặt NO37_SHOTS.
+
+| Bộ local | Đạt / tổng |
+|---|---|
+| Browser + API + MariaDB | 109/109 gồm No12 73/73 và No13 36/36 |
+| Node | 192/192, không bỏ qua |
+| PHP helpers, activity, activity model | 53/53, 29/29, 3/3 |
+| PHP lint | 37/37 tệp |
+| SQL fixture 02, 03, 04 | 3/3 |
+| PHP auth_session, logout_home, register, forgot_password, customer_edit | 11/11, 6/6, 90/90, 90/90, 46/46 |
+| CORS OPTIONS và GET sai ID | 1/1 nhóm, 204 và 422 |
+| npm ci, build, git diff --check | Đạt |
+
+Tổng 633/633 mục kiểm tra local theo đơn vị của từng bộ, gồm cả assertion và nhóm ca. Không cộng lint, cài đặt hoặc build. Hồi quy bổ sung chạy riêng bằng bộ dựng DB tạm No12. Trước khi tạo User rỗng cho browser có thể chạy ba file database/tests theo thứ tự 02, 03, 04 trên fixture mới. Lần chạy này đã gỡ riêng User rỗng do runner tạo trước khi kiểm SQL. Với PHP integration, sao chép final-api/tests vào API tạm, đổi cổng URL kiểm tra chặn HTTP của auth_session_test.php từ 8000 sang 18351 trong bản sao. Tạo test_db_marker và crm_test_marker cùng marker ngẫu nhiên theo [hướng dẫn DB](../../../database/README.md), đặt CRM_RUN_DB_TESTS=1, CRM_TEST_DB_MARKER, CRM_TEST_BASE_URL trỏ API tạm (logout_home dùng gốc host). Chạy PHP CLI lần lượt năm file *_test.php theo bảng. Không chạy trên DB đang dùng.
+
+**Chưa nghiệm thu chung T4.** Sau khi duyệt bản nháp, Uyên cập nhật SHA, liên kết PR, kiểm lại CI trên head và bản ghép main, mời Hưng review. Không đóng thủ công.

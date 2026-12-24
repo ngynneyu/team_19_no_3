@@ -621,5 +621,10 @@ async function test() {
   assert.ok(!(await get('body').innerText()).includes('Lead No35'))
   pass('loading, late A response after B login, empty B and reload')
   pass('375px, leading zeros, draft after 409')
+  if (process.env.NO37 === '1') {
+    await require(path.resolve('tests/no37.cjs'))({
+      browser, web, api, sql, http, login, user, password, pass, today, extra,
+    })
+  }
   console.log(checks + '/' + checks + ' passed, Chromium ' + browser.version())
 }

@@ -1,0 +1,417 @@
+// Run through NO37=1 node tests/no35.cjs, inside its verified disposable instance.
+const assert = require('node:assert/strict')
+module.exports = async function testEdit({
+  browser,
+  web,
+  api,
+  sql,
+  http,
+  login,
+  user,
+  password,
+  pass,
+  today,
+  extra,
+}) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } })
+  await login(ctx, user(1))
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(6000)
+  const el = (key) => page.locator('#' + key)
+  const fill = (key, v) => el(key).fill(String(v))
+  const button = (name) => page.getByRole('button', { name, exact: true }).click()
+  const see = (text) => page.getByText(text).first().waitFor()
+  const go = (hash) => page.goto(web + '#' + hash)
+  const shot = (name) =>
+    process.env.NO37_SHOTS &&
+    page.screenshot({
+      path: process.env.NO37_SHOTS + '/' + name + '.png',
+      fullPage: true,
+    })
+  await go('customers/new')
+  await fill('customer-name', 'An Minh No37')
+  await fill('customer-email', 'no37@example.test')
+  await button('Xác nhận')
+  await button('Đăng ký')
+  await see('thành công khách hàng')
+  const lead = Number(sql("SELECT id FROM customers WHERE user_id=1 AND name='An Minh No37'"))
+  const state = (customer) =>
+    sql('SELECT customer_type,converted_at FROM customers WHERE user_id=1 AND id=' + customer)
+  assert.equal(state(lead), '1\tNULL')
+  await go('orders/new?customer_id=' + lead)
+  await fill('product_name', 'Gói bảo trì')
+  await fill('quantity', 2)
+  await fill('unit_price', 100000)
+  await fill('note', 'Đợi xác nhận')
+  await el('payment_status').selectOption('4')
+  await button('Xác nhận')
+  await button('Đăng ký')
+  await see('đăng ký thành công đơn hàng')
+  const identity = () =>
+    sql('SELECT id,order_code,user_id,created FROM orders WHERE user_id=1 AND customer_id=' + lead)
+  const original = identity()
+  const [id, code] = original.split('\t')
+  assert.match(code, /^DH\d{6}$/)
+  const route = 'orders/edit?id=' + id
+  const endpoint = api + 'order-edit.php?id='
+  const url = endpoint + id
+  const row = () =>
+    sql(
+      'SELECT customer_id,order_date,product_name,quantity,unit_price,total_amount,payment_status,paid_amount,note FROM orders WHERE user_id=1 AND id=' +
+        id,
+    )
+  const audit = () =>
+    sql(`SELECT o.id, o.order_code, o.user_id, o.created, o.customer_id, o.order_date,
+    o.quantity, o.unit_price, o.total_amount, o.payment_status, o.paid_amount, c.customer_type, c.converted_at
+    FROM orders o JOIN customers c ON c.id=o.customer_id AND c.user_id=o.user_id
+    WHERE o.user_id=1 AND o.id=${id}`).split('\t')
+  const initial = audit()
+  const before = row()
+  assert.equal(before, [lead, today, 'Gói bảo trì', 2, 100000, 200000, 4, 0, 'Đợi xác nhận'].join('\t'))
+  assert.equal(state(lead), '1\tNULL')
+  pass('A No7 → No12 SQL before ' + original + ' ' + before + ' Lead ' + state(lead))
+  async function list() {
+    await go('orders')
+    await page.locator('input[type=search]').first().fill('An Minh No37')
+    await button('Tìm kiếm')
+    await page.locator('tbody tr:only-child').waitFor()
+    return page.getByRole('link', { name: code })
+  }
+  const link = await list()
+  await link.waitFor()
+  await shot('00-list-before')
+  await link.click()
+  await page.waitForURL('**/#' + route)
+  for (const [key, v] of Object.entries({
+    customer_id: lead,
+    order_date: today,
+    product_name: 'Gói bảo trì',
+    quantity: 2,
+    unit_price: 100000,
+    payment_status: 4,
+    note: 'Đợi xác nhận',
+  }))
+    assert.equal(await el(key).inputValue(), String(v))
+  await shot('01-form')
+  pass('A No11 → ' + route + ' DB defaults')
+  await el('payment_status').selectOption('2')
+  await fill('paid_amount', 50000)
+  await fill('quantity', 1)
+  await fill('unit_price', 50000)
+  await button('Xác nhận')
+  await see('Số tiền đã thanh toán phải lớn hơn 0 và nhỏ hơn thành tiền.')
+  assert.equal(await el('paid_amount').inputValue(), '50000')
+  await shot('02-partial')
+  await el('payment_status').selectOption('3')
+  assert.equal(await el('paid_amount').count(), 0)
+  await el('payment_status').selectOption('2')
+  assert.equal(await el('paid_amount').inputValue(), '')
+  await el('payment_status').selectOption('3')
+  await fill('quantity', 1000)
+  await fill('unit_price', 1000000000)
+  await button('Xác nhận')
+  await see('Thành tiền vượt quá giới hạn cho phép.')
+  await shot('03-limit')
+  pass('B partial = total, clear hidden amount, upper limit')
+  const date = sql('SELECT CURRENT_DATE - INTERVAL 1 DAY')
+  await fill('order_date', date)
+  await fill('product_name', 'Bảo trì mở rộng')
+  await fill('quantity', 3)
+  await fill('unit_price', 120000)
+  await fill('note', 'Đã nghiệm thu')
+  await button('Xác nhận')
+  await button('Sửa lại')
+  assert.equal(await el('note').inputValue(), 'Đã nghiệm thu')
+  await button('Xác nhận')
+  await page.getByRole('button', { name: 'Cập nhật' }).waitFor()
+  assert.equal(await page.locator('fieldset input,fieldset textarea,fieldset select').count(), 0)
+  assert.equal(await el('paid_amount').innerText(), '360.000')
+  assert.equal(row(), before)
+  await shot('04-preview')
+  pass('A read-only preview, back, SQL unchanged')
+  await page.route(
+    url,
+    async (r) => {
+      const result = await r.fetch()
+      assert.equal(result.status(), 200)
+      await r.abort()
+    },
+    { times: 1 },
+  )
+  await page.locator('fieldset button[type=submit]').evaluate((b) => {
+    b.click()
+    b.click()
+  })
+  await see('Không thể hoàn tất yêu cầu.')
+  const stamp = state(lead)
+  assert.match(stamp, /^2\t\d{4}-/)
+  await page.route(
+    url,
+    (r) => r.continue({ headers: { ...r.request().headers(), 'x-csrf-token': 'stale' } }),
+    { times: 1 },
+  )
+  await button('Cập nhật')
+  await see('Đã giữ bản nháp.')
+  await button('Cập nhật')
+  await see('Bạn đã cập nhật thành công đơn hàng.')
+  assert.equal(identity(), original)
+  assert.equal(
+    row(),
+    [lead, date, 'Bảo trì mở rộng', 3, 120000, 360000, 3, 360000, 'Đã nghiệm thu'].join('\t'),
+  )
+  assert.equal(state(lead), stamp)
+  await shot('05-success')
+  if (process.env.NO37_SHOTS) {
+    const after = audit()
+    const fields =
+      'id order_code user_id created customer_id order_date quantity unit_price total_amount payment_status paid_amount customer_type converted_at'.split(
+        ' ',
+      )
+    const lines = [
+      'SQL | orders JOIN customers | user_id = 1 AND orders.id = ' + id,
+      '',
+      'Column'.padEnd(22) + 'Before'.padEnd(24) + 'After',
+      ...fields.map((key, i) => key.padEnd(22) + initial[i].padEnd(24) + after[i]),
+    ]
+    const file = require('node:path').resolve(process.env.NO37_SHOTS, 'sql.txt')
+    require('node:fs').writeFileSync(file, lines.join('\n') + '\n')
+    const report = await ctx.newPage()
+    await report.setViewportSize({ width: 800, height: 390 })
+    await report.goto(require('node:url').pathToFileURL(file).href)
+    await report.screenshot({ path: process.env.NO37_SHOTS + '/08-sql.png', fullPage: true })
+    await report.close()
+  }
+  pass('A/C retry after invalid_csrf HTTP 200 SQL after ' + identity() + ' ' + row() + ' Customer ' + stamp)
+  await page.getByText('Trở về trang chủ').click()
+  await page.waitForURL('**/#home')
+  await (await list()).waitFor()
+  await see('Bảo trì mở rộng')
+  await shot('06-list')
+  pass('A Home and No11 same code ' + code)
+  const open = async () => (await http(ctx, url)).data
+  const form = await open()
+  assert.deepEqual(
+    form.customers.map((c) => c.id),
+    sql('SELECT id FROM customers WHERE user_id=1 ORDER BY name,id').split('\n').map(Number),
+  )
+  const base = {
+    customer_id: lead,
+    order_date: today,
+    product_name: '<b>No37</b>',
+    quantity: 2,
+    unit_price: 100000,
+    payment_status: 2,
+    paid_amount: 50000,
+    user_id: 2,
+    order_code: 'DH999999',
+    total_amount: 7,
+  }
+  const post = (f, action, patch = {}, status = 200, target = url) =>
+    http(ctx, target, { ...base, ...patch, action, form_id: f.form_id }, f.csrf_token, status)
+  const save = async (patch) => {
+    const f = await open()
+    await post(f, 'validate', patch)
+    await post(f, 'update', patch)
+    return f
+  }
+  const first = await save({})
+  assert.equal(identity(), original)
+  assert.equal(row(), [lead, today, base.product_name, 2, 100000, 200000, 2, 50000, 'NULL'].join('\t'))
+  pass('B sorted choices, fake owner/code/total ignored SQL ' + row())
+  const baseline = row()
+  for (const [key, values] of Object.entries({
+    customer_id: ['', 25],
+    order_date: ['', '2026-02-29', '2026-2-01', sql('SELECT CURRENT_DATE + INTERVAL 1 DAY')],
+    product_name: ['', '   ', 'ế'.repeat(201)],
+    note: ['ộ'.repeat(1001)],
+    quantity: ['', 0, 100001, 1.5],
+    unit_price: ['', -1, 1000000001, 1.5],
+    payment_status: ['', 0, 5],
+    paid_amount: ['', 1.5],
+  })) {
+    for (const v of values) {
+      for (const action of ['validate', 'update']) {
+        const res = await post(form, action, { [key]: v }, 422)
+        assert.ok(res.errors[key])
+      }
+    }
+    pass('B validate/update 422 ' + key + ' x' + values.length)
+  }
+  for (const patch of [
+    { paid_amount: 0 },
+    { paid_amount: 200000 },
+    { paid_amount: 200001 },
+    { unit_price: 0 },
+    { quantity: 1, unit_price: 50000 },
+    { quantity: 1000, unit_price: 1000000000 },
+  ]) {
+    const res = await post(form, 'update', patch, 422)
+    assert.equal(
+      res.errors.form,
+      patch.quantity === 1000
+        ? 'Thành tiền vượt quá giới hạn cho phép.'
+        : 'Số tiền đã thanh toán phải lớn hơn 0 và nhỏ hơn thành tiền.',
+    )
+  }
+  assert.deepEqual((await post(form, 'validate', { product_name: '', paid_amount: 0 }, 422)).errors, {
+    product_name: 'Hãy nhập tên sản phẩm.',
+  })
+  await post(form, 'validate')
+  await post(form, 'update', { quantity: 3 }, 409)
+  assert.equal(row(), baseline)
+  pass('B invalid partial, zero, overflow, field priority, changed confirmation 409 SQL unchanged')
+  for (const [quantity, unit_price, total] of [
+    [100000, 0, 0],
+    [1, 1000000000, 1000000000],
+    [1001, 999000999, 999999999999],
+    [1, 50000, 50000],
+  ]) {
+    await save({
+      quantity,
+      unit_price,
+      payment_status: 3,
+      product_name: 'ế'.repeat(200),
+      note: 'ộ'.repeat(1000),
+    })
+    assert.deepEqual(row().split('\t').slice(5, 8), [String(total), '3', String(total)])
+    pass('B paid in full SQL ' + total)
+  }
+  for (const payment_status of [4, 1]) {
+    await save({ payment_status })
+    await post(first, 'update')
+    assert.deepEqual(row().split('\t').slice(6, 8), [String(payment_status), '0'])
+    assert.equal(state(lead), stamp)
+    pass('C status ' + payment_status + ' paid 0, replay did not overwrite, stamp ' + stamp)
+  }
+  const next = await extra('NEXT37')
+  const old = row()
+  sql(
+    "DELIMITER $\nCREATE TRIGGER fail37 BEFORE UPDATE ON customers FOR EACH ROW IF OLD.code='NEXT37' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test37'; END IF$\nDELIMITER ;",
+  )
+  const change = { customer_id: next }
+  await post(form, 'validate', change)
+  const failure = await post(form, 'update', change, 500)
+  assert.ok(!JSON.stringify(failure).includes('test37'))
+  assert.equal(row(), old)
+  assert.equal(state(next), '1\tNULL')
+  pass('C forced conversion error 500 SQL unchanged ' + old + ' target ' + state(next))
+  sql('DROP TRIGGER fail37')
+  await post(form, 'update', change)
+  assert.match(state(next), /^2\t\d/)
+  assert.equal(state(lead), stamp)
+  assert.equal(row().split('\t')[0], String(next))
+  pass('C target ' + next + ' converted ' + state(next) + ' old ' + stamp)
+  const gone = await extra('GONE37')
+  const stale = await open()
+  await post(stale, 'validate', { customer_id: gone })
+  sql('DELETE FROM customers WHERE user_id=1 AND id=' + gone)
+  assert.ok((await post(stale, 'update', { customer_id: gone }, 422)).errors.customer_id)
+  pass('C deleted customer 422')
+  const other = await browser.newContext()
+  await login(other, user(2))
+  const foreign = sql("SELECT id FROM orders WHERE user_id=2 AND order_code='DH000049'")
+  const twin = sql("SELECT id FROM orders WHERE user_id=1 AND order_code='DH000049'")
+  const both = () => sql("SELECT * FROM orders WHERE order_code='DH000049' ORDER BY user_id")
+  const snapshot = both()
+  assert.equal(snapshot.split('\n').length, 2)
+  const b = (await http(other, endpoint + foreign)).data
+  assert.equal(b.order.order_code, 'DH000049')
+  assert.equal(b.customers.find((c) => c.id === 25).code, form.customers.find((c) => c.id === 1).code)
+  for (const action of ['validate', 'update']) {
+    await http(
+      other,
+      endpoint + twin + '&user_id=1',
+      { ...base, action, form_id: b.form_id },
+      b.csrf_token,
+      404,
+    )
+    await post(stale, action, {}, 404, endpoint + foreign)
+    await post(stale, action, {}, 409, endpoint + twin)
+  }
+  assert.deepEqual(
+    await http(ctx, endpoint + foreign, null, null, 404),
+    await http(ctx, endpoint + '2147483647', null, null, 404),
+  )
+  assert.equal(both(), snapshot)
+  pass('D same KH and DH000049 scoped GET/POST 404, wrong form 409 SQL unchanged')
+  assert.equal((await http(ctx, url, base, 'invalid', 403)).errors.reason, 'invalid_csrf')
+  pass('D invalid_csrf 403')
+  const ownB = { ...base, customer_id: 25, form_id: b.form_id, user_id: 1, product_name: 'User B No37' }
+  for (const action of ['validate', 'update'])
+    await http(other, endpoint + foreign, { ...ownB, action }, b.csrf_token)
+  assert.equal(both().split('\n')[0], snapshot.split('\n')[0])
+  assert.equal(sql('SELECT product_name FROM orders WHERE user_id=2 AND id=' + foreign), 'User B No37')
+  pass('D user B updates own DH000049, A unchanged')
+  const guest = await browser.newContext()
+  async function deny(context, reason, label) {
+    for (const body of [null, { action: 'update' }])
+      assert.equal((await http(context, url, body, null, 403)).errors.reason, reason)
+    pass('D ' + label + ' GET/POST 403 ' + reason)
+  }
+  await deny(guest, 'session_required', 'guest')
+  await login(guest, 'admin001')
+  await deny(guest, 'wrong_role', 'admin')
+  sql('UPDATE users SET status=2 WHERE id=2')
+  await deny(other, 'session_required', 'locked')
+  sql('UPDATE users SET status=1 WHERE id=2')
+  await http(guest, api + 'logout.php', {})
+  await deny(guest, 'session_required', 'logout')
+  for (const invalid of [foreign, '', '0', id + '&id=' + twin]) {
+    await go('orders/edit?id=' + invalid)
+    await page.waitForURL('**/#orders')
+  }
+  pass('D foreign and invalid ID → No11')
+  await page.route(url, (r) => r.abort(), { times: 1 })
+  await go(route)
+  await button('Thử lại')
+  assert.equal(await el('product_name').inputValue(), base.product_name)
+  assert.equal(await el('paid_amount').inputValue(), '50000')
+  await fill('product_name', 'Private draft')
+  await page.reload()
+  assert.equal(await el('product_name').inputValue(), base.product_name)
+  await page.setViewportSize({ width: 375, height: 812 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await shot('07-mobile')
+  await fill('product_name', 'Private draft')
+  await go('orders/edit?id=' + twin)
+  await see('Sửa đơn hàng DH000049')
+  assert.notEqual(await el('product_name').inputValue(), 'Private draft')
+  pass('E offline retry, F5, literal text, 375px, ID switch')
+  const tab = await ctx.newPage()
+  await tab.goto(web)
+  await tab.locator('header').first().waitFor()
+  let release
+  const held = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    url,
+    async (r) => {
+      const response = await r.fetch()
+      await held
+      await r.fulfill({ response }).catch(() => {})
+    },
+    { times: 1 },
+  )
+  await go(route)
+  await see('Đang tải khách hàng')
+  await http(ctx, api + 'logout.php', {})
+  await tab.reload()
+  await tab.fill('#identifier', user(2))
+  await tab.fill('#password', password)
+  await tab.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await page.waitForURL('**/#orders')
+  release()
+  await see('DH000049')
+  assert.equal(await el('customer_id').count(), 0)
+  assert.ok(!(await page.locator('body').innerText()).includes('An Minh No37'))
+  pass('E loading, delayed A response after B login → B list')
+  await http(ctx, api + 'logout.php', {})
+  await login(ctx, user(1))
+  const removed = await open()
+  await post(removed, 'validate')
+  sql('DELETE FROM orders WHERE user_id=1 AND id=' + id)
+  await post(removed, 'update', {}, 404)
+  assert.equal(row(), '')
+  pass('C deleted order 404 SQL 0')
+}

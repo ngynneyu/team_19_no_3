@@ -1612,7 +1612,7 @@ test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi
   }
 })
 
-for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new']) {
+for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new', '#orders/edit?id=1']) {
 test(hash + ' đóng form khi đổi phiên A sang B sau lỗi 500', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')

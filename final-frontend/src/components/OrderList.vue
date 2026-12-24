@@ -95,7 +95,7 @@ onBeforeUnmount(() => controller.abort())
             <tbody>
               <tr v-for="(order, index) in result.items" :key="order.id">
                 <td class="row-index">{{ index + 1 }}</td>
-                <td class="row-title">{{ order.order_code }}</td>
+                <td class="row-title"><a :href="`#orders/edit?id=${order.id}`" title="Sửa đơn hàng">{{ order.order_code }}</a></td>
                 <td class="row-note">{{ order.order_date }}</td>
                 <td data-label="Khách hàng" :title="order.customer_code">{{ order.customer_name }}</td>
                 <td data-label="Sản phẩm">{{ order.product_name }}</td>

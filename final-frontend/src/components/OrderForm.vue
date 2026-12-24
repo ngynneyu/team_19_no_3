@@ -64,7 +64,7 @@ function display(key) {
           <option value="">Chọn khách hàng</option>
           <option v-for="c in customers" :key="c.id" :value="String(c.id)">{{ customerLabel(c) }}</option>
         </select>
-        <select v-else-if="key === 'payment_status'" :id="key" v-model="draft[key]">
+        <select v-else-if="key === 'payment_status'" :id="key" v-model="draft[key]" @change="draft.paid_amount = ''">
           <option v-for="(name, status) in paymentStatusLabels" :key="status" :value="status">{{ name }}</option>
         </select>
         <textarea v-else-if="key === 'note'" :id="key" v-model="draft[key]" rows="3"></textarea>

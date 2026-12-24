@@ -43,11 +43,13 @@ function orderSelection({ params }) {
 const initialRoute = parseHashRoute(window.location.hash)
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
+const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
-const customerId = ref(routeCustomerId(initialRoute))
+const recordId = ref(routeCustomerId(initialRoute))
+const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
@@ -318,7 +320,7 @@ function enforceRouteAccess(route) {
 
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     handleWrongRoleNavigation(route)
-  } else if (isEditRoute.value && customerId.value === null) {
+  } else if (isEditRoute.value && recordId.value === null) {
     customerNotFound()
   }
 }
@@ -328,10 +330,10 @@ async function updateRoute() {
   const parsed = parseHashRoute(window.location.hash)
   orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
-  const changed = parsed.route !== currentRoute.value || id !== customerId.value
+  const changed = parsed.route !== currentRoute.value || id !== recordId.value
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
-  customerId.value = id
+  recordId.value = id
   customerMissing.value = false
   if (changed) initialActivityPending.value = isActivityRoute.value
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
@@ -595,7 +597,7 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
-  if (checkingSession.value && currentRoute.value === 'orders/new') {
+  if (checkingSession.value && isOrderFormRoute.value) {
     await fetchCurrentSession(true)
     return
   }
@@ -625,7 +627,7 @@ async function onStorageSync(event) {
     await syncGuestSession()
     return
   }
-  if ((isCustomerFormRoute.value || currentRoute.value === 'orders/new') && !checkingSession.value) {
+  if ((isCustomerFormRoute.value || isOrderFormRoute.value) && !checkingSession.value) {
     await recheckFormSession()
     return
   }
@@ -684,8 +686,8 @@ onBeforeUnmount(() => {
 
     <main v-else-if="isUser && isActivityRoute" class="workspace-main">
       <CustomerActivities
-        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
-        :customer_id="customerId"
+        :key="`${sessionVersion}-${currentRoute}-${recordId}`"
+        :customer_id="recordId"
         :creating="currentRoute === 'activity-new'"
         @vue:before-mount="initialActivityPending = true"
         @ready="initialActivityPending = false"
@@ -693,7 +695,7 @@ onBeforeUnmount(() => {
         @access-denied="handleAccessDenied"
       />
     </main>
-    <div v-else-if="isUser && (isCustomerFormRoute || currentRoute === 'orders/new')">
+    <div v-else-if="isUser && (isCustomerFormRoute || isOrderFormRoute)">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
@@ -701,12 +703,12 @@ onBeforeUnmount(() => {
         <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
         <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
       </main>
-      <OrderCreate v-else-if="currentRoute === 'orders/new'" :key="JSON.stringify([sessionVersion, orderCustomerId])"
-        :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
+      <OrderCreate v-else-if="isOrderFormRoute" :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])"
+        :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
       <CustomerForm
-        v-else-if="!isEditRoute || customerId !== null"
-        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
-        :customer-id="isEditRoute ? customerId : null"
+        v-else-if="!isEditRoute || recordId !== null"
+        :key="`${sessionVersion}-${currentRoute}-${recordId}`"
+        :customer-id="isEditRoute ? recordId : null"
         @access-denied="handleAccessDenied"
         @not-found="customerNotFound"
       />
