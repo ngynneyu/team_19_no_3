@@ -30,3 +30,7 @@ Desktop.ini
 .vscode/
 *.swp
 *.swo
+
+# Playwright
+/tests/test-results/
+/tests/playwright-report/
