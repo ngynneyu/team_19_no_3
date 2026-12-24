@@ -13,6 +13,15 @@ $userId = (int) require_user_auth(db())['id'];
 $orders = new OrderModel(db());
 
 if ($method === 'GET') {
+    // Resume only a form owned by this session, including a saved receipt after a lost response.
+    if (isset($_GET['form_id'])) {
+        $id = $_GET['form_id'];
+        if (!is_string($id) || !isset($_SESSION['order_forms'][$id])) {
+            throw new ApiException(409, 'Biểu mẫu đã hết hiệu lực. Vui lòng mở lại biểu mẫu.');
+        }
+        header('Cache-Control: no-store');
+        json_response(true, 'Đã kiểm tra biểu mẫu.', ['csrf_token' => csrf_token()]);
+    }
     $customers = $orders->customersForUser($userId);
     $selected = $_GET['customer_id'] ?? null;
     if ($selected !== null && !in_array($selected, array_map('strval', array_column($customers, 'id')), true)) {

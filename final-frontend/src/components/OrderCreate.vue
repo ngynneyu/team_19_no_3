@@ -11,6 +11,7 @@ const preview = ref(null)
 const receipt = ref(null)
 const errors = ref({})
 const pending = ref(false)
+const refreshing = ref(false)
 const message = ref('')
 const controller = new AbortController()
 const { signal } = controller
@@ -18,6 +19,34 @@ const { signal } = controller
 function edit() {
   preview.value = null
   message.value = ''
+}
+
+async function refreshForm() {
+  refreshing.value = true
+  pending.value = true
+  message.value = ''
+  try {
+    const { data } = await api.refreshOrderForm({ formId: context.value.form_id, signal })
+    if (signal.aborted) return
+    context.value.csrf_token = data.csrf_token
+    refreshing.value = false
+    message.value = 'Đã giữ bản nháp. Vui lòng kiểm tra và gửi lại.'
+  } catch (error) {
+    if (signal.aborted) return
+    if (error.status === 403) {
+      emit('access-denied', error.message)
+    } else if (error.status === 409) {
+      context.value = null
+      draft.value = {}
+      preview.value = null
+      refreshing.value = false
+      message.value = error.message
+    } else {
+      message.value = 'Chưa thể kiểm tra lại biểu mẫu. Vui lòng thử lại.'
+    }
+  } finally {
+    pending.value = false
+  }
 }
 
 async function request(action) {
@@ -54,7 +83,9 @@ async function request(action) {
     else receipt.value = data
   } catch (error) {
     if (signal.aborted) return
-    if (error.status === 403) {
+    if (error.status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
+      await refreshForm()
+    } else if (error.status === 403) {
       emit('access-denied', error.message)
     } else if (error.status === 422 && error.errors?.customer_id && !context.value) {
       errors.value = error.errors
@@ -97,6 +128,10 @@ onBeforeUnmount(() => controller.abort())
           Bạn đã đăng ký thành công đơn hàng. <strong>{{ receipt.order_code }}</strong>
         </p>
         <a href="#home">Trở về trang chủ</a>
+      </template>
+      <template v-else-if="refreshing">
+        <p v-if="pending" role="status">Đang kiểm tra lại biểu mẫu…</p>
+        <button v-else @click="refreshForm">Thử lại</button>
       </template>
       <template v-else-if="!context">
         <p v-if="pending" role="status">Đang tải khách hàng…</p>

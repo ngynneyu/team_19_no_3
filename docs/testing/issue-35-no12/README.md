@@ -1,6 +1,20 @@
 # [CV-T4-10] No12 · Tạo đơn hàng và chuyển Lead
 
-Minh chứng mới nhất sau khi tích hợp main `2a12341` (#62, #63) nằm trong [biên bản cập nhật](merge-main-no8.md) và [log đầy đủ](merge-main-no8.log.txt). [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61) đang chờ Hưng review.
+## [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61) · Khôi phục bản nháp khi token hết hiệu lực
+
+Khi POST trả 403 với `invalid_csrf`, Vue ẩn biểu mẫu và gọi `GET order-create.php?form_id=…`. PHP chỉ trả token cho biểu mẫu còn trong phiên hiện tại. Vue giữ nguyên bước nhập hoặc xác nhận và chờ người dùng gửi lại. Nếu mạng lỗi, **Thử lại** chỉ kiểm tra lại biểu mẫu. Nếu biểu mẫu hết hiệu lực (409), Vue xóa nháp và cho mở lại. Hết phiên hoặc sai vai trò vẫn chuyển về đăng nhập.
+
+| Ca trong [log kiểm thử](review-61.txt) | Kết quả |
+|---|---|
+| 55, 60 | POST thiếu token bị từ chối. Phiên khác của cùng tài khoản không thể lấy lại biểu mẫu. |
+| 69 | Token cũ khi xác nhận, mất kết nối lúc lấy lại token. Bản nháp được ẩn, thử lại khôi phục đúng tên và khách hàng. SQL chưa có đơn. |
+| 70–71 | Mất phản hồi sau khi lưu, lần gửi sau gặp token cũ. Giữ bước xác nhận và mã biểu mẫu cũ. Gửi lại nhận biên nhận, SQL chỉ có một đơn. |
+
+Chạy `tests/no35.cjs` từ thư mục gốc với Playwright, Chromium và MariaDB riêng. Các bộ PHP/SQL bổ sung dùng cơ sở dữ liệu tạm mới, xác minh thư mục dữ liệu và marker trước khi ghi. Log đã ẩn đường dẫn thư mục tạm. SHA và liên kết CI nằm trong mô tả PR.
+
+## Các lượt trước
+
+Sau khi tích hợp main `2a12341` (#62, #63), xem [biên bản](merge-main-no8.md) và [log](merge-main-no8.log.txt).
 
 Các kết quả và bước bên dưới thuộc lượt kiểm tra trước, được giữ để tra cứu.
 

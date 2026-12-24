@@ -466,6 +466,9 @@ async function test() {
   const url2 = endpoint.replace('18351', '18352')
   const g = await open(parallel, url2)
   assert.ok(f.form_id !== g.form_id && f.csrf_token !== g.csrf_token)
+  await http(parallel, url2 + '?form_id=' + f.form_id, null, null, 409)
+  assert.equal((await http(ctx, endpoint + '?form_id=' + f.form_id)).data.csrf_token, f.csrf_token)
+  pass('only the original session can resume the order form')
   const twin = { ...base, product_name: 'Twin' }
   await post(ctx, f, 'validate', twin)
   await post(parallel, g, 'validate', twin, 200, url2)
@@ -528,6 +531,12 @@ async function test() {
   await page.route(endpoint, (r) => r.abort(), { times: 1 })
   await goto('orders/new')
   await see('Không thể hoàn tất yêu cầu.')
+  await page.route(endpoint, async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.data.csrf_token = 'stale'
+    await route.fulfill({ response, json })
+  }, { times: 1 })
   await button('Thử lại')
   assert.equal(await value('customer_id'), '')
   pass('network error and retry')
@@ -535,6 +544,16 @@ async function test() {
   await fill('product_name', 'Retry')
   await fill('quantity', 1)
   await fill('unit_price', 0)
+  await page.route(endpoint + '?form_id=*', (route) => route.abort(), { times: 1 })
+  await button('Xác nhận')
+  await see('Chưa thể kiểm tra lại biểu mẫu')
+  assert.equal(await get('#product_name').count(), 0)
+  await button('Thử lại')
+  await see('Đã giữ bản nháp')
+  assert.equal(await value('product_name'), 'Retry')
+  assert.equal(await value('customer_id'), String(lead))
+  assert.equal(sql("SELECT COUNT(*) FROM orders WHERE product_name='Retry'"), '0')
+  pass('invalid_csrf on validate, network failure, retry restores draft without writing')
   await button('Xác nhận')
   await see('Sửa lại')
   await page.route(
@@ -547,6 +566,13 @@ async function test() {
   )
   await button('Đăng ký')
   await see('Không thể hoàn tất yêu cầu.')
+  await page.route(endpoint, (route) => route.continue({
+    headers: { ...route.request().headers(), 'x-csrf-token': 'stale' },
+  }), { times: 1 })
+  await button('Đăng ký')
+  await see('Đã giữ bản nháp')
+  await see('Sửa lại')
+  pass('invalid_csrf after lost receipt keeps confirmation and original form')
   await button('Đăng ký')
   await see('Bạn đã đăng ký thành công đơn hàng.')
   assert.equal(

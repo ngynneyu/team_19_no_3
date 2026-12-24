@@ -161,6 +161,9 @@ export function createApiClient({
     openOrderForm({ customerId, signal } = {}) {
       return request('order-create.php', { query: { customer_id: customerId }, signal })
     },
+    refreshOrderForm({ formId, signal }) {
+      return request('order-create.php', { query: { form_id: formId }, signal })
+    },
     submitOrderForm({ action, formId, fields, csrfToken, signal }) {
       const { customer_id, order_date, product_name, quantity, unit_price, payment_status, paid_amount, note } = fields
       return request('order-create.php', {
