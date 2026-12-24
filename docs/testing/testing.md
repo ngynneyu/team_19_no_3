@@ -2,6 +2,22 @@
 
 Xem [biên bản T2](../README.md#nghiệm-thu-t2) và [sổ kiểm thử KT-01 đến KT-09](../../PROGRESS.md#9-sổ-kiểm-thử). Các ca T4/T5 bên dưới là yêu cầu nghiệm thu. Mỗi PR ghi bước kiểm tra, dữ liệu, kết quả mong đợi/thực tế và lỗi còn lại. Chỉ cập nhật hoàn thành sau khi chạy và review.
 
+## CRM CI
+
+[Workflow](../../.github/workflows/ci.yml) chạy khi có PR vào `main`, push lên `main` hoặc chạy thủ công trong Actions.
+
+| Job | Nội dung kiểm tra |
+|---|---|
+| Vue | Node test và build giao diện |
+| PHP | Cú pháp, helper, chăm sóc khách hàng, rollback và HTTP |
+| Database | Nạp schema theo thứ tự và đối chiếu kết quả SQL 02, 03, 04 |
+| Integration | Kiểm tra SMTP bằng thư thử qua Mailpit, chạy 5 bộ PHP về phiên đăng nhập, Home và logout, sửa khách, quên mật khẩu và đăng ký |
+| E2E | Chromium kiểm tra quyền Admin, hai User tìm cùng mã khách hàng, đơn hàng theo chủ và đăng xuất |
+
+Ba job cuối dùng [script Bash](../../tests/ci/run.sh) và mỗi job có MySQL 8.4 riêng. Script chỉ chạy với DB `crm_ci` trống trên cổng 13306 và chỉnh cấu hình trên bản sao PHP tạm. Dùng **Actions → CRM CI → Run workflow** để chạy lại với dịch vụ mới. Mailpit chỉ kiểm tra gửi nhận nội bộ. Hai email thật vẫn cần nghiệm thu theo #40.
+
+Để xem danh sách E2E từ gốc repo, chạy `npm ci --prefix tests` rồi `npm --prefix tests run test:t2 -- --list`. Các ca nghiệm thu T4 bên dưới vẫn được theo dõi riêng.
+
 ## Phân công kiểm thử T4
 
 Xem [bảng T4](../../PROGRESS.md#t4--03012027) để tra hạn và phụ thuộc. Dùng mẫu trong [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) để ghi kết quả theo SHA của PR.
