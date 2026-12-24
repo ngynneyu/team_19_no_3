@@ -1,6 +1,10 @@
 # [CV-T4-10] No12 · Tạo đơn hàng và chuyển Lead
 
-Bản mô tả PR cho Hưng review [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) · T4 C-BB-03 · KT-02, KT-05. Nhánh `feature/35-create-order` đã tích hợp main `14da964e6de680ef9ac2b986d8e76b0d0c5110a6` (#60, #56). Chưa push hay mở PR.
+Minh chứng mới nhất sau khi tích hợp main `2a12341` (#62, #63) nằm trong [biên bản cập nhật](merge-main-no8.md) và [log đầy đủ](merge-main-no8.log.txt). [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61) đang chờ Hưng review.
+
+Các kết quả và bước bên dưới thuộc lượt kiểm tra trước, được giữ để tra cứu.
+
+Bản mô tả PR cho Hưng review [#35](https://github.com/ngynneyu/team_19_no_3/issues/35) · T4 C-BB-03 · KT-02, KT-05. Nhánh `feature/35-create-order` đã tích hợp main `14da964e6de680ef9ac2b986d8e76b0d0c5110a6` (#60, #56). PR đã được mở, xem liên kết phía trên.
 
 Chạy ngày 23/12/2026 trên `01e5b17e28a862afd5d2e06eb6155273450b8315` với Playwright 1.62.1 và Chromium 151.0.7922.34. PHP lint 31/31, helpers 49/49, hoạt động khách 29/29 và 3/3 rollback, Node 177/177, npm ci và build thành công, tích hợp 70/70. Log chỉ áp dụng cho SHA ghi trong tệp.
 

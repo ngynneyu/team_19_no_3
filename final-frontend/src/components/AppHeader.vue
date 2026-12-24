@@ -30,7 +30,7 @@ const icons = {
   orders: 'shopping-bag', reports: 'file-text', profile: 'circle-user-round',
 }
 const section = computed(() => {
-  if (['customer', 'activity-new', 'customers/new'].includes(props.activeRoute)) return 'customers'
+  if (['customer', 'activity-new', 'customers/new', 'customers/edit'].includes(props.activeRoute)) return 'customers'
   if (props.activeRoute === 'orders/new') return 'orders'
   return props.activeRoute
 })

@@ -196,9 +196,12 @@ onBeforeUnmount(() => {
           <h1>{{ creating ? 'Thêm chăm sóc' : 'Lịch sử chăm sóc' }}</h1>
           <p>{{ history.code }} · {{ history.name }}</p>
         </div>
-        <a v-if="!creating && !busy && !deleteRolledBack" class="button primary" :href="'#activity-new?customer_id=' + customer_id">
-          <span class="icon i-plus" aria-hidden="true"></span>Thêm chăm sóc
-        </a>
+        <div v-if="!creating && !busy && !deleteRolledBack" class="activity-actions">
+          <a class="button" :href="'#customers/edit?id=' + customer_id">Sửa khách hàng</a>
+          <a class="button primary" :href="'#activity-new?customer_id=' + customer_id">
+            <span class="icon i-plus" aria-hidden="true"></span>Thêm chăm sóc
+          </a>
+        </div>
       </header>
       <ActivityForm
         v-if="creating" :key="customer_id" :server-time="history.server_time" :default-time="history.defaultTime"
@@ -248,6 +251,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.activity-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .activities { overflow-wrap: anywhere; }
 .banner { margin-bottom: 18px; }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 16px; margin-bottom: 22px; }

@@ -159,8 +159,8 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
     .replace(/^import\s+CustomerActivities\s+from\s+["\x27]\.\/components\/CustomerActivities\.vue["\x27]/gm, 'const CustomerActivities = __deps.CustomerActivities')
-    .replace(/^import\s+CustomerCreate\s+from\s+["\x27]\.\/components\/CustomerCreate\.vue["\x27]/gm, 'const CustomerCreate = __deps.CustomerCreate')
     .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
+    .replace(/^import\s+CustomerForm\s+from\s+["\x27]\.\/components\/CustomerForm\.vue["\x27]/gm, 'const CustomerForm = __deps.CustomerForm')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+ForgotPasswordForm\s+from\s+["\x27]\.\/components\/ForgotPasswordForm\.vue["\x27]/gm, 'const ForgotPasswordForm = __deps.ForgotPasswordForm ?? { name: "ForgotPasswordForm", render: () => null }')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
@@ -202,7 +202,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
   )
   deps.CustomerActivities = await load('components/CustomerActivities')
-  if (hash === '#customers/new') deps.CustomerCreate = await load('components/CustomerCreate')
+  if (hash.startsWith('#customers/')) deps.CustomerForm = await load('components/CustomerForm')
   const app = createHeadlessApp(await load('App'))
   const root = makeRootContainer()
   t.after(() => {
@@ -221,6 +221,57 @@ const historyData = {
   customer_id: 1, code: 'KH00001', name: 'Khách A', items: [],
   server_time: '2026-01-01 10:00:00', csrf_token: 'test-only',
 }
+
+test('No8 đổi ID hoặc đổi phiên hủy lần tải cũ và không tự điền dữ liệu khách trước đó', async t => {
+  const oldForm = Promise.withResolvers()
+  const resumeSession = Promise.withResolvers()
+  const response = name => ({ data: { form_id: 'form', csrf_token: 'test', fields: { name, customer_type: 1 } } })
+  let holdSession = false
+  let originalSignal
+  let switched = false
+  const page = await mountNo9(t, {
+    getSession: () => holdSession ? resumeSession.promise : Promise.resolve(userSession),
+    openCustomerForm: ({ customerId, signal }) => {
+      if (customerId === 1) {
+        originalSignal = signal
+        return oldForm.promise
+      }
+      if (switched) throw new ApiError('http', { status: 404, message: 'Không tìm thấy khách hàng.' })
+      return response('Khách của User A')
+    },
+  }, '#customers/edit?id=1')
+  assert.match(page.html(), /Đang mở biểu mẫu/)
+  page.win.location.hash = '#customers/edit?id=2'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.equal(originalSignal.aborted, true)
+  oldForm.resolve(response('Dữ liệu cũ của khách 1'))
+  await settleNo9()
+  const nameInput = () => findNode(page.root, node => node.props?.id === 'customer-name')
+  assert.equal(nameInput().value, 'Khách của User A')
+
+  holdSession = true
+  const switching = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login B' })
+  await settleNo9()
+  assert.equal(nameInput(), null)
+  switched = true
+  resumeSession.resolve({ data: { role: 'user', name: 'User B' } })
+  await switching
+  await settleNo9()
+  assert.equal(page.win.location.hash, '#customers')
+  assert.match(page.html(), /Không tìm thấy khách hàng/)
+})
+
+test('No8 ID trùng tham số quay về No6 mà không mở biểu mẫu', async t => {
+  let reads = 0
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    openCustomerForm: async () => { reads++ },
+  }, '#customers/edit?id=1&id=2')
+  assert.equal(reads, 0)
+  assert.equal(page.win.location.hash, '#customers')
+  assert.match(page.html(), /Không tìm thấy khách hàng/)
+})
 
 test('Tab khách ở Home vẫn nhận đăng nhập từ tab khác sau khi ghép No9', async t => {
   let reads = 0
@@ -1561,7 +1612,8 @@ test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi
   }
 })
 
-test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra đầu trả 500', async () => {
+for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new']) {
+test(hash + ' đóng form khi đổi phiên A sang B sau lỗi 500', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')
   const routesModule = await import('../src/services/routes.js')
@@ -1569,7 +1621,7 @@ test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra
   const userA = { role: 'user', name: 'User A' }
   const userB = { role: 'user', name: 'User B' }
   let mountedForms = 0
-  const CustomerCreate = defineComponent({
+  const CustomerForm = defineComponent({
     setup() {
       const draft = vue.ref(++mountedForms === 1 ? 'Nháp riêng của A' : '')
       return () => h('form', { id: 'no7-form' }, [h('input', { value: draft.value })])
@@ -1590,11 +1642,11 @@ test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra
   const App = await loadSfcComponent(
     fileURLToPath(new URL('../src/App.vue', import.meta.url)),
     'no7-session-retry-test',
-    { vue, AppHeader: stub, CustomerList: stub, CustomerCreate, OrderList: stub, routesModule,
+    { vue, AppHeader: stub, CustomerList: stub, CustomerForm, OrderCreate: CustomerForm, OrderList: stub, routesModule,
       apiModule: { ...apiModule, api } },
   )
   const { doc, win } = createWindowStub()
-  win.location.hash = '#customers/new'
+  win.location.hash = hash
   let onStorage
   win.addEventListener = (event, callback) => {
     if (event === 'storage') onStorage = callback
@@ -1647,6 +1699,7 @@ test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra
     delete globalThis.document
   }
 })
+}
 
 test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm Logout và giữ nguyên form đăng nhập', async () => {
   const vue = await import('vue')

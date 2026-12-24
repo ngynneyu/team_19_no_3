@@ -108,6 +108,7 @@ onBeforeUnmount(() => activeRequest?.abort())
                 <th scope="col">Phân loại</th>
                 <th scope="col">Email</th>
                 <th scope="col">Số điện thoại</th>
+                <th scope="col">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -126,6 +127,7 @@ onBeforeUnmount(() => activeRequest?.abort())
                 </td>
                 <td data-label="Email">{{ customer.email ?? '—' }}</td>
                 <td data-label="Điện thoại">{{ customer.phone ?? '—' }}</td>
+                <td><a :href="'#customers/edit?id=' + customer.id" :aria-label="'Sửa khách hàng ' + customer.name">Sửa</a></td>
               </tr>
             </tbody>
           </table>

@@ -4,14 +4,14 @@ import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
-import CustomerCreate from './components/CustomerCreate.vue'
+import CustomerForm from './components/CustomerForm.vue'
 import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
-  activityCustomerId,
+  routeCustomerId,
   parseHashRoute,
   canRoleAccessRoute,
   wrongRoleMessageFor,
@@ -44,8 +44,10 @@ const initialRoute = parseHashRoute(window.location.hash)
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
+const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
+const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
-const customerId = ref(activityCustomerId(initialRoute))
+const customerId = ref(routeCustomerId(initialRoute))
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
@@ -316,6 +318,8 @@ function enforceRouteAccess(route) {
 
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     handleWrongRoleNavigation(route)
+  } else if (isEditRoute.value && customerId.value === null) {
+    customerNotFound()
   }
 }
 
@@ -323,7 +327,7 @@ async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
   orderCustomerId.value = orderSelection(parsed)
-  const id = activityCustomerId(parsed)
+  const id = routeCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
@@ -388,6 +392,10 @@ async function fetchCurrentSession(sessionChanged = false) {
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
+  if (isEditRoute.value) {
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
+  }
   checkingSession.value = true
   try {
     const { data } = await api.getSession({ signal: controller.signal })
@@ -425,6 +433,8 @@ async function fetchCurrentSession(sessionChanged = false) {
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
+    } else if (isEditRoute.value && !logoutUnconfirmed) {
+      formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
       bannerMessage.value = error.message
@@ -589,6 +599,10 @@ async function onStorageSync(event) {
     await fetchCurrentSession(true)
     return
   }
+  if (isEditRoute.value && (checkingSession.value || !currentAccount.value) && !loggingOut.value) {
+    await fetchCurrentSession()
+    return
+  }
   // Back can leave #register while its session check after No9 is still pending.
   const checkingRegistration = activityLoginReason && checkingSession.value
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value || checkingRegistration) {
@@ -611,7 +625,7 @@ async function onStorageSync(event) {
     await syncGuestSession()
     return
   }
-  if (['customers/new', 'orders/new'].includes(currentRoute.value) && !checkingSession.value) {
+  if ((isCustomerFormRoute.value || currentRoute.value === 'orders/new') && !checkingSession.value) {
     await recheckFormSession()
     return
   }
@@ -635,12 +649,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError" class="session-shell">
+  <div v-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
         <p class="banner banner--error" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
-        <button type="button" class="btn-primary" @click="fetchCurrentSession(true)">Thử lại</button>
+        <button type="button" class="btn-primary" @click="fetchCurrentSession(!isEditRoute)">Thử lại</button>
       </template>
     </section>
   </div>
@@ -679,7 +693,7 @@ onBeforeUnmount(() => {
         @access-denied="handleAccessDenied"
       />
     </main>
-    <div v-else-if="isUser && ['customers/new', 'orders/new'].includes(currentRoute)">
+    <div v-else-if="isUser && (isCustomerFormRoute || currentRoute === 'orders/new')">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
@@ -689,7 +703,13 @@ onBeforeUnmount(() => {
       </main>
       <OrderCreate v-else-if="currentRoute === 'orders/new'" :key="JSON.stringify([sessionVersion, orderCustomerId])"
         :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
-      <CustomerCreate v-else :key="sessionVersion" @access-denied="handleAccessDenied" />
+      <CustomerForm
+        v-else-if="!isEditRoute || customerId !== null"
+        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
+        :customer-id="isEditRoute ? customerId : null"
+        @access-denied="handleAccessDenied"
+        @not-found="customerNotFound"
+      />
     </div>
 
     <OrderList

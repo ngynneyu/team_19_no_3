@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-/** Normalize fields shared by customer registration and the future edit form. */
-function customer_input(array $body): array
+/** Normalize fields shared by customer registration and editing. */
+function customer_input(array $body, bool $requireCode = false): array
 {
     $limits = ['code' => 20, 'name' => 100, 'email' => 100, 'phone' => null, 'facebook_url' => 255, 'note' => 1000];
     $values = [];
@@ -22,8 +22,12 @@ function customer_input(array $body): array
         $values[$field] = $value === '' ? null : $value;
     }
 
-    if (!isset($errors['code']) && $values['code'] !== null && !preg_match('/\A[A-Z0-9-]+\z/', $values['code'])) {
-        $errors['code'] = 'Mã chỉ gồm chữ in hoa, số và dấu gạch ngang.';
+    if (!isset($errors['code'])) {
+        if ($requireCode && $values['code'] === null) {
+            $errors['code'] = 'Hãy nhập mã khách hàng.';
+        } elseif ($values['code'] !== null && !preg_match('/\A[A-Z0-9-]+\z/', $values['code'])) {
+            $errors['code'] = 'Mã chỉ gồm chữ in hoa, số và dấu gạch ngang.';
+        }
     }
     if (!isset($errors['name']) && $values['name'] === null) {
         $errors['name'] = 'Hãy nhập tên khách hàng.';

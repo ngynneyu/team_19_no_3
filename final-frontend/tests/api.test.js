@@ -12,6 +12,30 @@ function respond(payload, status = 200) {
   return Response.json(envelope(payload), { status })
 }
 
+test('No8 tải, xác nhận và cập nhật theo ID, dùng cookie và CSRF, bỏ qua chủ từ form', async () => {
+  const requests = []
+  const fields = { code: 'KH01', name: 'Nguyễn An', customer_type: 1, email: 'test@example.test', user_id: 99, id: 98 }
+  const client = createApiClient({
+    fetcher(url, request) {
+      assert.equal(url.pathname, '/app/controller/customer-edit.php')
+      assert.deepEqual([...url.searchParams], [['id', '4']])
+      assert.equal(request.credentials, 'include')
+      requests.push([request.method, request.headers.get('X-CSRF-Token'), request.body && JSON.parse(request.body)])
+      return respond()
+    },
+  })
+  await client.openCustomerForm({ customerId: 4 })
+  const options = { customerId: 4, formId: 'form-id', fields, csrfToken: 'csrf-token' }
+  await client.submitCustomerForm({ ...options, action: 'validate' })
+  await client.submitCustomerForm({ ...options, action: 'update' })
+  const body = { code: 'KH01', name: 'Nguyễn An', customer_type: 1, email: 'test@example.test', form_id: 'form-id' }
+  assert.deepEqual(requests, [
+    ['GET', null, undefined],
+    ['POST', 'csrf-token', body],
+    ['PUT', 'csrf-token', body],
+  ])
+})
+
 test('GET mã hóa tiếng Việt và ký tự đặc biệt, gửi cookie phiên, trả dữ liệu', async () => {
   const q = 'Nguyễn An & Cà phê+ #50% / ?'
   const data = { items: [{ code: 'KH01', name: 'Nguyễn An' }], total: 1 }

@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseHashRoute, activityCustomerId, canRoleAccessRoute } from '../src/services/routes.js'
+import { parseHashRoute, routeCustomerId, canRoleAccessRoute } from '../src/services/routes.js'
 import { sqlTime, validateActivity } from '../src/services/activity.js'
 
 test('No9 giữ ID qua route thêm và quay lại, chỉ dành cho User', () => {
   for (const hash of ['#customer?id=25', '#activity-new?customer_id=25&user_id=1']) {
     const parsed = parseHashRoute(hash)
-    assert.equal(activityCustomerId(parsed), 25)
+    assert.equal(routeCustomerId(parsed), 25)
     assert.equal(canRoleAccessRoute('admin', parsed.route), false)
     assert.equal(canRoleAccessRoute('user', parsed.route), true)
   }
   for (const id of ['', '0', '2.5', '3x', '2147483648', '2&id=3']) {
-    assert.equal(activityCustomerId(parseHashRoute('#customer?id=' + id)), null)
+    assert.equal(routeCustomerId(parseHashRoute('#customer?id=' + id)), null)
   }
 })
 
