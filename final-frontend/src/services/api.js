@@ -113,6 +113,9 @@ export function createApiClient({
     login({ identifier, password }, { signal, csrfToken } = {}) {
       return request('login.php', { method: 'POST', json: { identifier, password }, signal, csrfToken })
     },
+    requestPasswordReset({ email }, { signal, csrfToken } = {}) {
+      return request('forgot_password.php', { method: 'POST', json: { email }, signal, csrfToken })
+    },
     getSession({ signal } = {}) {
       return request('session.php', { signal })
     },

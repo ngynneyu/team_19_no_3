@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
 import CustomerCreate from './components/CustomerCreate.vue'
 import OrderList from './components/OrderList.vue'
@@ -39,6 +40,7 @@ const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(cur
 const initialActivityPending = ref(isActivityRoute.value)
 const customerId = ref(activityCustomerId(initialRoute))
 const sessionVersion = ref(0)
+const forgotSessionKey = ref(0)
 const customerSessionState = ref('ready')
 let customerSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
@@ -260,11 +262,27 @@ async function handleWrongRoleNavigation(route) {
   }
 }
 
+function openForgotPassword() {
+  clearErrors()
+  window.location.hash = '#forgot-password'
+  currentRoute.value = 'forgot-password'
+}
+
+function backToLogin() {
+  clearErrors()
+  clearUrlHash()
+}
+
 function enforceRouteAccess(route) {
   if (!currentAccount.value) {
     if (route !== 'home' && PROTECTED_ROUTES.has(route)) {
       redirectToLogin('Vui lòng đăng nhập để tiếp tục.', 'error')
     }
+    return
+  }
+
+  if (route === 'forgot-password') {
+    clearUrlHash()
     return
   }
 
@@ -295,6 +313,7 @@ function enforceRouteAccess(route) {
 }
 
 async function updateRoute() {
+  const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
   const id = activityCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
@@ -303,6 +322,9 @@ async function updateRoute() {
   customerId.value = id
   customerMissing.value = false
   if (changed) initialActivityPending.value = isActivityRoute.value
+  if (!currentAccount.value && prevRoute !== currentRoute.value) {
+    clearErrors()
+  }
   // Back from the retry screen still needs a verified session at its destination.
   if (activitySessionError.value) return fetchCurrentSession(true)
   if (activityLoginReason && parsed.route === 'register' && !currentAccount.value) {
@@ -568,6 +590,12 @@ async function onStorageSync(event) {
     return
   }
   if (!currentAccount.value) {
+    forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
+    if (currentRoute.value !== 'register' && !activityLoginReason) {
+      clearErrors()
+    }
     await syncGuestSession()
     return
   }
@@ -709,6 +737,12 @@ onBeforeUnmount(() => {
     </main>
   </div>
 
+  <ForgotPasswordForm
+    v-else-if="currentRoute === 'forgot-password'"
+    :key="`forgot-${forgotSessionKey}`"
+    @back-to-login="backToLogin"
+  />
+
   <RegisterForm
     v-else-if="currentRoute === 'register'"
     @go-login="openLoginFromRegister"
@@ -770,6 +804,12 @@ onBeforeUnmount(() => {
         </button>
       </form>
 
+      <div class="auth-links">
+        <a href="#forgot-password" class="auth-link" @click.prevent="openForgotPassword">
+          Quên mật khẩu?
+        </a>
+      </div>
+
       <p class="auth-footer">
         Chưa có tài khoản?
         <a href="#register">Đăng ký tài khoản mới</a>
@@ -810,6 +850,19 @@ onBeforeUnmount(() => {
 .reminder-section .icon { color: var(--muted); --icon-size: 20px; }
 .reminder-section h2 { font-size: 1rem; }
 .reminder-section p { margin-left: auto; }
+.auth-links {
+  margin-top: 14px;
+  text-align: center;
+}
+.auth-link {
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.auth-link:hover {
+  text-decoration: underline;
+}
 @media (max-width: 520px) {
   .reminder-section { padding: 18px; }
   .reminder-section p { width: 100%; margin-left: 32px; }
