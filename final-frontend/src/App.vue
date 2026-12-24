@@ -5,6 +5,7 @@ import CustomerList from './components/CustomerList.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
 import CustomerForm from './components/CustomerForm.vue'
+import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import { ApiError, api } from './services/api.js'
@@ -34,7 +35,13 @@ const loggingOut = ref(false)
 const checkingSession = ref(true)
 const activitySessionError = ref(false)
 const currentAccount = ref(null)
+function orderSelection({ params }) {
+  const ids = params.getAll('customer_id')
+  return ids.length > 1 ? '' : ids[0]
+}
+
 const initialRoute = parseHashRoute(window.location.hash)
+const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
@@ -43,8 +50,8 @@ const initialActivityPending = ref(isActivityRoute.value)
 const customerId = ref(routeCustomerId(initialRoute))
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
-const customerSessionState = ref('ready')
-let customerSessionCheck = 0
+const formSessionState = ref('ready')
+let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 const PENDING_LOGOUT_KEY = 'crm_pending_logout'
 let logoutUnconfirmed = false
@@ -216,8 +223,8 @@ function redirectToLogin(message, type = 'error') {
     activityLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
   }
   invalidatePendingSessionChecks()
-  customerSessionCheck += 1
-  customerSessionState.value = 'ready'
+  formSessionCheck += 1
+  formSessionState.value = 'ready'
   checkingSession.value = false
   currentAccount.value = null
   form.password = ''
@@ -319,6 +326,7 @@ function enforceRouteAccess(route) {
 async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
+  orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
@@ -385,8 +393,8 @@ async function fetchCurrentSession(sessionChanged = false) {
   const controller = new AbortController()
   activeSessionAbortController = controller
   if (isEditRoute.value) {
-    customerSessionCheck += 1
-    customerSessionState.value = 'ready'
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
   }
   checkingSession.value = true
   try {
@@ -398,9 +406,9 @@ async function fetchCurrentSession(sessionChanged = false) {
     if (activityLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
     if (redirectIfActivityStarting(data.role)) return
     if (checkingActivity && data.role === 'user') {
-      // This verified session supersedes any No7 check cancelled when entering No9.
-      customerSessionCheck += 1
-      customerSessionState.value = 'ready'
+      // This verified session supersedes any No7 or No12 form check cancelled when entering No9.
+      formSessionCheck += 1
+      formSessionState.value = 'ready'
     }
     if (activityLoginReason) clearErrors()
     activityLoginReason = null
@@ -426,7 +434,7 @@ async function fetchCurrentSession(sessionChanged = false) {
       activitySessionError.value = true
       bannerMessage.value = ''
     } else if (isEditRoute.value && !logoutUnconfirmed) {
-      customerSessionState.value = 'failed'
+      formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
       bannerMessage.value = error.message
@@ -453,8 +461,8 @@ async function handleLogin() {
     })
     currentAccount.value = data
     activityLoginReason = null
-    customerSessionCheck += 1
-    customerSessionState.value = 'ready'
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
     form.password = ''
@@ -514,13 +522,13 @@ function onVisibilityOrFocus() {
   }
 }
 
-async function recheckCustomerSession() {
-  const check = ++customerSessionCheck
-  customerSessionState.value = 'checking'
+async function recheckFormSession() {
+  const check = ++formSessionCheck
+  formSessionState.value = 'checking'
   invalidatePendingSessionChecks()
   const verified = await syncActiveSession(true)
-  if (check === customerSessionCheck) {
-    customerSessionState.value = verified ? 'ready' : 'failed'
+  if (check === formSessionCheck) {
+    formSessionState.value = verified ? 'ready' : 'failed'
   }
 }
 
@@ -587,6 +595,10 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
+  if (checkingSession.value && currentRoute.value === 'orders/new') {
+    await fetchCurrentSession(true)
+    return
+  }
   if (isEditRoute.value && (checkingSession.value || !currentAccount.value) && !loggingOut.value) {
     await fetchCurrentSession()
     return
@@ -613,8 +625,8 @@ async function onStorageSync(event) {
     await syncGuestSession()
     return
   }
-  if (isCustomerFormRoute.value && !checkingSession.value) {
-    await recheckCustomerSession()
+  if ((isCustomerFormRoute.value || currentRoute.value === 'orders/new') && !checkingSession.value) {
+    await recheckFormSession()
     return
   }
   await syncActiveSession(true)
@@ -637,7 +649,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && customerSessionState === 'failed')" class="session-shell">
+  <div v-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
@@ -681,14 +693,16 @@ onBeforeUnmount(() => {
         @access-denied="handleAccessDenied"
       />
     </main>
-    <div v-else-if="isUser && isCustomerFormRoute">
-      <main v-if="customerSessionState === 'checking' || loggingOut" class="workspace-main">
+    <div v-else-if="isUser && (isCustomerFormRoute || currentRoute === 'orders/new')">
+      <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
-      <main v-else-if="customerSessionState === 'failed'" class="workspace-main">
+      <main v-else-if="formSessionState === 'failed'" class="workspace-main">
         <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
-        <button type="button" class="btn-secondary" @click="recheckCustomerSession">Thử lại</button>
+        <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
       </main>
+      <OrderCreate v-else-if="currentRoute === 'orders/new'" :key="JSON.stringify([sessionVersion, orderCustomerId])"
+        :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
       <CustomerForm
         v-else-if="!isEditRoute || customerId !== null"
         :key="`${sessionVersion}-${currentRoute}-${customerId}`"

@@ -1,0 +1,92 @@
+SHA 01e5b17e28a862afd5d2e06eb6155273450b8315
+Tree c35c9a23071a07f49d60708afb149d8bbc8e093e
+No12 | NO35_IPV4=1 | 127.0.0.1:5173 / PHP 18351, 18352
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+PASS 2 Vue No7 Lead 1 NULL
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors
+PASS 4 foreign URL rejected, no fallback
+PASS 5 validate 200 count=0 unchanged 1	NULL
+PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
+PASS 7 replay 201, count=1
+PASS 8 validate 200 count=1 unchanged 1	NULL
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-23 10:49:48
+PASS 10 replay 201, count=2
+PASS 11 validate 200 count=2 unchanged 2	2026-12-23 10:49:48
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-23 10:49:48
+PASS 13 replay 201, count=3
+PASS 14 Vue No11 3 rows DH000049..51
+PASS 15 customer_id="" 422 customer_id
+PASS 16 customer_id=25 422 customer_id
+PASS 17 customer_id=999999 422 customer_id
+PASS 18 order_date="" 422 order_date
+PASS 19 order_date="2026-02-29" 422 order_date
+PASS 20 order_date="2026-2-01" 422 order_date
+PASS 21 order_date="2026-12-24" 422 order_date
+PASS 22 product_name="   " 422 product_name
+PASS 23 product_name=201 chars 422 product_name
+PASS 24 note=1001 chars 422 note
+PASS 25 quantity="" 422 quantity
+PASS 26 quantity=0 422 quantity
+PASS 27 quantity=100001 422 quantity
+PASS 28 quantity=1.5 422 quantity
+PASS 29 quantity="1e2" 422 quantity
+PASS 30 unit_price="" 422 unit_price
+PASS 31 unit_price=-1 422 unit_price
+PASS 32 unit_price=1000000001 422 unit_price
+PASS 33 unit_price="1.1" 422 unit_price
+PASS 34 payment_status="" 422 payment_status
+PASS 35 payment_status=0 422 payment_status
+PASS 36 payment_status=5 422 payment_status
+PASS 37 payment_status=true 422 payment_status
+PASS 38 200 / 1000 chars 200
+PASS 39 100000 × 0 200
+PASS 40 1 × 1 billion 200
+PASS 41 max 999999999999 200
+PASS 42 1000 × 1 billion 422 form
+PASS 43 partial  422 paid_amount
+PASS 44 partial 0 422 form
+PASS 45 partial 1.5 422 paid_amount
+PASS 46 partial 200000 422 form
+PASS 47 partial 200001 422 form
+PASS 48 partial zero total 422 form
+PASS 49 GET scoped + sorted
+PASS 50 create recheck 422 quantity
+PASS 51 create recheck 422 customer_id
+PASS 52 create recheck 422 order_date
+PASS 53 create recheck 422 payment_status
+PASS 54 409 changed valid payload, no new row
+PASS 55 403 invalid_csrf
+PASS 56 KT-02 KH00001 and DH000049 isolated, 3 paid 200000
+PASS 57 deleted after validate 422, SQL 0
+PASS 58 conversion failure 500 rollback 1 NULL 0
+PASS 59 insert failure 500 rollback 1 NULL 0
+PROCESSLIST at +515ms 165	User sleep	DO SLEEP(1.5)
+166	Statistics	SELECT id FROM users WHERE id = ? AND status = 1 FOR UPDATE POST start ms 0 / 155 end [ [ 'DH000052', 1524 ], [ 'DH000053', 3037 ] ]
+PASS 60 two workers two sessions same user same fields, 1 paid 0
+PASS 61 ceiling persisted 999999999999
+PASS 62 guest GET + POST 403 session_required
+PASS 63 admin GET + POST 403 wrong_role
+PASS 64 logout GET + POST 403 session_required
+PASS 65 locked GET + POST 403 session_required
+PASS 66 F5 clean draft
+PASS 67 network error and retry
+PASS 68 lost create response, Vue retry, SQL count 1
+PASS 69 loading, late A response after B login, empty B and reload
+PASS 70 375px, leading zeros, draft after 409
+70/70 passed, Chromium 151.0.7922.34
+Removed private instance, sessions and test build
+
+SQL + PHP + api-browser | 127.0.0.1:5173 / PHP 18356, 18357
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+02_customers 3	2	1	3	0
+03_orders_activities PASS	6	1	5	1	15
+04_integration PASS	12	5	14	8
+auth_session ALL 11 ISOLATED INTEGRATION TESTS PASSED!
+logout_home ALL 6 HOME & LOGOUT INTEGRATION TESTS PASSED!
+register ALL PASSED: 90 assertions on DB test35
+PASS 2 CI CORS 204 and GET 422
+Đạt
+OPTIONS · HTTP 204
+GET · HTTP 422 · lỗi trường id
+POST · HTTP 422 · lỗi trường title
+Removed private instance, sessions and test build

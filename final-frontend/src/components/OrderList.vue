@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { paymentStatusLabels } from '../services/order.js'
 import { ApiError, api } from '../services/api.js'
 
 const emit = defineEmits(['access-denied'])
@@ -9,12 +10,6 @@ const result = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
 const money = new Intl.NumberFormat('vi-VN')
-const statuses = {
-  1: 'Chưa thanh toán',
-  2: 'Thanh toán một phần',
-  3: 'Đã thanh toán',
-  4: 'Đã hủy',
-}
 const controller = new AbortController()
 
 async function search() {
@@ -54,7 +49,10 @@ onBeforeUnmount(() => controller.abort())
 
 <template>
   <main class="workspace-main">
-    <header class="page-header"><h1>Đơn hàng</h1></header>
+    <header class="page-header">
+      <h1>Đơn hàng</h1>
+      <a class="button primary" href="#orders/new">Tạo đơn hàng</a>
+    </header>
     <section class="panel" aria-label="Tra cứu đơn hàng">
       <form class="search-form" @submit.prevent="search">
         <label>
@@ -104,7 +102,7 @@ onBeforeUnmount(() => controller.abort())
                 <td data-label="Số lượng" class="number">{{ order.quantity }}</td>
                 <td data-label="Thành tiền" class="number">{{ money.format(order.total_amount) }} đ</td>
                 <td data-label="Đã thanh toán" class="number">{{ money.format(order.paid_amount) }} đ</td>
-                <td class="row-status"><span class="badge" :data-status="order.payment_status">{{ statuses[order.payment_status] }}</span></td>
+                <td class="row-status"><span class="badge" :data-status="order.payment_status">{{ paymentStatusLabels[order.payment_status] }}</span></td>
               </tr>
             </tbody>
           </table>

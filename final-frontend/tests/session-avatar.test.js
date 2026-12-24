@@ -159,11 +159,13 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
     .replace(/^import\s+CustomerActivities\s+from\s+["\x27]\.\/components\/CustomerActivities\.vue["\x27]/gm, 'const CustomerActivities = __deps.CustomerActivities')
+    .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
     .replace(/^import\s+CustomerForm\s+from\s+["\x27]\.\/components\/CustomerForm\.vue["\x27]/gm, 'const CustomerForm = __deps.CustomerForm')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
     .replace(/^import\s+ForgotPasswordForm\s+from\s+["\x27]\.\/components\/ForgotPasswordForm\.vue["\x27]/gm, 'const ForgotPasswordForm = __deps.ForgotPasswordForm ?? { name: "ForgotPasswordForm", render: () => null }')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
+    .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/order\.js["\x27]/gm, 'const {$1} = __deps.orderModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\/services\/routes\.js["\x27]/gm, 'const {$1} = __deps.routesModule')
@@ -1610,7 +1612,8 @@ test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi
   }
 })
 
-test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra đầu trả 500', async () => {
+for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new']) {
+test(hash + ' đóng form khi đổi phiên A sang B sau lỗi 500', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')
   const routesModule = await import('../src/services/routes.js')
@@ -1639,11 +1642,11 @@ test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra
   const App = await loadSfcComponent(
     fileURLToPath(new URL('../src/App.vue', import.meta.url)),
     'no7-session-retry-test',
-    { vue, AppHeader: stub, CustomerList: stub, CustomerForm, OrderList: stub, routesModule,
+    { vue, AppHeader: stub, CustomerList: stub, CustomerForm, OrderCreate: CustomerForm, OrderList: stub, routesModule,
       apiModule: { ...apiModule, api } },
   )
   const { doc, win } = createWindowStub()
-  win.location.hash = '#customers/new'
+  win.location.hash = hash
   let onStorage
   win.addEventListener = (event, callback) => {
     if (event === 'storage') onStorage = callback
@@ -1696,6 +1699,7 @@ test('No7 đóng form khi đổi phiên A sang B, kể cả khi lần kiểm tra
     delete globalThis.document
   }
 })
+}
 
 test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm Logout và giữ nguyên form đăng nhập', async () => {
   const vue = await import('vue')
@@ -1840,7 +1844,8 @@ test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại
       return { data: { items: [order], total: 1 } }
     },
   }
-  const deps = { vue, apiModule: { ...apiModule, api }, routesModule }
+  const orderModule = await import('../src/services/order.js')
+  const deps = { vue, apiModule: { ...apiModule, api }, routesModule, orderModule }
   const OrderList = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11-list', deps
   )

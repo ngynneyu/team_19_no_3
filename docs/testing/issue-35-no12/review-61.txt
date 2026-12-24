@@ -1,0 +1,675 @@
+--- php ---
+PHP lint 36 passed
+OK  ID dạng chuỗi số
+OK  Từ chối ID bằng 0
+OK  Từ chối ID dạng boolean
+OK  Phân trang mặc định
+OK  Tính vị trí bắt đầu trang 3
+OK  Từ chối trang âm
+OK  Tối đa 100 dòng mỗi trang
+OK  Giới hạn số trang
+OK  Bỏ khoảng trắng ở hai đầu
+OK  Chấp nhận 100 ký tự UTF-8
+OK  Từ chối 101 ký tự UTF-8
+OK  Từ chối UTF-8 không hợp lệ
+OK  No7 chuẩn hóa tên, email, điện thoại và giữ liên hệ rỗng là NULL
+OK  No7 nhận SĐT 11 chữ số
+OK  No7 nhận tên 100 ký tự UTF-8
+OK  No7 nhận mã 20 ký tự
+OK  No7 nhận ghi chú 1.000 ký tự
+OK  No7 từ chối dữ liệu sai ở name
+OK  No7 từ chối dữ liệu sai ở name
+OK  No7 từ chối dữ liệu sai ở customer_type
+OK  No7 từ chối dữ liệu sai ở customer_type
+OK  No7 từ chối dữ liệu sai ở code
+OK  No7 từ chối dữ liệu sai ở code
+OK  No7 từ chối dữ liệu sai ở note
+OK  No7 từ chối dữ liệu sai ở email
+OK  No7 từ chối dữ liệu sai ở email
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 nhận https://facebook.com/a
+OK  No7 nhận https://www.facebook.com/a
+OK  No7 nhận https://fb.com/a
+OK  No12 trạng thái 1
+OK  No12 trạng thái 2
+OK  No12 trạng thái 3
+OK  No12 trạng thái 4
+OK  No12 đúng trần
+OK  No12 vượt trần
+OK  No12 thu bằng tổng
+OK  No12 từ chối customer_id
+OK  No12 từ chối quantity
+OK  No12 từ chối unit_price
+OK  No12 từ chối product_name
+OK  No12 từ chối payment_status
+OK  No12 từ chối order_date
+OK  No12 từ chối note
+OK  No8 bắt buộc có mã khách hàng
+OK  No8 từ chối mã chỉ có khoảng trắng
+OK  No8 nhận mã hợp lệ
+OK  No8 chấp nhận và chuẩn hóa các trường ở giới hạn tối đa của No7
+OK 29 cases
+OK 3 rollback cases
+
+--- install ---
+added 38 packages, and audited 39 packages in 27s
+
+10 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+--- node ---
+✔ No9 giữ ID qua route thêm và quay lại, chỉ dành cho User (3.9074ms)
+✔ datetime-local giữ giờ Việt Nam, cả khi trình duyệt bỏ giây (0.4294ms)
+✔ No9 để PHP kiểm tra giờ trong khoảng trễ của GET cuối khi cả hai GET đều chậm (5.2401ms)
+✔ No9 chỉ chấp nhận hình thức là số nguyên từ 1 đến 5 (0.9553ms)
+✔ No9 đếm Unicode và kiểm tra hẹn theo giây (10.6688ms)
+✔ No8 tải, xác nhận và cập nhật theo ID, dùng cookie và CSRF, bỏ qua chủ từ form (17.1059ms)
+✔ GET mã hóa tiếng Việt và ký tự đặc biệt, gửi cookie phiên, trả dữ liệu (2.4035ms)
+✔ tìm đơn theo hai ô hoặc bỏ qua ô không có giá trị, giữ danh sách rỗng (1.9171ms)
+✔ No7 mở form, gửi CSRF và chỉ gửi các trường đăng ký (1.6622ms)
+✔ POST JSON đăng nhập, GET phiên và POST đăng xuất theo hợp đồng (2.4097ms)
+✔ giữ lỗi theo trường từ PHP và giữ riêng mã HTTP với code của phản hồi (3.5386ms)
+✔ No1 giữ HTTP 401 và thông báo tại form khi sai thông tin đăng nhập (2.6059ms)
+✔ No1 giữ HTTP 403 và thông báo tại form khi User chưa kích hoạt (0.6104ms)
+✔ No1 giữ HTTP 403 và thông báo tại form khi User bị khóa (0.5648ms)
+✔ No1 đọc phiên thiếu hoặc hết hạn giữ HTTP 401 và lời nhắc đăng nhập lại (0.5481ms)
+✔ phân biệt sai quyền qua HTTP 403 (0.672ms)
+✔ phân biệt lỗi máy chủ qua HTTP 500 (0.3007ms)
+✔ No6 giữ HTTP 403 và lý do session_required cho màn hình đăng nhập (0.5304ms)
+✔ No6 giữ HTTP 403 và lý do wrong_role cho màn hình đăng nhập (0.2962ms)
+✔ No11 giữ HTTP 403 và lý do session_required cho màn hình đăng nhập (0.461ms)
+✔ No11 giữ HTTP 403 và lý do wrong_role cho màn hình đăng nhập (0.3024ms)
+✔ giữ HTTP status khi máy chủ trả HTML hoặc JSON sai định dạng (1.1235ms)
+✔ phân biệt lỗi mạng và giữ nguyên thao tác hủy request (0.9165ms)
+✔ giữ HTTP status và cause khi kết nối bị ngắt sau header (139.1658ms)
+✔ truyền lại AbortError gốc khi hủy trong lúc đọc nội dung (1.9365ms)
+✔ HTTP 204 thành công và không đọc JSON (0.6083ms)
+✔ chặn cấu hình khác hostname và endpoint đi ra ngoài thư mục API (0.5038ms)
+✔ No12 gửi ID khách, lượt lưu và CSRF, bỏ chủ và tổng do trình duyệt cung cấp (1.5859ms)
+✔ getCsrfToken và requestPasswordReset gửi cookie phiên, JSON và X-CSRF-Token đúng hợp đồng (78.8323ms)
+✔ requestPasswordReset giữ HTTP 422 theo trường và HTTP 429 khi vượt giới hạn (3.8658ms)
+✔ flow bắt đầu với form trống, gửi thành công thì xóa email và hiện thông báo chuẩn (1.1426ms)
+✔ flow giữ lỗi 422 và 429 không bật nút Thử lại, xóa CSRF khi gặp invalid_csrf (0.7137ms)
+✔ flow xử lý lỗi mạng cho phép thử lại và không kẹt loading (0.6052ms)
+✔ flow bỏ phản hồi cũ khi đổi phiên (resetSession) và khi rời màn hình (dispose) (0.4252ms)
+✔ flow ẩn chi tiết lỗi 5xx, hiện thông báo chung tiếng Việt và giữ nút Thử lại (1.1234ms)
+✔ flow ẩn chi tiết lỗi 5xx từ csrf.php và cho phép thử lại (0.5831ms)
+✔ No3 route #register là công khai, không nằm trong PROTECTED_ROUTES (4.5593ms)
+✔ No3 GET csrf.php gửi cookie phiên và trả csrf_token (70.4949ms)
+✔ No3 validateRegistration gửi FormData, X-CSRF-Token và không ép Content-Type (2.0875ms)
+✔ No3 giữ lỗi 422 theo trường và lỗi 502 khi gửi thư thất bại (6.0689ms)
+✔ No3 cancelRegistration gửi JSON action=cancel kèm X-CSRF-Token (1.6587ms)
+✔ api.js từ chối truyền đồng thời json và formData (0.4974ms)
+✔ No3 phản hồi xác nhận chậm cho ảnh A bị bỏ qua sau khi đổi sang ảnh B (1.7ms)
+✔ No3 không dùng lại token ảnh A khi đổi sang ảnh B sau bước xác nhận (0.4343ms)
+✔ No3 RegisterForm khóa toàn bộ input bước 1 khi đang gửi xác nhận (4.3726ms)
+✔ No3 api.js giữ nguyên lỗi 503 khi khóa xử lý email bận (1.6573ms)
+✔ No8 đổi ID hoặc đổi phiên hủy lần tải cũ và không tự điền dữ liệu khách trước đó (329.6874ms)
+✔ No8 ID trùng tham số quay về No6 mà không mở biểu mẫu (88.8025ms)
+✔ Tab khách ở Home vẫn nhận đăng nhập từ tab khác sau khi ghép No9 (59.4044ms)
+✔ No9 nhận User đăng nhập từ tab khác trước khi mở đăng ký và chuyển về Hồ sơ (72.6324ms)
+✔ No9 nhận đăng nhập khi đang mở đăng ký và bỏ qua 401 cũ (53.3208ms)
+✔ No9 Back khi đang kiểm phiên đăng ký vẫn nhận login từ tab khác (42.7996ms)
+✔ No9 Back khi đang kiểm phiên đăng ký vẫn nhận logout từ tab khác (49.3731ms)
+✔ No9 mở đăng ký giữa lúc đồng bộ User thì Hồ sơ không còn banner hết phiên (47.1582ms)
+✔ No9 về đăng nhập vẫn kiểm phiên khi người dùng mở trang đăng ký (44.3675ms)
+✔ No9 hủy kiểm tra phiên No7 rồi Back mở lại form khi phiên mới đã được xác nhận (63.2693ms)
+✔ No9 Back từ #customer?id=1 về #customers khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (40.3856ms)
+✔ No9 Back từ #customer?id=1 về #customers khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (39.6495ms)
+✔ No9 Back từ #customer?id=1 về #customers khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (40.846ms)
+✔ No9 #customer?id=1 F5 về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (37.8207ms)
+✔ No9 #customer?id=1 Đăng ký rồi Back hai lần về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (32.6401ms)
+✔ No9 #customer?id=1 Đăng ký nhận Admin giữa hai lần Back về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (51.6921ms)
+✔ No9 Back từ #customer?id=1 về #customers/new khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (37.0085ms)
+✔ No9 Back từ #customer?id=1 về #customers/new khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (40.4731ms)
+✔ No9 Back từ #customer?id=1 về #customers/new khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (37.7974ms)
+✔ No9 #customer?id=1 F5 về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (27.504ms)
+✔ No9 #customer?id=1 Đăng ký rồi Back hai lần về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (27.1369ms)
+✔ No9 #customer?id=1 Đăng ký nhận Admin giữa hai lần Back về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (40.3837ms)
+✔ No9 Back từ #customer?id=1 về #orders khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (30.2466ms)
+✔ No9 Back từ #customer?id=1 về #orders khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (33.2512ms)
+✔ No9 Back từ #customer?id=1 về #orders khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (37.2483ms)
+✔ No9 #customer?id=1 F5 về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (29.3021ms)
+✔ No9 #customer?id=1 Đăng ký rồi Back hai lần về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (34.9729ms)
+✔ No9 #customer?id=1 Đăng ký nhận Admin giữa hai lần Back về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (44.1196ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (38.9887ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (36.6399ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (42.4873ms)
+✔ No9 #activity-new?customer_id=1 F5 về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (38.8655ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký rồi Back hai lần về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (27.039ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký nhận Admin giữa hai lần Back về #customers khi chờ Admin chỉ hiện đăng nhập cục bộ (31.9327ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers/new khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (26.6674ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers/new khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (25.879ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #customers/new khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (35.1654ms)
+✔ No9 #activity-new?customer_id=1 F5 về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (32.441ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký rồi Back hai lần về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (36.5261ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký nhận Admin giữa hai lần Back về #customers/new khi chờ Admin chỉ hiện đăng nhập cục bộ (43.8047ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #orders khi lịch sử đầu tiên còn chờ phải kiểm phiên trước khi mở trang (23.3554ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #orders khi lịch sử sau storage còn chờ phải kiểm phiên trước khi mở trang (27.7467ms)
+✔ No9 Back từ #activity-new?customer_id=1 về #orders khi lịch sử sau focus còn chờ phải kiểm phiên trước khi mở trang (31.9379ms)
+✔ No9 #activity-new?customer_id=1 F5 về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (29.5366ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký rồi Back hai lần về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (24.7122ms)
+✔ No9 #activity-new?customer_id=1 Đăng ký nhận Admin giữa hai lần Back về #orders khi chờ Admin chỉ hiện đăng nhập cục bộ (34.137ms)
+✔ No9 Back về #customers bỏ phiên cũ khi tab kia logout, mất mạng=true (84.5539ms)
+✔ No9 Back về #customers bỏ phiên cũ khi tab kia logout, mất mạng=false (73.1317ms)
+✔ No9 Back khi mất mạng về #customers thử lại phiên ngay tại đích (39.4198ms)
+✔ No9 Back về #orders bỏ phiên cũ khi tab kia logout, mất mạng=true (40.905ms)
+✔ No9 Back về #orders bỏ phiên cũ khi tab kia logout, mất mạng=false (43.9466ms)
+✔ No9 Back khi mất mạng về #orders thử lại phiên ngay tại đích (34.8978ms)
+✔ No9 Back về #home bỏ phiên cũ khi tab kia logout, mất mạng=true (26.516ms)
+✔ No9 Back về #home bỏ phiên cũ khi tab kia logout, mất mạng=false (37.6389ms)
+✔ No9 Back khi mất mạng về #home thử lại phiên ngay tại đích (27.1883ms)
+✔ No9 báo hai thẻ hết hiệu lực sau DELETE ok và chỉ đồng bộ khi GET thành công (18.595ms)
+✔ No9 báo hai thẻ hết hiệu lực sau DELETE network và chỉ đồng bộ khi GET thành công (14.9625ms)
+✔ No9 báo hai thẻ hết hiệu lực sau DELETE invalid-response và chỉ đồng bộ khi GET thành công (15.7281ms)
+✔ No9 báo hai thẻ hết hiệu lực sau DELETE activity_missing và chỉ đồng bộ khi GET thành công (16.4673ms)
+✔ No9 thử lại GET sau DELETE mất kết nối nhắc người dùng khi dòng vẫn còn (13.9519ms)
+✔ No9 bỏ cả phiên và lịch sử cũ khi tab khác đổi tài khoản giữa hai yêu cầu (40.7227ms)
+✔ No9 nhận thông báo khi tab khác tự đăng xuất vì sai vai trò (31.7546ms)
+✔ No9 bỏ lịch sử cũ và kiểm lại phiên khi tab khác đổi tài khoản giữa lúc đăng xuất lỗi mạng (28.286ms)
+✔ No9 thử lại phiên khi mất mạng lúc mở #customer?id=1 (28.3534ms)
+✔ No9 đổi hash Back #customer?id=1 giữ Admin và về đăng nhập cục bộ (28.453ms)
+✔ No9 đổi hash No6 #customer?id=1 giữ Admin và về đăng nhập cục bộ (32.0749ms)
+✔ No9 đổi hash storage #customer?id=1 giữ Admin và về đăng nhập cục bộ (24.9943ms)
+✔ No9 F5 #customer?id=1 giữ phiên Admin khi GET đầu tiên trả Admin trước storage (29.3521ms)
+✔ No9 F5 #customer?id=1 về đăng nhập khi đổi sang Admin, giữ phiên tab kia (30.0924ms)
+✔ No9 F5 #customer?id=1 đổi sang Admin khi đang tải lịch sử đầu tiên (26.3345ms)
+✔ No9 F5 #customer?id=1 nhận Admin qua focus trước storage khi lịch sử còn chờ (26.4617ms)
+✔ No9 F5 #customer?id=1 nhận Admin qua visibilitychange trước storage khi lịch sử còn chờ (30.6566ms)
+✔ No9 #customer?id=1 nhận đăng nhập Admin mới sau logout 200 (28.8941ms)
+✔ No9 #customer?id=1 nhận đăng nhập Admin mới sau logout 401 (27.8727ms)
+✔ No9 #customer?id=1 nhận đăng nhập Admin mới sau logout mất phản hồi rồi GET 401 (36.3358ms)
+✔ No9 #customer?id=1 nhận Admin mới sau khi tab khác logout và storage xác nhận 401 (28.4935ms)
+✔ No9 #customer?id=1 nhận Admin mới sau khi tab khác logout và focus xác nhận 401 (30.232ms)
+✔ No9 #customer?id=1 nhận Admin mới sau khi tab khác logout và visibilitychange xác nhận 401 (33.7102ms)
+✔ No9 #customer?id=1 bỏ qua Admin cũ nhưng nhận Admin mới sau khi tab khác logout (32.5237ms)
+✔ No9 #customer?id=1 đã tải xong vẫn về Home khi đổi sang Admin (36.711ms)
+✔ No9 #customer?id=1 xác nhận hết phiên khi có mạng lại sau hai phản hồi bị mất (32.4081ms)
+✔ No9 #customer?id=1 F5 sau khi mất hai phản hồi chỉ báo hết phiên một lần (119.2232ms)
+✔ No9 thử lại phiên khi mất mạng lúc mở #activity-new?customer_id=1 (27.2468ms)
+✔ No9 đổi hash Back #activity-new?customer_id=1 giữ Admin và về đăng nhập cục bộ (41.3801ms)
+✔ No9 đổi hash No6 #activity-new?customer_id=1 giữ Admin và về đăng nhập cục bộ (28.4507ms)
+✔ No9 đổi hash storage #activity-new?customer_id=1 giữ Admin và về đăng nhập cục bộ (29.24ms)
+✔ No9 F5 #activity-new?customer_id=1 giữ phiên Admin khi GET đầu tiên trả Admin trước storage (35.5405ms)
+✔ No9 F5 #activity-new?customer_id=1 về đăng nhập khi đổi sang Admin, giữ phiên tab kia (51.2458ms)
+✔ No9 F5 #activity-new?customer_id=1 đổi sang Admin khi đang tải lịch sử đầu tiên (40.4993ms)
+✔ No9 F5 #activity-new?customer_id=1 nhận Admin qua focus trước storage khi lịch sử còn chờ (42.6873ms)
+✔ No9 F5 #activity-new?customer_id=1 nhận Admin qua visibilitychange trước storage khi lịch sử còn chờ (40.9039ms)
+✔ No9 #activity-new?customer_id=1 nhận đăng nhập Admin mới sau logout 200 (34.9313ms)
+✔ No9 #activity-new?customer_id=1 nhận đăng nhập Admin mới sau logout 401 (48.1927ms)
+✔ No9 #activity-new?customer_id=1 nhận đăng nhập Admin mới sau logout mất phản hồi rồi GET 401 (33.4925ms)
+✔ No9 #activity-new?customer_id=1 nhận Admin mới sau khi tab khác logout và storage xác nhận 401 (38.8335ms)
+✔ No9 #activity-new?customer_id=1 nhận Admin mới sau khi tab khác logout và focus xác nhận 401 (36.019ms)
+✔ No9 #activity-new?customer_id=1 nhận Admin mới sau khi tab khác logout và visibilitychange xác nhận 401 (39.3126ms)
+✔ No9 #activity-new?customer_id=1 bỏ qua Admin cũ nhưng nhận Admin mới sau khi tab khác logout (48.6162ms)
+✔ No9 #activity-new?customer_id=1 đã tải xong vẫn về Home khi đổi sang Admin (52.016ms)
+✔ No9 #activity-new?customer_id=1 xác nhận hết phiên khi có mạng lại sau hai phản hồi bị mất (31.4104ms)
+✔ No9 #activity-new?customer_id=1 F5 sau khi mất hai phản hồi chỉ báo hết phiên một lần (124.992ms)
+✔ No9 nhận thông báo khi F5 giữa POST đăng xuất từ #customer?id=1 (66.3341ms)
+✔ No9 nhận thông báo khi F5 giữa POST đăng xuất từ #activity-new?customer_id=1 (79.0213ms)
+✔ No9 nhận thông báo khi F5 giữa POST đăng xuất từ #customers (47.9573ms)
+✔ No9 nhận thông báo khi F5 giữa POST đăng xuất từ #orders (102.7873ms)
+✔ No9 nhận thông báo khi F5 giữa POST đăng xuất từ #users (110.8639ms)
+✔ No9 bỏ GET cũ khi mất phản hồi logout sau khi PHP đã hủy phiên (38.1894ms)
+✔ No9 được báo hết phiên khi tab khác mất phản hồi đăng xuất từ No6 (32.7178ms)
+✔ No9 được báo hết phiên khi tab khác mất phản hồi đăng xuất từ No11 (48.6656ms)
+✔ No9 được báo hết phiên khi tab khác mất phản hồi đăng xuất từ sai vai trò (32.2096ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua No6 (33.0678ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua No11 (31.3182ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua No9 (23.6614ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua sai vai trò (23.9401ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua thử lại (36.0813ms)
+✔ No9 nhận đúng một thông báo khi xác nhận hết phiên 401 qua focus (24.8065ms)
+✔ No9 không nhận báo hết phiên khi #customers mất phản hồi và GET phiên trả 200 (29.0824ms)
+✔ No9 không nhận báo hết phiên khi #orders mất phản hồi và GET phiên lỗi mạng (46.2446ms)
+✔ No9 về No6 sau 404 không che lỗi đăng xuất tiếp theo (46.941ms)
+✔ No9 cho thử lại khi 404 trả HTML thay vì báo sai chủ và chuyển về No6 (36.095ms)
+✔ No9 cho thử lại khi server_time thiếu hoặc sai, chỉ hiện dữ liệu sau GET hợp lệ (34.2285ms)
+✔ No9 kiểm lại giờ khi GET chậm và đồng hồ lệch 20000 ms (26.4151ms)
+✔ No9 kiểm lại giờ khi GET chậm và đồng hồ lệch -20000 ms (22.9672ms)
+✔ No9 lấy giờ mặc định mới khi cả hai lần tải trang thêm đều chậm (35.6787ms)
+✔ No9 lấy giờ bị invalid_csrf cho thử lại và nhận token mới, không tự gửi POST (26.2782ms)
+✔ No9 lấy giờ bị session_required vẫn về đăng nhập (27.5172ms)
+✔ No9 lấy giờ bị wrong_role vẫn về đăng nhập (34.2345ms)
+✔ No9 DELETE 500 đã rollback giữ hai thẻ độc lập khi GET chậm, mất mạng rồi thử lại (35.1554ms)
+✔ No9 DELETE 500 đã rollback giữ hai thẻ trang cha và chỉ thử lại GET (15.8475ms)
+✔ No9 không dùng giờ lỗi, chỉ lấy giờ một lần mỗi lượt và cảnh báo nếu vẫn chậm (34.2052ms)
+✔ No9 đồng hồ khi GET chậm 30 giây do truyền dữ liệu (30.4595ms)
+✔ No9 đồng hồ khi GET chậm 30 giây do xử lý trước khi lấy giờ (30.0157ms)
+✔ No9 báo lỗi khi mất kết nối lúc đọc 422 và giữ trang thêm (21.6913ms)
+✔ No9 cập nhật token qua GET, giữ form và chỉ gửi lại khi người dùng bấm Lưu (38.0354ms)
+✔ No9 xóa form khi kiểm tra lại CSRF phát hiện phiên đã hết (31.4484ms)
+✔ resolveBackendAssetUrl trỏ ảnh tương đối về cổng backend 8000 thay vì Vite 5173 (0.6502ms)
+✔ AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi đổi URL/tài khoản, và dùng SVG mặc định khi trống avatar (31.936ms)
+✔ #customers/new đóng form khi đổi phiên A sang B sau lỗi 500 (22.2425ms)
+✔ #customers/edit?id=1 đóng form khi đổi phiên A sang B sau lỗi 500 (26.9595ms)
+✔ #orders/new đóng form khi đổi phiên A sang B sau lỗi 500 (22.1247ms)
+✔ App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm Logout và giữ nguyên form đăng nhập (21.7634ms)
+✔ No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại bị 403 (81.5226ms)
+✔ App.vue mở /#home, /#customers, /#orders khi chưa đăng nhập (401) hiển thị form đăng nhập, không treo kiểm tra phiên (67.0196ms)
+✔ No3 tab #register giữ nháp khi storage trả 401, hủy form cũ và chuyển User về #profile khi tab khác đăng nhập (80.2721ms)
+✔ No1 tab khác đăng xuất khi đang ở #forgot-password làm mới form quên mật khẩu và xóa thông tin đăng nhập cũ (63.2862ms)
+ℹ tests 191
+ℹ suites 0
+ℹ pass 191
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6670.0496
+
+--- build ---
+> team-19-no-3-crm@0.0.0 build
+> vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 43 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/orders.html                                                       0.34 kB │ gzip:  0.26 kB
+dist/index.html                                                        0.59 kB │ gzip:  0.38 kB
+dist/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2    8.35 kB
+dist/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2    21.72 kB
+dist/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2        27.34 kB
+dist/assets/index-BJOiMocC.css                                        36.97 kB │ gzip:  9.35 kB
+dist/assets/index-BOqBdvBW.js                                        142.86 kB │ gzip: 48.68 kB
+
+✓ built in 879ms
+
+--- browser ---
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+
+(!) outDir <temp>/vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+PASS 2 Vue No7 Lead 1 NULL
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors
+PASS 4 foreign URL rejected, no fallback
+PASS 5 validate 200 count=0 unchanged 1	NULL
+PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
+PASS 7 replay 201, count=1
+PASS 8 validate 200 count=1 unchanged 1	NULL
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-24 11:36:36
+PASS 10 replay 201, count=2
+PASS 11 validate 200 count=2 unchanged 2	2026-12-24 11:36:36
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-24 11:36:36
+PASS 13 replay 201, count=3
+PASS 14 Vue No11 3 rows DH000049..51
+PASS 15 customer_id="" 422 customer_id
+PASS 16 customer_id=25 422 customer_id
+PASS 17 customer_id=999999 422 customer_id
+PASS 18 order_date="" 422 order_date
+PASS 19 order_date="2026-02-29" 422 order_date
+PASS 20 order_date="2026-2-01" 422 order_date
+PASS 21 order_date="2026-12-25" 422 order_date
+PASS 22 product_name="   " 422 product_name
+PASS 23 product_name=201 chars 422 product_name
+PASS 24 note=1001 chars 422 note
+PASS 25 quantity="" 422 quantity
+PASS 26 quantity=0 422 quantity
+PASS 27 quantity=100001 422 quantity
+PASS 28 quantity=1.5 422 quantity
+PASS 29 quantity="1e2" 422 quantity
+PASS 30 unit_price="" 422 unit_price
+PASS 31 unit_price=-1 422 unit_price
+PASS 32 unit_price=1000000001 422 unit_price
+PASS 33 unit_price="1.1" 422 unit_price
+PASS 34 payment_status="" 422 payment_status
+PASS 35 payment_status=0 422 payment_status
+PASS 36 payment_status=5 422 payment_status
+PASS 37 payment_status=true 422 payment_status
+PASS 38 200 / 1000 chars 200
+PASS 39 100000 × 0 200
+PASS 40 1 × 1 billion 200
+PASS 41 max 999999999999 200
+PASS 42 1000 × 1 billion 422 form
+PASS 43 partial  422 paid_amount
+PASS 44 partial 0 422 form
+PASS 45 partial 1.5 422 paid_amount
+PASS 46 partial 200000 422 form
+PASS 47 partial 200001 422 form
+PASS 48 partial zero total 422 form
+PASS 49 GET scoped + sorted
+PASS 50 create recheck 422 quantity
+PASS 51 create recheck 422 customer_id
+PASS 52 create recheck 422 order_date
+PASS 53 create recheck 422 payment_status
+PASS 54 409 changed valid payload, no new row
+PASS 55 403 invalid_csrf
+PASS 56 KT-02 KH00001 and DH000049 isolated, 3 paid 200000
+PASS 57 deleted after validate 422, SQL 0
+PASS 58 conversion failure 500 rollback 1 NULL 0
+PASS 59 insert failure 500 rollback 1 NULL 0
+PASS 60 only the original session can resume the order form
+PROCESSLIST at +510ms 168	User sleep	DO SLEEP(1.5)
+169	Statistics	SELECT id FROM users WHERE id = ? AND status = 1 FOR UPDATE POST start ms 0 / 152 end [ [ 'DH000052', 1540 ], [ 'DH000053', 3057 ] ]
+PASS 61 two workers two sessions same user same fields, 1 paid 0
+PASS 62 ceiling persisted 999999999999
+PASS 63 guest GET + POST 403 session_required
+PASS 64 admin GET + POST 403 wrong_role
+PASS 65 logout GET + POST 403 session_required
+PASS 66 locked GET + POST 403 session_required
+PASS 67 F5 clean draft
+PASS 68 network error and retry
+PASS 69 invalid_csrf on validate, network failure, retry restores draft without writing
+PASS 70 invalid_csrf after lost receipt keeps confirmation and original form
+PASS 71 lost create response, Vue retry, SQL count 1
+PASS 72 loading, late A response after B login, empty B and reload
+PASS 73 375px, leading zeros, draft after 409
+73/73 passed, Chromium 151.0.7922.34
+Removed private instance, sessions and test build
+
+--- supp ---
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+
+(!) outDir <temp>/vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+Đạt
+OPTIONS · HTTP 204
+GET · HTTP 422 · lỗi trường id
+POST · HTTP 422 · lỗi trường title
+02_customers 1	24	12	12	12	3	6
+2	24	12	12	12	3	6
+0
+0
+1	25	KH00001
+2	26	KH00002
+3	27	KH00003
+3	KH00003	Đặng Hoàng Phúc
+27	KH00003	Đặng Minh Phúc
+3	2	1	3	0
+03_orders_activities PASS	6	1	5	1	15
+1	48	12	9360000	3960000	5400000
+2	48	12	9360000	3960000	5400000
+1	1	5
+1	2	5
+1	3	5
+1	4	5
+1	5	4
+2	1	5
+2	2	5
+2	3	5
+2	4	4
+2	5	5
+04_integration 1	1	24	48	24
+2	1	24	48	24
+3	0	0	0	0
+4	2	0	0	0
+1	1	12	3600000	3600000	0	3600000
+1	2	12	2880000	2880000	1080000	1800000
+1	3	12	2880000	2880000	2880000	0
+1	4	12	1200000	0	0	0
+2	1	12	3600000	3600000	0	3600000
+2	2	12	2880000	2880000	1080000	1800000
+2	3	12	2880000	2880000	2880000	0
+2	4	12	1200000	0	0	0
+PASS	12	5	14	8
+auth_session
+[PASS] 1. Direct HTTP access to test runner blocked with HTTP 403
+[PASS] 2. Verified CLI and HTTP server verified read-only test_db_marker before DB writes
+[PASS] 3. CORS OPTIONS preflight (204) and method guard (405)
+[PASS] 4. Unauthenticated session (401) and input validation (422)
+[PASS] 5. Wrong credentials and disabled admin (actived_flag=0) return generic HTTP 401
+[PASS] 6. Pending (status=0) and locked (status=2) users return HTTP 403
+[PASS] 7. Collision check prevents admin fallback when user password fails
+[PASS] 8. Server-issued CRM_SID rotated on User 1 login, last_login updated, session persisted
+[PASS] 9. User 2 login updates its own last_login and guard resolves session user_id
+[PASS] 10. Mid-session lock immediately invalidates session and blocks user guard (403 session_required)
+[PASS] 11. Server-issued CRM_SID rotated on Admin login and user guard returns 403 (wrong_role)
+
+ALL 11 ISOLATED INTEGRATION TESTS PASSED!
+logout_home
+[PASS] 1. Verified read-only test_db_marker (CLI) and HTTP API readiness before DB writes
+[PASS] 2. Logout CORS (204), method guard (405), and unauthenticated guard (401)
+[PASS] 3. User 1 login, GET session (with avatar_url), and POST logout (200, data=null)
+[PASS] 4. Replay of logged-out CRM_SID blocked on session.php (401), customers.php & orders.php (403 session_required)
+[PASS] 5. User 2 login after User 1 logout gets isolated session (avatar_url=null) and logs out cleanly
+[PASS] 6. Admin login, GET session, POST logout, and stale Admin cookie rejection (401)
+
+ALL 6 HOME & LOGOUT INTEGRATION TESTS PASSED!
+register
+OK  Xác minh marker DB thử trực tiếp từ DB hợp lệ
+OK  Avatar PNG hợp lệ
+OK  Avatar GIF hợp lệ
+OK  Avatar JPG hợp lệ
+OK  Avatar đúng 2 MB đạt
+OK  Avatar lỗi (size+1)
+OK  Avatar lỗi (ini_size)
+OK  Avatar lỗi (fake_mime)
+OK  Avatar lỗi (wrong_ext)
+OK  Chặn path traversal tên avatar
+OK  Email trống
+OK  Mật khẩu trống
+OK  Xác nhận mật khẩu trống
+OK  Tên trống
+OK  Độ dài mẫu email 100
+OK  Email 100 và tên 50 ký tự UTF-8 đạt
+OK  Email 101 ký tự bị chặn
+OK  Email sai định dạng
+OK  Tên 51 ký tự UTF-8 bị chặn
+OK  Mật khẩu 7 ký tự bị chặn
+OK  Mật khẩu 8 ký tự đạt
+OK  Mật khẩu 32 ký tự đạt
+OK  Mật khẩu 33 ký tự bị chặn
+OK  Mật khẩu thiếu số
+OK  Mật khẩu thiếu chữ
+OK  Nhập lại mật khẩu lệch
+OK  23 giờ chưa hết hạn
+OK  Đúng 24 giờ chưa hết hạn
+OK  25 giờ được phép thay
+OK  Đăng ký không ảnh trả 201
+OK  DB lưu status = 0
+OK  Không chọn ảnh lưu chuỗi rỗng
+OK  password_verify() khớp
+OK  activation_token đủ 64 hex
+OK  token_expired = now + 24h
+OK  URL kích hoạt đúng định dạng No4
+OK  Email trùng (active) bị chặn 422
+OK  Thông báo trùng (active)
+OK  Email trùng (locked) bị chặn 422
+OK  Thông báo trùng (locked)
+OK  Email trùng (pend23) bị chặn 422
+OK  Thông báo trùng (pend23)
+OK  Email trùng (pend24) bị chặn 422
+OK  Thông báo trùng (pend24)
+OK  Email chưa kích hoạt 25h được thay thế
+OK  Ảnh cũ của tài khoản 25h đã bị xóa
+OK  Ảnh mới lưu bằng uniqid() trong thư mục avatar thử
+OK  Mật khẩu mới đã cập nhật
+OK  Bước validate tạo ảnh tạm thành công
+OK  Lưu session và avatar_draft_token
+OK  Bước register dùng lại ảnh tạm thành công
+OK  Ảnh tạm đã chuyển vào thư mục avatar thử
+OK  Gửi mail lỗi (fail) trả 502
+OK  Thông báo mail lỗi (fail)
+OK  DB sạch sau mail lỗi (fail)
+OK  Thư mục ảnh sạch sau mail lỗi (fail)
+OK  Gửi mail lỗi (throw) trả 502
+OK  Thông báo mail lỗi (throw)
+OK  DB sạch sau mail lỗi (throw)
+OK  Thư mục ảnh sạch sau mail lỗi (throw)
+OK  Thử lại sau khi mail lỗi thành công
+OK  2 request đồng thời: đúng 1 thành công, 1 bị chặn
+OK  2 request đồng thời chỉ tạo 1 bản ghi DB
+OK  Ảnh của request thắng vẫn nguyên vẹn
+OK  Chờ khóa email quá hạn ném ApiException
+OK  Chờ khóa email quá hạn trả 503
+OK  Chờ khóa email quá hạn không gắn lỗi trùng vào ô email
+OK  Thông báo thử lại khi khóa bận
+OK  Validate ảnh A thành công
+OK  Nhận được session và token A
+OK  Validate ảnh B thay thế nháp A thành công
+OK  Nhận được token B khác token A
+OK  Chỉ còn đúng 1 ảnh tạm B trong thư mục tạm cách ly
+OK  Hủy muộn token A trả 200
+OK  Hủy muộn token A không xóa nháp B
+OK  Hủy thiếu token trả 200
+OK  Hủy thiếu token không xóa nháp B
+OK  File tạm B vẫn còn nguyên sau khi hủy muộn A
+OK  Đăng ký dùng token B thành công sau khi hủy muộn A
+OK  Ảnh đã lưu có đúng đuôi .gif của ảnh B
+OK  Nội dung file đã lưu khớp tuyệt đối với ảnh B
+OK  Validate ảnh C thành công
+OK  Hủy đúng token C trả 200
+OK  Hủy đúng token C xóa được nháp C
+OK  Thư mục tạm cách ly sạch sau khi hủy đúng token C
+OK  Validate PNG hợp lệ kèm tên trắng trả 422
+OK  Trả đúng lỗi tên trống
+OK  Không báo lỗi sai vào ảnh PNG hợp lệ
+OK  Phản hồi 422 không trả dữ liệu nháp
+OK  Thư mục ảnh tạm không phát sinh tệp mới khi validate trả 422
+
+ALL PASSED: 90 assertions on DB test35
+forgot_password
+OK  Xác minh marker DB thử trực tiếp từ DB hợp lệ
+OK  Endpoint và model quên mật khẩu không gọi gửi mail
+OK  Cấp mã CSRF hợp lệ gắn phiên
+OK  Thiếu header CSRF trả 403
+OK  Thiếu CSRF trả reason invalid_csrf
+OK  Sai header CSRF trả 403
+OK  Đúng header CSRF được chấp nhận
+OK  422 thiếu key email
+OK  Thông báo bắt buộc cho thiếu key email
+OK  422 email rỗng
+OK  Thông báo bắt buộc cho email rỗng
+OK  422 email toàn khoảng trắng
+OK  Thông báo bắt buộc cho email toàn khoảng trắng
+OK  422 email null
+OK  Thông báo bắt buộc cho email null
+OK  422 email UTF-8 lỗi
+OK  422 sai định dạng: không có @
+OK  Thông báo định dạng cho không có @
+OK  422 sai định dạng: thiếu tên miền
+OK  Thông báo định dạng cho thiếu tên miền
+OK  422 sai định dạng: có khoảng trắng
+OK  Thông báo định dạng cho có khoảng trắng
+OK  422 sai định dạng: local-part quá 64 ký tự
+OK  Thông báo định dạng cho local-part quá 64 ký tự
+OK  422 sai định dạng: tổng quá 254 ký tự
+OK  Thông báo định dạng cho tổng quá 254 ký tự
+OK  422 sai định dạng: có ký tự xuống dòng
+OK  Thông báo định dạng cho có ký tự xuống dòng
+OK  Email trống/sai/thiếu CSRF không ghi reset_requested
+OK  Email trống/sai/thiếu CSRF không ghi reset_requested_at
+OK  Phản hồi HTTP 200 cho user hoạt động
+OK  Thông báo đồng nhất cho user hoạt động
+OK  Không trả thêm data cho user hoạt động
+OK  Không trả errors cho user hoạt động
+OK  Phản hồi HTTP 200 cho user chưa kích hoạt
+OK  Thông báo đồng nhất cho user chưa kích hoạt
+OK  Không trả thêm data cho user chưa kích hoạt
+OK  Không trả errors cho user chưa kích hoạt
+OK  JSON thô giống hệt nhau cho user chưa kích hoạt
+OK  Phản hồi HTTP 200 cho user bị khóa
+OK  Thông báo đồng nhất cho user bị khóa
+OK  Không trả thêm data cho user bị khóa
+OK  Không trả errors cho user bị khóa
+OK  JSON thô giống hệt nhau cho user bị khóa
+OK  Phản hồi HTTP 200 cho email lạ
+OK  Thông báo đồng nhất cho email lạ
+OK  Không trả thêm data cho email lạ
+OK  Không trả errors cho email lạ
+OK  JSON thô giống hệt nhau cho email lạ
+OK  Phản hồi HTTP 200 cho email hợp lệ dài 105 ký tự
+OK  Thông báo đồng nhất cho email hợp lệ dài 105 ký tự
+OK  Không trả thêm data cho email hợp lệ dài 105 ký tự
+OK  Không trả errors cho email hợp lệ dài 105 ký tự
+OK  JSON thô giống hệt nhau cho email hợp lệ dài 105 ký tự
+OK  Phản hồi HTTP 200 cho admin login_id dạng email
+OK  Thông báo đồng nhất cho admin login_id dạng email
+OK  Không trả thêm data cho admin login_id dạng email
+OK  Không trả errors cho admin login_id dạng email
+OK  JSON thô giống hệt nhau cho admin login_id dạng email
+OK  User hoạt động được đặt reset_requested = 1
+OK  User hoạt động có reset_requested_at
+OK  Không đổi mật khẩu user hoạt động
+OK  Không tạo/sửa activation_token
+OK  Mật khẩu cũ vẫn dùng được
+OK  User chưa kích hoạt không bị thay đổi DB
+OK  User bị khóa không bị thay đổi DB
+OK  Email lạ không tạo dòng users mới
+OK  Admin-only login_id dạng email không bị thay đổi bảng admins
+OK  Admin-only login_id không tạo dòng users
+OK  Gửi lặp (chữ hoa + khoảng trắng) trả 200
+OK  Gửi lặp vẫn giữ reset_requested = 1
+OK  Gửi lặp làm reset_requested_at tăng
+OK  Gửi lặp không làm hỏng mật khẩu cũ
+OK  Khởi tạo phiên riêng cho test giới hạn
+OK  Email sai trong phiên giới hạn trả 422
+OK  Lần gửi hợp lệ #1 trong cửa sổ 10 phút thành công
+OK  Lần gửi hợp lệ #2 trong cửa sổ 10 phút thành công
+OK  Lần gửi hợp lệ #3 trong cửa sổ 10 phút thành công
+OK  Lần gửi hợp lệ #4 trong cửa sổ 10 phút thành công
+OK  Lần gửi hợp lệ #5 trong cửa sổ 10 phút thành công
+OK  Lần 6 ở t0+300 bị chặn HTTP 429
+OK  Thông báo chặn đúng đặc tả
+OK  Lần bị chặn không cập nhật reset_requested_at
+OK  Lần bị chặn không ghi thêm mốc vào phiên
+OK  Ở t0+599 vẫn còn trong cửa sổ 10 phút (bị chặn 429)
+OK  Ở t0+599 không đổi DB
+OK  Phiên độc lập không bị ảnh hưởng bởi phiên đã đạt 5 lần
+OK  Phiên độc lập cập nhật được reset_requested_at
+OK  Hết cửa sổ 10 phút (t0+600) gửi lại thành công
+OK  Sau cửa sổ 10 phút cập nhật lại reset_requested_at
+
+ALL PASSED: 90 assertions on DB test35
+customer_edit
+OK  Same test DB marker verified via CLI and HTTP
+OK  Guest GET HTTP 403 session_required
+OK  Guest POST HTTP 403 session_required
+OK  Guest PUT HTTP 403 session_required
+OK  Login fixture a
+OK  Login fixture b
+OK  Login fixture another
+OK  Login fixture admin
+OK  Admin HTTP 403 wrong_role
+OK  GET loads exactly seven own fields
+OK  Same customer code resolves to each user’s own record
+OK  GET foreign and missing IDs return identical HTTP 404
+OK  POST foreign ID returns identical HTTP 404
+OK  PUT foreign ID returns identical HTTP 404
+OK  PUT without CSRF returns 403
+OK  Valid PUT before confirmation returns 409
+OK  POST invalid code returns 422
+OK  PUT invalid code returns 422
+OK  POST invalid name returns 422
+OK  PUT invalid name returns 422
+OK  POST invalid contact returns 422
+OK  PUT invalid contact returns 422
+OK  POST normalized duplicate fields return 422
+OK  PUT normalized duplicate fields return 422
+OK  Confirm note-only, before SQL row unchanged
+OK  Reject changed URL ID, body ID and valid payload different from confirmation
+OK  PUT note-only ignores supplied owner, keeps contact and conversion date
+OK  Repeated PUT returns same receipt, leaves SQL row and customer count unchanged
+OK  Retry of an already saved form leaves a newer edit intact
+OK  Confirm change HTTP 200
+OK  Customer with an order can become Lead and reuse fields of another owner
+OK  SQL confirms Lead, converted_at NULL, normalized contacts
+OK  Confirm change HTTP 200
+OK  Lead to Customer HTTP 200 with Facebook as sole contact
+OK  SQL confirms new conversion timestamp and NULL blank contacts
+OK  Confirm change HTTP 200
+OK  Repeated Customer classification preserves converted_at
+OK  Created, next contact, owner, order and activity rows remain identical
+SQL target type/converted_at: 2 / 2026-01-04 09:00:00 -> 1 / NULL -> 2 / 2026-12-24 11:37:53; created=2026-01-03 08:00:00; next_contact_at=2026-12-01 10:00:00; orders=1; activities=1
+OK  Confirm available code before another session claims it
+OK  Second session creates conflicting code through No7
+OK  PUT rechecks duplicate after confirmation, SQL unchanged
+OK  Confirm record before external delete
+OK  PUT after delete returns 404 and does not recreate row
+OK  Final SQL count matches; foreign and other same-owner customer rows unchanged
+OK  After logout PUT returns 403 session_required
+OK  Locked session POST returns 403 session_required
+No8 HTTP/SQL suite passed. Run fixtures cleaned.
+PASS CORS 204 and GET 422
+Removed private instance, sessions and test build
