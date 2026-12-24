@@ -172,6 +172,10 @@ export function createApiClient({
           payment_status, paid_amount, note },
       })
     },
+    activateAccount(token, { signal } = {}) {
+      const query = token === null || token === undefined ? undefined : { token }
+      return request('activate.php', { query, signal })
+    },
     searchOrders({ customer, product, signal } = {}) {
       return request('orders.php', { query: { customer, product }, signal })
     },

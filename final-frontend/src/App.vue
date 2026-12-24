@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import ActivateAccount from './components/ActivateAccount.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
 import CustomerForm from './components/CustomerForm.vue'
@@ -40,7 +41,15 @@ function orderSelection({ params }) {
   return ids.length > 1 ? '' : ids[0]
 }
 
+function activateToken({ route, params }) {
+  if (route !== 'activate') return null
+  if (!params.has('token')) return null
+  const tokens = params.getAll('token')
+  return tokens.length === 1 ? tokens[0] : ''
+}
+
 const initialRoute = parseHashRoute(window.location.hash)
+const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
@@ -277,6 +286,12 @@ function openForgotPassword() {
   currentRoute.value = 'forgot-password'
 }
 
+function openRegisterFromActivate() {
+  clearErrors()
+  window.location.hash = '#register'
+  currentRoute.value = 'register'
+}
+
 function backToLogin() {
   clearErrors()
   clearUrlHash()
@@ -326,6 +341,7 @@ function enforceRouteAccess(route) {
 async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
+  activationToken.value = activateToken(parsed)
   orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
@@ -595,6 +611,12 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
+  if (currentRoute.value === 'activate') {
+    forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
+    return
+  }
   if (checkingSession.value && currentRoute.value === 'orders/new') {
     await fetchCurrentSession(true)
     return
@@ -649,7 +671,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <ActivateAccount
+    v-if="currentRoute === 'activate'"
+    :key="`activate-${activationToken ?? 'missing'}`"
+    :token="activationToken"
+    @go-login="backToLogin"
+    @go-register="openRegisterFromActivate"
+  />
+  <div v-else-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>

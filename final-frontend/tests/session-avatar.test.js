@@ -162,6 +162,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
     .replace(/^import\s+CustomerForm\s+from\s+["\x27]\.\/components\/CustomerForm\.vue["\x27]/gm, 'const CustomerForm = __deps.CustomerForm')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
+    .replace(/^import\s+ActivateAccount\s+from\s+["\x27]\.\/components\/ActivateAccount\.vue["\x27]/gm, 'const ActivateAccount = __deps.ActivateAccount ?? { name: "ActivateAccount", render: () => null }')
     .replace(/^import\s+ForgotPasswordForm\s+from\s+["\x27]\.\/components\/ForgotPasswordForm\.vue["\x27]/gm, 'const ForgotPasswordForm = __deps.ForgotPasswordForm ?? { name: "ForgotPasswordForm", render: () => null }')
     .replace(/^import\s+RegisterForm\s+from\s+["\x27]\.\/components\/RegisterForm\.vue["\x27]/gm, 'const RegisterForm = __deps.RegisterForm ?? { name: "RegisterForm", render: () => null }')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]\.\.\/services\/api\.js["\x27]/gm, 'const {$1} = __deps.apiModule')
