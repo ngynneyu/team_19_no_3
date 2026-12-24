@@ -29,7 +29,7 @@ const icons = {
   home: 'layout-dashboard', users: 'users-round', customers: 'users-round',
   orders: 'shopping-bag', reports: 'file-text', profile: 'circle-user-round',
 }
-const section = computed(() => ['customer', 'activity-new', 'customers/new'].includes(props.activeRoute)
+const section = computed(() => ['customer', 'activity-new', 'customers/new', 'customers/edit'].includes(props.activeRoute)
   ? 'customers' : props.activeRoute)
 const title = computed(() => navItems.value.find(item => item.route === section.value)?.label ?? 'Trang chủ')
 

@@ -5,6 +5,7 @@ export const ROUTE_ACCESS = Object.freeze({
   customer: ['user'],
   'activity-new': ['user'],
   'customers/new': ['user'],
+  'customers/edit': ['user'],
   orders: ['user'],
   reports: ['user'],
   profile: ['user'],
@@ -17,8 +18,8 @@ export function parseHashRoute(hash) {
   return { route, params }
 }
 
-export function activityCustomerId({ route, params }) {
-  const ids = params.getAll(route === 'customer' ? 'id' : 'customer_id')
+export function routeCustomerId({ route, params }) {
+  const ids = params.getAll(route === 'activity-new' ? 'customer_id' : 'id')
   if (ids.length !== 1 || !/^[1-9]\d{0,9}$/.test(ids[0]) || Number(ids[0]) > 2147483647) return null
   return Number(ids[0])
 }

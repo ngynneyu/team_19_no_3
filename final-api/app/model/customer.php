@@ -31,9 +31,23 @@ class CustomerModel
         return $statement->fetchAll();
     }
 
-    public function validateRegistration(int $userId, array $values): void
+    public function findForEdit(int $userId, int $id, bool $lock = false): array
     {
-        $errors = $this->registrationConflicts($userId, $values);
+        $statement = $this->db->prepare(
+            'SELECT code, name, customer_type, email, phone, facebook_url, note
+             FROM customers WHERE id = :id AND user_id = :owner' . ($lock ? ' FOR UPDATE' : '')
+        );
+        $statement->execute(['id' => $id, 'owner' => $userId]);
+        $customer = $statement->fetch();
+        if ($customer === false) {
+            throw new ApiException(404, 'Không tìm thấy khách hàng.');
+        }
+        return $customer;
+    }
+
+    public function validateCustomer(int $userId, array $values, ?int $exceptId = null): void
+    {
+        $errors = $this->conflicts($userId, $values, $exceptId);
         if ($errors === [] && $values['email'] === null && $values['phone'] === null && $values['facebook_url'] === null) {
             $errors['contact'] = 'Hãy nhập ít nhất một thông tin liên hệ (email, số điện thoại hoặc Facebook).';
         }
@@ -42,7 +56,7 @@ class CustomerModel
         }
     }
 
-    private function registrationConflicts(int $userId, array $values): array
+    private function conflicts(int $userId, array $values, ?int $exceptId): array
     {
         $errors = [];
         // These identifiers are fixed column names. Values always use bound parameters.
@@ -50,8 +64,14 @@ class CustomerModel
             if ($values[$field] === null) {
                 continue;
             }
-            $statement = $this->db->prepare("SELECT code, name FROM customers WHERE user_id = :owner AND $field = :value");
-            $statement->execute(['owner' => $userId, 'value' => $values[$field]]);
+            $sql = "SELECT code, name FROM customers WHERE user_id = :owner AND $field = :value";
+            $parameters = ['owner' => $userId, 'value' => $values[$field]];
+            if ($exceptId !== null) {
+                $sql .= ' AND id <> :except_id';
+                $parameters['except_id'] = $exceptId;
+            }
+            $statement = $this->db->prepare($sql);
+            $statement->execute($parameters);
             $customer = $statement->fetch();
             if ($customer !== false) {
                 $errors[$field] = $field === 'code'
@@ -66,13 +86,8 @@ class CustomerModel
     {
         $this->db->beginTransaction();
         try {
-            // Serializes registrations for this owner even when they use different PHP sessions.
-            $owner = $this->db->prepare('SELECT id FROM users WHERE id = :owner AND status = 1 FOR UPDATE');
-            $owner->execute(['owner' => $userId]);
-            if ($owner->fetchColumn() === false) {
-                throw new ApiException(403, 'Vui lòng đăng nhập lại.', ['reason' => 'session_required']);
-            }
-            $this->validateRegistration($userId, $values);
+            $this->lockActiveOwner($userId);
+            $this->validateCustomer($userId, $values);
             $code = $values['code'] ?? $this->nextCode($userId);
             $statement = $this->db->prepare(
                 'INSERT INTO customers (user_id, code, name, customer_type, email, phone, facebook_url, note, created, converted_at)
@@ -92,10 +107,55 @@ class CustomerModel
                 $this->db->rollBack();
             }
             if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
-                $this->validateRegistration($userId, $values);
+                $this->validateCustomer($userId, $values);
                 throw new ApiException(409, 'Mã tự sinh vừa thay đổi. Vui lòng thử đăng ký lại.');
             }
             throw $error;
+        }
+    }
+
+    public function update(int $userId, int $id, array $values): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->lockActiveOwner($userId);
+            $this->findForEdit($userId, $id, true);
+            $this->validateCustomer($userId, $values, $id);
+
+            $statement = $this->db->prepare(
+                'UPDATE customers
+                 SET code = :code, name = :name, email = :email,
+                     phone = :phone, facebook_url = :facebook_url, note = :note,
+                     converted_at = CASE
+                         WHEN :type_for_conversion = 1 THEN NULL
+                         WHEN customer_type = 1 THEN COALESCE(converted_at, NOW())
+                         ELSE converted_at
+                     END,
+                     customer_type = :customer_type
+                 WHERE id = :id AND user_id = :owner'
+            );
+            $statement->execute($values + ['id' => $id, 'owner' => $userId, 'type_for_conversion' => $values['customer_type']]);
+            $this->db->commit();
+            return ['id' => $id, 'code' => $values['code']];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
+                $this->validateCustomer($userId, $values, $id);
+                throw new ApiException(409, 'Dữ liệu khách hàng vừa thay đổi. Vui lòng thử cập nhật lại.');
+            }
+            throw $error;
+        }
+    }
+
+    private function lockActiveOwner(int $userId): void
+    {
+        // Serialize registration and edits for the same owner across PHP sessions.
+        $owner = $this->db->prepare('SELECT id FROM users WHERE id = :owner AND status = 1 FOR UPDATE');
+        $owner->execute(['owner' => $userId]);
+        if ($owner->fetchColumn() === false) {
+            throw new ApiException(403, 'Vui lòng đăng nhập lại.', ['reason' => 'session_required']);
         }
     }
 
