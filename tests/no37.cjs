@@ -39,12 +39,17 @@ module.exports = async function testEdit({
     sql('SELECT customer_type,converted_at FROM customers WHERE user_id=1 AND id=' + customer)
   assert.equal(state(lead), '1\tNULL')
   await go('orders/new?customer_id=' + lead)
-  await fill('product_name', 'Gói bảo trì')
+  const limitHint = 'Thành tiền tối đa 999.999.999.999 đồng.'
+  await see(limitHint)
+  await fill('product_name', '  Gói bảo trì  ')
   await fill('quantity', 2)
   await fill('unit_price', 100000)
-  await fill('note', 'Đợi xác nhận')
+  await fill('note', '\n  Đợi xác nhận  \n')
   await el('payment_status').selectOption('4')
   await button('Xác nhận')
+  await see('Sửa lại')
+  assert.equal(await el('product_name').textContent(), 'Gói bảo trì')
+  assert.equal(await el('note').textContent(), 'Đợi xác nhận')
   await button('Đăng ký')
   await see('đăng ký thành công đơn hàng')
   const identity = () =>
@@ -92,6 +97,7 @@ module.exports = async function testEdit({
     note: 'Đợi xác nhận',
   }))
     assert.equal(await el(key).inputValue(), String(v))
+  await see(limitHint)
   await shot('01-form')
   pass('A No11 → ' + route + ' DB defaults')
   await el('payment_status').selectOption('2')
@@ -115,18 +121,20 @@ module.exports = async function testEdit({
   pass('B partial = total, clear hidden amount, upper limit')
   const date = sql('SELECT CURRENT_DATE - INTERVAL 1 DAY')
   await fill('order_date', date)
-  await fill('product_name', 'Bảo trì mở rộng')
+  await fill('product_name', '  Bảo trì mở rộng  ')
   await fill('quantity', 3)
   await fill('unit_price', 120000)
-  await fill('note', 'Đã nghiệm thu')
+  await fill('note', '  Đã nghiệm thu  ')
   await button('Xác nhận')
   await button('Sửa lại')
-  assert.equal(await el('note').inputValue(), 'Đã nghiệm thu')
+  assert.equal(await el('note').inputValue(), '  Đã nghiệm thu  ')
   await button('Xác nhận')
   await page.getByRole('button', { name: 'Cập nhật' }).waitFor()
   assert.equal(await page.locator('fieldset input,fieldset textarea,fieldset select').count(), 0)
   assert.equal(await el('paid_amount').innerText(), '360.000')
   assert.equal(row(), before)
+  assert.equal(await el('product_name').textContent(), 'Bảo trì mở rộng')
+  assert.equal(await el('note').textContent(), 'Đã nghiệm thu')
   await shot('04-preview')
   pass('A read-only preview, back, SQL unchanged')
   await page.route(
@@ -214,7 +222,7 @@ module.exports = async function testEdit({
     await post(f, 'update', patch)
     return f
   }
-  const first = await save({})
+  const first = await save({ note: ' \t\n ' })
   assert.equal(identity(), original)
   assert.equal(row(), [lead, today, base.product_name, 2, 100000, 200000, 2, 50000, 'NULL'].join('\t'))
   pass('B sorted choices, fake owner/code/total ignored SQL ' + row())
@@ -414,4 +422,24 @@ module.exports = async function testEdit({
   await post(removed, 'update', {}, 404)
   assert.equal(row(), '')
   pass('C deleted order 404 SQL 0')
+
+  // Test both endpoints at the exact limits after trimming, including SQL NULL.
+  let target = api + 'order-create.php'
+  for (const action of ['create', 'update']) {
+    const f = (await http(ctx, target)).data
+    const name = 'A  B' + 'ế'.repeat(196)
+    const note = action === 'create' ? ' \t\n ' : '  ' + 'ộ'.repeat(1000) + '  '
+    const fields = { product_name: '  ' + name + '  ', note, customer_id: lead, payment_status: 4 }
+    const preview = (await post(f, 'validate', fields, 200, target)).data
+    assert.equal(preview.product_name, name)
+    assert.equal(preview.note, action === 'create' ? null : 'ộ'.repeat(1000))
+    const saved = await post(f, action, fields, action === 'create' ? 201 : 200, target)
+    target = endpoint + saved.data.id
+    const result = sql(
+      'SELECT CHAR_LENGTH(product_name), CHAR_LENGTH(note), LEFT(product_name,4) FROM orders WHERE user_id=1 AND id=' +
+        saved.data.id,
+    )
+    assert.equal(result, ['200', action === 'create' ? 'NULL' : '1000', 'A  B'].join('\t'))
+    pass(action + ' trim before validation, internal spaces preserved, SQL lengths and prefix ' + result)
+  }
 }

@@ -53,7 +53,13 @@ function order_input(array $body, callable $ownsCustomer): array
         $raw = $body[$key] ?? '';
         if (!is_string($raw) || !mb_check_encoding($raw, 'UTF-8')) {
             $errors[$key] = 'Giá trị không hợp lệ.';
-        } elseif ($key === 'product_name' && preg_match('/\A\s*\z/u', $raw)) {
+            continue;
+        }
+        $raw = trim($raw);
+        if (preg_match('/\A\s+\z/u', $raw)) {
+            $raw = '';
+        }
+        if ($key === 'product_name' && $raw === '') {
             $errors[$key] = 'Hãy nhập tên sản phẩm.';
         } elseif (mb_strlen($raw, 'UTF-8') > $limit) {
             $errors[$key] = "Không nhập quá $limit ký tự.";

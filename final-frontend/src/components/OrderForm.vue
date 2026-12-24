@@ -80,6 +80,7 @@ function display(key) {
           >{{ display(key) }} đ</small
         >
       </template>
+      <small v-if="key === 'total_amount' && !preview">Thành tiền tối đa 999.999.999.999 đồng.</small>
     </div>
   </div>
 </template>
