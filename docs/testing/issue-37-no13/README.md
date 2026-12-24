@@ -24,11 +24,11 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 | Hồ sơ 3 | CI, PHP, Node | Lệnh và kết quả theo phiên bản |
 | Hồ sơ 4 | Biên bản #40 | Ảnh, HTTP/SQL và môi trường |
 | Hồ sơ 5 | PROGRESS, PR | Chờ duyệt, CI, Hưng review và merge |
-## Kết quả trên bản nháp ngày 24/12/2026
+## Kết quả kiểm thử local ngày 24/12/2026
 
-**Issue** [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · Uyên · Hưng (@thqhpla15) review sau khi mở PR.
+**Issue** [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · Uyên · Hưng (@thqhpla15) review [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
 
-**Base** `323dce49d7a893a174b14d254d6ab4c90011258f` trên main, gồm [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61). **Head** chưa có commit riêng. Các số dưới đây thuộc working tree `feature/37-edit-order` trên base này. Chưa chạy CRM CI hoặc bản merge GitHub. Chưa kiểm trên MySQL.
+**Base** `323dce49d7a893a174b14d254d6ab4c90011258f` trên main, gồm [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61). **Commit đã kiểm thử** [0cc5594](https://github.com/ngynneyu/team_19_no_3/commit/0cc559497dde4b519221e72083e882fad7fbea4c) trên nhánh `feature/37-edit-order`. Xem SHA mới nhất, bản ghép thử và kết quả CRM CI trong [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64). Chưa kiểm trên MySQL.
 
 Windows, PHP 8.6.0 PDO MySQL, MariaDB 10.4.32, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Chromium 151.0.7922.34. Dữ liệu giả. [Log HTTP/SQL](http-sql.txt) đánh số theo lần chạy cuối. [Kết quả SELECT](sql.txt) lấy từ hai truy vấn JOIN trước và sau khi sửa. [Ảnh kết quả SQL](08-sql.png) chụp tệp này trong Chromium.
 
@@ -98,4 +98,4 @@ git diff --check
 
 Tổng 633/633 mục kiểm tra local theo đơn vị của từng bộ, gồm cả assertion và nhóm ca. Không cộng lint, cài đặt hoặc build. Hồi quy bổ sung chạy riêng bằng bộ dựng DB tạm No12. Trước khi tạo User rỗng cho browser có thể chạy ba file database/tests theo thứ tự 02, 03, 04 trên fixture mới. Lần chạy này đã gỡ riêng User rỗng do runner tạo trước khi kiểm SQL. Với PHP integration, sao chép final-api/tests vào API tạm, đổi cổng URL kiểm tra chặn HTTP của auth_session_test.php từ 8000 sang 18351 trong bản sao. Tạo test_db_marker và crm_test_marker cùng marker ngẫu nhiên theo [hướng dẫn DB](../../../database/README.md), đặt CRM_RUN_DB_TESTS=1, CRM_TEST_DB_MARKER, CRM_TEST_BASE_URL trỏ API tạm (logout_home dùng gốc host). Chạy PHP CLI lần lượt năm file *_test.php theo bảng. Không chạy trên DB đang dùng.
 
-**Chưa nghiệm thu chung T4.** Sau khi duyệt bản nháp, Uyên cập nhật SHA, liên kết PR, kiểm lại CI trên head và bản ghép main, mời Hưng review. Không đóng thủ công.
+**Chưa nghiệm thu chung T4.** [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review. GitHub tự đóng #37 khi PR được ghép vào main.
