@@ -47,7 +47,9 @@ export function createApiClient({
       throw new TypeError('Endpoint phải nằm trong địa chỉ gốc API.')
     }
     for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null) {
+      if (Array.isArray(value)) {
+        for (const item of value) url.searchParams.append(`${key}[]`, item)
+      } else if (value !== undefined && value !== null) {
         url.searchParams.set(key, value)
       }
     }
@@ -136,8 +138,15 @@ export function createApiClient({
         csrfToken,
       })
     },
-    searchCustomers({ q, signal } = {}) {
-      return request('customers.php', { query: { q }, signal })
+    searchCustomers({ q, types, createdFrom, createdTo, needsCare, page, perPage, signal } = {}) {
+      return request('customers.php', {
+        query: { q, types, created_from: createdFrom, created_to: createdTo, needs_care: needsCare ? 1 : undefined,
+          page, per_page: perPage },
+        signal,
+      })
+    },
+    deleteCustomer(id, { csrfToken, signal } = {}) {
+      return request('customers.php', { method: 'DELETE', json: { id }, csrfToken, signal })
     },
     openCustomerForm({ customerId = null, signal } = {}) {
       return request(customerId === null ? 'customer-create.php' : 'customer-edit.php', {

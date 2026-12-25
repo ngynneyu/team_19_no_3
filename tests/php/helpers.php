@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../../final-api/app/common/api.php';
 require_once __DIR__ . '/../../final-api/app/controller/common.php';
 require_once __DIR__ . '/../../final-api/app/controller/customer-input.php';
+require_once __DIR__ . '/../../final-api/app/controller/customers.php';
 
 function expectSame(mixed $expected, mixed $actual, string $label): void
 {
@@ -32,6 +33,24 @@ function expectInvalid(string $field, callable $request, string $label): void
         return;
     }
     throw new RuntimeException("$label: expected HTTP 422 for $field");
+}
+
+expectSame(['keyword' => '', 'types' => [], 'needs_care' => false, 'page' => 1, 'per_page' => 10],
+    customer_list_filters([]), 'No6 mặc định 10 dòng và đầy đủ phân loại');
+expectSame(['created_from' => '2024-02-29', 'created_to' => '2024-02-29',
+    'keyword' => 'Nguyễn', 'types' => ['1', '2'], 'needs_care' => true, 'page' => 2, 'per_page' => 20],
+    customer_list_filters(['q' => ' Nguyễn ', 'types' => ['1', '2'], 'created_from' => '2024-02-29',
+        'created_to' => '2024-02-29', 'needs_care' => '1', 'page' => '2', 'per_page' => '20']),
+    'No6 cho chọn đồng thời hai phân loại và lọc cùng ngày');
+foreach (['q' => [1], 'types' => [['1']], 'created_from' => '2026-02-29',
+    'created_to' => '2026-1-01', 'needs_care' => '2', 'page' => '0', 'per_page' => '15'] as $key => $value) {
+    expectInvalid($key, fn() => customer_list_filters([$key => $value]), "No6 kiểm tra trường $key");
+}
+try {
+    customer_list_filters(['created_from' => '2026-12-26', 'created_to' => '2026-12-25']);
+    throw new RuntimeException('No6 must reject reversed dates');
+} catch (ApiException $error) {
+    expectSame('Ngày tạo từ phải trước hoặc bằng Ngày tạo đến.', $error->errors['created_to'], 'No6 báo đúng lỗi ngày đảo');
 }
 
 expectSame(17, positive_integer('17', 'id'), 'ID dạng chuỗi số');
