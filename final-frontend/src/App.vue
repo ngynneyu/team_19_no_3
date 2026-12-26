@@ -561,6 +561,9 @@ async function handleLogin() {
       identifier: form.identifier,
       password: form.password,
     })
+    // Leaving #activate may have started a guest session check during login.
+    invalidatePendingSessionChecks()
+    checkingSession.value = false
     currentAccount.value = data
     activityLoginReason = null
     formSessionCheck += 1

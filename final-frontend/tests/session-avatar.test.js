@@ -2557,6 +2557,7 @@ async function setupNo4DeferredAuthHarness(t, { initialHash, initialSessionMode,
   const apiStub = {
     async getSession() {
       sessionCalls += 1
+      if (sessionMode instanceof Promise) return sessionMode
       if (sessionMode === 'user') {
         return { data: { role: 'user', name: 'User A', login_id: 'usera', avatar_url: '' } }
       }
@@ -2748,6 +2749,41 @@ test('No4 #activate không bị unmount khi api.login() đến muộn và kiểm
   assert.equal(ctx.win.location.hash, '')
   assert.equal(ctx.appState.currentAccount.value?.role, 'user')
 })
+
+for (const exit of ['goLogin', 'goRegister']) {
+  test(`No4 ${exit}: 401 cũ khi rời #activate không xóa phiên vừa đăng nhập`, async (t) => {
+    const ctx = await setupNo4DeferredAuthHarness(t, {
+      initialHash: '',
+      initialSessionMode: '401',
+      id: `no4-stale-session-${exit}`,
+    })
+    const login = ctx.appState.handleLogin()
+    ctx.win.location.hash = '#activate?token=tok_exit'
+    await ctx.listeners.hashchange()
+    await ctx.flush()
+
+    const stale = Promise.withResolvers()
+    const calls = ctx.sessionCalls
+    ctx.setSessionMode(stale.promise)
+    ctx[exit]()
+    await ctx.flush()
+    assert.equal(ctx.sessionCalls, calls + 1)
+    assert.equal(ctx.appState.checkingSession.value, true)
+
+    ctx.setSessionMode('user')
+    ctx.deferredLogin.resolve({ data: { role: 'user', name: 'User A', avatar_url: '' } })
+    await login
+    await ctx.flush()
+    assert.equal(ctx.appState.currentAccount.value?.name, 'User A')
+
+    // Simulate a response already in flight even if the old request was aborted.
+    stale.reject(new ctx.apiModule.ApiError('http', { status: 401, message: 'Hết phiên.' }))
+    await ctx.flush()
+    assert.equal(ctx.appState.currentAccount.value?.name, 'User A')
+    assert.equal(ctx.appState.checkingSession.value, false)
+    assert.equal(ctx.appState.currentRoute.value, 'home')
+  })
+}
 
 for (const scenario of ['ok', '401', '500']) {
   test(`No4 #activate không bị unmount khi api.logout() (${scenario}) đến muộn và kiểm phiên khi rời màn`, async (t) => {
