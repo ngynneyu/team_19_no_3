@@ -449,7 +449,7 @@ async function fetchCurrentSession(sessionChanged = false) {
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
-  if (isEditRoute.value) {
+  if (isEditRoute.value || currentRoute.value === 'customers') {
     formSessionCheck += 1
     formSessionState.value = 'ready'
   }
@@ -503,7 +503,7 @@ async function fetchCurrentSession(sessionChanged = false) {
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
-    } else if (isEditRoute.value && !logoutUnconfirmed) {
+    } else if ((isEditRoute.value || currentRoute.value === 'customers') && !logoutUnconfirmed) {
       formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -676,6 +676,10 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
+  if (currentRoute.value === 'customers' && !loggingOut.value) {
+    await fetchCurrentSession(true)
+    return
+  }
   if (checkingSession.value && currentRoute.value === 'orders/new') {
     await fetchCurrentSession(true)
     return
@@ -742,7 +746,7 @@ onBeforeUnmount(() => {
     @go-login="backToLogin"
     @go-register="openRegisterFromActivate"
   />
-  <div v-else-if="checkingSession || activitySessionError || (isEditRoute && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <div v-else-if="checkingSession || activitySessionError || ((isEditRoute || currentRoute === 'customers') && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
@@ -770,10 +774,13 @@ onBeforeUnmount(() => {
     </div>
 
     <CustomerList
-      v-if="isUser && currentRoute === 'customers'"
+      v-if="isUser && currentRoute === 'customers' && !loggingOut"
       :key="`customers-${sessionVersion}`"
       @access-denied="handleAccessDenied"
     />
+    <main v-else-if="isUser && currentRoute === 'customers'" class="workspace-main">
+      <p role="status">Đang đăng xuất…</p>
+    </main>
 
     <main v-else-if="isUser && isActivityRoute" class="workspace-main">
       <CustomerActivities

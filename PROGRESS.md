@@ -115,6 +115,7 @@ Hưng ghép cập nhật hồ sơ [#46](https://github.com/ngynneyu/team_19_no_3
   - [x] **T2** — [Nghiệm thu No6](docs/testing/issue-10-vinh/README.md). Danh sách đọc từ DB theo user. Tìm gần đúng bằng mã, tên, email hoặc điện thoại. Thử từ khóa rỗng, không có kết quả và mã giống nhau ở hai tài khoản.
   - [ ] **T4** — Lọc nhiều phân loại, khoảng ngày tạo, hẹn đến cuối hôm nay. Phân trang 10/20, hiển thị số đơn và doanh thu bỏ đơn hủy.
   - [ ] **T4** — Xác nhận trước khi xóa. Chặn nếu có bất kỳ đơn nào, kể cả đơn hủy. Khi được phép, xóa khách và lịch sử chăm sóc trong cùng giao dịch.
+  - [PR #67](https://github.com/ngynneyu/team_19_no_3/pull/67) · [Biên bản nghiệm thu No6 T4](docs/testing/issue-36-no6.md) · Chờ Uyên review.
 - [ ] [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) **B-BB-02 · No7 · T4 · Thêm khách** — Kiểm tên, phân loại và ít nhất một liên hệ. Chuẩn hóa email về chữ thường, điện thoại còn 10–11 chữ số bắt đầu bằng 0, kiểm URL Facebook. Liên hệ trống lưu `NULL`.
   - [ ] Nếu để trống mã, sinh `KH` + 5 chữ số theo user trong giao dịch. Kiểm tra trùng mã, email và điện thoại trong phạm vi user. Thử hai yêu cầu tạo đồng thời và hai user dùng cùng mã.
 - [x] [#33](https://github.com/ngynneyu/team_19_no_3/issues/33) **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.

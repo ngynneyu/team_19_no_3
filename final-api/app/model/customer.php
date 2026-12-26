@@ -7,16 +7,14 @@ class CustomerModel
     {
     }
 
-    public function searchForUser(int $userId, string $keyword): array
+    public function searchForUser(int $userId, array $filters, string $today): array
     {
-        $sql = 'SELECT id, code, name, customer_type, email, phone
-                FROM customers
-                WHERE user_id = :user_id';
+        $where = 'WHERE user_id = :user_id';
         $parameters = ['user_id' => $userId];
-
+        $keyword = $filters['keyword'];
         if ($keyword !== '') {
             $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $sql .= " AND (
+            $where .= " AND (
                         code LIKE :code ESCAPE '!'
                         OR name LIKE :name ESCAPE '!'
                         OR email LIKE :email ESCAPE '!'
@@ -24,11 +22,97 @@ class CustomerModel
                     )";
             $parameters += ['code' => $pattern, 'name' => $pattern, 'email' => $pattern, 'phone' => $pattern];
         }
+        if ($filters['types'] !== []) {
+            $placeholders = [];
+            foreach ($filters['types'] as $index => $type) {
+                $key = 'type' . $index;
+                $placeholders[] = ':' . $key;
+                $parameters[$key] = $type;
+            }
+            $where .= ' AND customer_type IN (' . implode(', ', $placeholders) . ')';
+        }
+        if (isset($filters['created_from'])) {
+            $where .= ' AND created >= :created_from';
+            $parameters['created_from'] = $filters['created_from'] . ' 00:00:00';
+        }
+        if (isset($filters['created_to'])) {
+            $where .= ' AND created <= :created_to';
+            $parameters['created_to'] = $filters['created_to'] . ' 23:59:59';
+        }
+        if ($filters['needs_care']) {
+            $where .= ' AND next_contact_at <= :care_until';
+            $parameters['care_until'] = $today . ' 23:59:59';
+        }
 
-        $statement = $this->db->prepare($sql . ' ORDER BY id DESC');
-        $statement->execute($parameters);
+        $perPage = $filters['per_page'];
+        $this->db->beginTransaction();
+        try {
+            $count = $this->db->prepare("SELECT COUNT(*) FROM customers $where");
+            $count->execute($parameters);
+            $total = (int) $count->fetchColumn();
+            $page = min($filters['page'], max(1, (int) ceil($total / $perPage)));
+            $statement = $this->db->prepare(
+                "WITH customer_page AS (
+                    SELECT user_id, id, code, name, customer_type, email, phone, facebook_url, next_contact_at
+                    FROM customers $where ORDER BY id DESC LIMIT :limit OFFSET :offset
+                 ), order_totals AS (
+                    SELECT o.user_id, o.customer_id, COUNT(*) AS order_count, SUM(o.total_amount) AS revenue
+                    FROM orders o
+                    INNER JOIN customer_page p ON p.user_id = o.user_id AND p.id = o.customer_id
+                    WHERE o.payment_status <> 4
+                    GROUP BY o.user_id, o.customer_id
+                 )
+                 SELECT p.id, p.code, p.name, p.customer_type, p.email, p.phone, p.facebook_url, p.next_contact_at,
+                        COALESCE(t.order_count, 0) AS order_count, COALESCE(t.revenue, 0) AS revenue
+                 FROM customer_page p
+                 LEFT JOIN order_totals t ON t.user_id = p.user_id AND t.customer_id = p.id
+                 ORDER BY p.id DESC"
+            );
+            foreach ($parameters as $name => $value) {
+                $statement->bindValue($name, $value);
+            }
+            $statement->bindValue('limit', $perPage, PDO::PARAM_INT);
+            $statement->bindValue('offset', ($page - 1) * $perPage, PDO::PARAM_INT);
+            $statement->execute();
+            $items = $statement->fetchAll();
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
 
-        return $statement->fetchAll();
+        return ['items' => $items, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'today' => $today];
+    }
+
+    public function delete(int $userId, int $id): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->lockActiveOwner($userId);
+            // Order creation and activity edits also lock this customer before writing.
+            $this->findForEdit($userId, $id, true);
+            $orders = $this->db->prepare('SELECT 1 FROM orders WHERE user_id = ? AND customer_id = ? LIMIT 1 FOR UPDATE');
+            $orders->execute([$userId, $id]);
+            if ($orders->fetchColumn() !== false) {
+                throw new ApiException(409, 'Khách hàng đã có đơn hàng, không thể xóa.');
+            }
+
+            $history = $this->db->prepare('DELETE FROM customer_activities WHERE user_id = ? AND customer_id = ?');
+            $history->execute([$userId, $id]);
+            $customer = $this->db->prepare('DELETE FROM customers WHERE user_id = ? AND id = ?');
+            $customer->execute([$userId, $id]);
+            if ($customer->rowCount() !== 1) {
+                throw new ApiException(404, 'Không tìm thấy khách hàng.');
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 
     public function findForEdit(int $userId, int $id, bool $lock = false): array

@@ -79,3 +79,21 @@ for (const user of [
     await logout(page, user.name)
   })
 }
+
+test('No6 giữ bộ lọc Lead khi đổi trang và số dòng', async ({ page }) => {
+  await login(page, 'user01@example.test', 'Nguyễn Văn An')
+  await page.getByRole('navigation').getByText('Khách hàng').click()
+  await page.getByRole('checkbox', { name: 'Lead', exact: true }).check()
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click()
+  await expect(page.getByText('12 kết quả', { exact: true })).toBeVisible()
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await page.getByRole('button', { name: 'Sau', exact: true }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first().locator('td').first()).toHaveText('11')
+  await expect(page.getByText('12 kết quả', { exact: true })).toBeVisible()
+  await page.getByLabel('Dòng mỗi trang').selectOption('20')
+  await expect(rows).toHaveCount(12)
+  await expect(rows.first().locator('td').first()).toHaveText('1')
+  await expect(page.getByRole('checkbox', { name: 'Lead', exact: true })).toBeChecked()
+})

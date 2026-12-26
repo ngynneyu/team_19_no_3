@@ -12,6 +12,28 @@ function respond(payload, status = 200) {
   return Response.json(envelope(payload), { status })
 }
 
+test('No6 gửi đủ bộ lọc phân trang và chỉ gửi ID khách khi xóa', async () => {
+  const calls = []
+  const client = createApiClient({
+    fetcher(url, request) {
+      calls.push({ url, ...request })
+      return respond({})
+    },
+  })
+  await client.searchCustomers({ q: 'Nguyễn', types: [1, 2], createdFrom: '2026-12-01',
+    createdTo: '2026-12-31', needsCare: true, page: 2, perPage: 20, user_id: 9 })
+  await client.deleteCustomer(4, { csrfToken: 'fixture', user_id: 9 })
+  assert.deepEqual([...calls[0].url.searchParams], [
+    ['q', 'Nguyễn'], ['types[]', '1'], ['types[]', '2'], ['created_from', '2026-12-01'],
+    ['created_to', '2026-12-31'], ['needs_care', '1'], ['page', '2'], ['per_page', '20'],
+  ])
+  assert.equal(calls[1].url.pathname, '/app/controller/customers.php')
+  assert.equal(calls[1].method, 'DELETE')
+  assert.equal(calls[1].credentials, 'include')
+  assert.equal(calls[1].headers.get('X-CSRF-Token'), 'fixture')
+  assert.deepEqual(JSON.parse(calls[1].body), { id: 4 })
+})
+
 test('No8 tải, xác nhận và cập nhật theo ID, dùng cookie và CSRF, bỏ qua chủ từ form', async () => {
   const requests = []
   const fields = { code: 'KH01', name: 'Nguyễn An', customer_type: 1, email: 'test@example.test', user_id: 99, id: 98 }
