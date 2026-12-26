@@ -1,0 +1,154 @@
+Code a0c14e26308f08448e8987692671129a3a04897a
+Node | No4 quay lại orders/edit sau khi đổi phiên không hiện tên tài khoản cũ
+bd6c847 | FAIL | Phiên User C, form ID 42, thông báo vẫn chứa User B.
+a0c14e2 | PASS | Phiên User C, form ID 42, không còn User B.
+
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+PASS 2 Vue No7 Lead 1 NULL
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors, total limit hint
+PASS 4 foreign URL rejected, no fallback
+PASS 5 validate 200 count=0 unchanged 1	NULL
+PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
+PASS 7 replay 201, count=1
+PASS 8 validate 200 count=1 unchanged 1	NULL
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-26 17:33:24
+PASS 10 replay 201, count=2
+PASS 11 validate 200 count=2 unchanged 2	2026-12-26 17:33:24
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-26 17:33:24
+PASS 13 replay 201, count=3
+PASS 14 Vue No11 3 rows DH000049..51
+PASS 15 customer_id="" 422 customer_id
+PASS 16 customer_id=25 422 customer_id
+PASS 17 customer_id=999999 422 customer_id
+PASS 18 order_date="" 422 order_date
+PASS 19 order_date="2026-02-29" 422 order_date
+PASS 20 order_date="2026-2-01" 422 order_date
+PASS 21 order_date="2026-12-27" 422 order_date
+PASS 22 product_name="   " 422 product_name
+PASS 23 product_name=201 chars 422 product_name
+PASS 24 note=1001 chars 422 note
+PASS 25 quantity="" 422 quantity
+PASS 26 quantity=0 422 quantity
+PASS 27 quantity=100001 422 quantity
+PASS 28 quantity=1.5 422 quantity
+PASS 29 quantity="1e2" 422 quantity
+PASS 30 unit_price="" 422 unit_price
+PASS 31 unit_price=-1 422 unit_price
+PASS 32 unit_price=1000000001 422 unit_price
+PASS 33 unit_price="1.1" 422 unit_price
+PASS 34 payment_status="" 422 payment_status
+PASS 35 payment_status=0 422 payment_status
+PASS 36 payment_status=5 422 payment_status
+PASS 37 payment_status=true 422 payment_status
+PASS 38 200 / 1000 chars 200
+PASS 39 100000 × 0 200
+PASS 40 1 × 1 billion 200
+PASS 41 max 999999999999 200
+PASS 42 1000 × 1 billion 422 form
+PASS 43 partial  422 paid_amount
+PASS 44 partial 0 422 form
+PASS 45 partial 1.5 422 paid_amount
+PASS 46 partial 200000 422 form
+PASS 47 partial 200001 422 form
+PASS 48 partial zero total 422 form
+PASS 49 GET scoped + sorted
+PASS 50 create recheck 422 quantity
+PASS 51 create recheck 422 customer_id
+PASS 52 create recheck 422 order_date
+PASS 53 create recheck 422 payment_status
+PASS 54 409 changed valid payload, no new row
+PASS 55 403 invalid_csrf
+PASS 56 KT-02 KH00001 and DH000049 isolated, 3 paid 200000
+PASS 57 deleted after validate 422, SQL 0
+PASS 58 conversion failure 500 rollback 1 NULL 0
+PASS 59 insert failure 500 rollback 1 NULL 0
+PASS 60 only the original session can resume the order form
+PASS 61 two workers two sessions same user same fields, 1 paid 0
+PASS 62 ceiling persisted 999999999999
+PASS 63 guest GET + POST 403 session_required
+PASS 64 admin GET + POST 403 wrong_role
+PASS 65 logout GET + POST 403 session_required
+PASS 66 locked GET + POST 403 session_required
+PASS 67 F5 clean draft
+PASS 68 network error and retry
+PASS 69 invalid_csrf on validate, network failure, retry restores draft without writing
+PASS 70 invalid_csrf after lost receipt keeps confirmation and original form
+PASS 71 HTML 403/409/422 on validate and create, lost create response, Vue retry, SQL count 1
+PASS 72 loading, late A response after B login, empty B and reload
+PASS 73 375px, leading zeros, draft after 409
+PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-26 17:33:41 52	2026-12-26	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
+PASS 75 A No11 → orders/edit?id=106 DB defaults
+PASS 76 B partial = total, clear hidden amount, upper limit
+PASS 77 A read-only preview, back, SQL unchanged
+PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-26 17:33:41 52	2026-12-25	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-26 17:33:43
+PASS 79 A Home and No11 same code DH000056
+PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2026-12-26	<b>No37</b>	2	100000	200000	2	50000	NULL
+PASS 81 B validate/update 422 customer_id x2
+PASS 82 B validate/update 422 order_date x4
+PASS 83 B validate/update 422 product_name x3
+PASS 84 B validate/update 422 note x1
+PASS 85 B validate/update 422 quantity x4
+PASS 86 B validate/update 422 unit_price x4
+PASS 87 B validate/update 422 payment_status x3
+PASS 88 B validate/update 422 paid_amount x2
+PASS 89 B invalid partial, zero, overflow, field priority, changed confirmation 409 SQL unchanged
+PASS 90 B paid in full SQL 0
+PASS 91 B paid in full SQL 1000000000
+PASS 92 B paid in full SQL 999999999999
+PASS 93 B paid in full SQL 50000
+PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:33:43
+PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:33:43
+PASS 96 C forced conversion error 500 SQL unchanged 52	2026-12-26	<b>No37</b>	2	100000	200000	1	0	NULL target 1	NULL
+PASS 97 C target 53 converted 2	2026-12-26 17:33:48 old 2	2026-12-26 17:33:43
+PASS 98 C deleted customer 422
+PASS 99 D same KH and DH000049 scoped GET/POST 404, wrong form 409 SQL unchanged
+PASS 100 D invalid_csrf 403
+PASS 101 D user B updates own DH000049, A unchanged
+PASS 102 D guest GET/POST 403 session_required
+PASS 103 D admin GET/POST 403 wrong_role
+PASS 104 D locked GET/POST 403 session_required
+PASS 105 D logout GET/POST 403 session_required
+PASS 106 D foreign and invalid ID → No11
+PASS 107 E offline retry, F5, literal text, 375px, ID switch
+PASS 108 E loading, delayed A response after B login → B list
+PASS 109 C deleted order 404 SQL 0
+PASS 110 create trim before validation, internal spaces preserved, SQL lengths and prefix 200	NULL	A  B
+PASS 111 update trim before validation, internal spaces preserved, SQL lengths and prefix 200	1000	A  B
+PASS 112 F5 session offline → retry opens original order without login
+PASS 113 F5 session 500 → retry opens original order without login
+PASS 114 HTML 404/403/409/422 on validate retains order draft and leaves SQL unchanged
+PASS 115 HTML 404/403/409/422 on CSRF refresh → retry restores draft
+PASS 116 HTML 404/403/409/422 on update retains confirmation → retry writes the expected order
+PASS 117 Mobile DH000049 from DB, 16px both sides at 320/360/390/430/375px
+PASS 118 Real deleted order JSON 404 still redirects to No11
+PASS 119 Back after missing order skips the deleted ID and returns to the previous order
+PASS 120 Back after CSRF refresh 404 skips the deleted ID
+PASS 121 No13 focus without storage event keeps same-session draft and removes previous account form
+PASS 122 No12 focus without storage event clears prior draft and reloads customers for current account
+PASS 123 No12 same session keeps draft on profile change and offline retry
+PASS 124 No12 changed session offline/500 hides draft until retry, only B data, SQL unchanged
+PASS 125 No13 same session keeps draft on profile change and offline retry
+PASS 126 No13 changed session offline/500 hides draft until retry, only B data, SQL unchanged
+PASS 127 No12 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
+PASS 128 No13 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
+PASS 129 No13 Back after 500 with Admin shows local login, Admin session retained, wrong_role 403
+PASS 130 No13 edit API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
+130/130 passed, Chromium 151.0.7922.34
+Removed private instance, sessions and test build
+
+SQL | orders JOIN customers | user_id = 1 AND orders.id = 106
+
+Column                Before                  After
+id                    106                     106
+order_code            DH000056                DH000056
+user_id               1                       1
+created               2026-12-26 17:33:41     2026-12-26 17:33:41
+customer_id           52                      52
+order_date            2026-12-26              2026-12-25
+quantity              2                       3
+unit_price            100000                  120000
+total_amount          200000                  360000
+payment_status        4                       3
+paid_amount           0                       360000
+customer_type         1                       2
+converted_at          NULL                    2026-12-26 17:33:43
