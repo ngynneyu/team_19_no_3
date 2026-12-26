@@ -29,22 +29,26 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 
 **Issue** [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · Uyên · Hưng (@thqhpla15) review [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
 
-**Base** `316caad1a21124e1d3c675d6a09f1f49451a843f` trên main, gồm #65 và #67. **Commit đã kiểm thử** [9441190](https://github.com/ngynneyu/team_19_no_3/commit/9441190083c63a3c53f167535fb839962a0fa34f) trên nhánh `feature/37-edit-order`. Đã giữ xử lý đồng bộ phiên của No6, No12 và No13 khi ghép main. Xem SHA mới nhất, bản ghép thử và kết quả CRM CI trong [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
+**Base** `316caad1a21124e1d3c675d6a09f1f49451a843f` trên main, gồm #65 và #67. **Commit đã kiểm thử** [d8d37b7](https://github.com/ngynneyu/team_19_no_3/commit/d8d37b74c3b3cf7e04964a91bb51e5b6100096c2) trên nhánh `feature/37-edit-order`. Đã giữ xử lý đồng bộ phiên của No6, No12 và No13 khi ghép main. Xem SHA mới nhất, bản ghép thử và kết quả CRM CI trong [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
 
 Windows, PHP 8.6.0 PDO MySQL, MariaDB 10.4.32, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Chromium 151.0.7922.34. Dữ liệu giả. [Log HTTP/SQL](http-sql.txt) đánh số theo lần chạy cuối. [Kết quả SELECT](sql.txt) lấy từ hai truy vấn JOIN trước và sau khi sửa. [Ảnh kết quả SQL](08-sql.png) chụp tệp này trong Chromium.
 
 | Ca #37 | Dữ liệu và bước | Mong đợi | Thực tế | Kết quả và minh chứng |
 |---|---|---|---|---|
-| 1 · A/B | No7 tạo Lead 52, No12 tạo đơn hủy, mở mã từ No11. Đổi ngày, sản phẩm, SL, giá, ghi chú. Gửi mã DH999999, chủ 2 và tổng 7. Đổi khách ở ca 97. | Giữ một đơn, ID, mã, chủ và ngày tạo. Bỏ qua giá trị giả. Kiểm từng biên cả khi POST cuối. | ID 106, DH000056, chủ 1, tạo 15:32:14. 3 × 120.000 = 360.000. Tổng giả bị bỏ qua. Trống, ngày mai, ngày sai, số lẻ, độ dài và ngoài biên trả 422. 200/1.000 ký tự và 999.999.999.999 hợp lệ. | PASS 74–93, 97 · [Danh sách trước](00-list-before.png), [Form DB](01-form.png), [Vượt trần](03-limit.png), [Danh sách sau](06-list.png) |
+| 1 · A/B | No7 tạo Lead 52, No12 tạo đơn hủy, mở mã từ No11. Đổi ngày, sản phẩm, SL, giá, ghi chú. Gửi mã DH999999, chủ 2 và tổng 7. Đổi khách ở ca 97. | Giữ một đơn, ID, mã, chủ và ngày tạo. Bỏ qua giá trị giả. Kiểm từng biên cả khi POST cuối. | ID 106, DH000056, chủ 1, tạo 15:42:31. 3 × 120.000 = 360.000. Tổng giả bị bỏ qua. Trống, ngày mai, ngày sai, số lẻ, độ dài và ngoài biên trả 422. 200/1.000 ký tự và 999.999.999.999 hợp lệ. | PASS 74–93, 97 · [Danh sách trước](00-list-before.png), [Form DB](01-form.png), [Vượt trần](03-limit.png), [Danh sách sau](06-list.png) |
 | 2 · B | 2 × 100.000 đã thu 50.000, giảm còn 1 × 50.000. Thử tổng 0, số thu 0, bằng hoặc lớn hơn tổng. Đổi 2 → 3 → 2, lưu đủ, hủy, chưa thu. | Báo lỗi trên form sau kiểm tra từng trường. Xóa tiền ẩn, tính lại tiền đủ. | 422, giữ giá trị. Ô hiện lại trống. SQL trạng thái 3 lưu 50.000, 4 và 1 lưu 0. | PASS 76, 80–95 · [Lỗi giữ nháp](02-partial.png) |
-| 3 · C | Bỏ hủy, hủy lại, đổi sang Lead 53. Trigger BEFORE UPDATE báo lỗi trên khách đích, sau đó bỏ trigger và thử lại. Xóa khách hoặc đơn sau validate. | Chuyển một lần, rollback cả hai khi lỗi. Khách mất trả 422, đơn mất trả 404. | Khách 52 giữ 15:32:16. HTTP 500 giữ nguyên đơn và khách 53 loại 1, NULL. Gửi lại chuyển khách 53 lúc 15:32:22. Xóa trả 422 và 404, không tạo lại. | PASS 78, 94–98, 109 · [SQL](08-sql.png) |
+| 3 · C | Bỏ hủy, hủy lại, đổi sang Lead 53. Trigger BEFORE UPDATE báo lỗi trên khách đích, sau đó bỏ trigger và thử lại. Xóa khách hoặc đơn sau validate. | Chuyển một lần, rollback cả hai khi lỗi. Khách mất trả 422, đơn mất trả 404. | Khách 52 giữ 15:42:33. HTTP 500 giữ nguyên đơn và khách 53 loại 1, NULL. Gửi lại chuyển khách 53 lúc 15:42:38. Xóa trả 422 và 404, không tạo lại. | PASS 78, 94–98, 109 · [SQL](08-sql.png) |
 | 4 · D | Hai User cùng KH00001 và DH000049. Đổi ID, user_id, biểu mẫu, CSRF. Thử GET/POST thiếu phiên, logout, khóa, Admin. | Không đọc ghi chéo. 403 đúng lý do. | 404 như ID không tồn tại, sai form 409. B sửa được đơn B, đơn A giữ nguyên. 403 session_required, wrong_role, invalid_csrf. | PASS 99–106 · [HTTP/SQL](http-sql.txt) |
 | 5 · A/E | Sửa lại, bấm lưu hai lần, bỏ phản hồi sau commit, gửi với CSRF cũ, thử lại. Mất mạng, F5, đổi ID, giữ phản hồi A khi tab B đăng nhập. | Chưa ghi khi xác nhận, không ghi lặp, không lộ nháp. | Xác nhận chỉ đọc, SQL chưa đổi. Làm mới CSRF theo form ban đầu, nhận lại biên nhận. F5 tải DB, B về No11. 375px không tràn. | PASS 77–79, 94–95, 107–108 · [Xác nhận](04-preview.png), [Hoàn tất](05-success.png) |
 | 5 · F5 | Ngắt request session.php hoặc trả HTTP 500 trên URL sửa. | Giữ URL, ẩn đơn khi chưa xác minh phiên. | Nút Thử lại mở đúng DH000049 mà không cần đăng nhập lại. | PASS 112–113 · [Lỗi kiểm tra phiên](09-session-retry.png) |
 | 5 · Phản hồi HTML | No12 nhận HTML 403/409/422 khi xác nhận và đăng ký. No13 nhận HTML 403/404/409/422 khi xác nhận, làm mới CSRF và cập nhật. | Giữ dữ liệu, báo lỗi, cho gửi lại. | Không về đăng nhập, không ghi sớm. Giữ cả bước xác nhận và nháp. Gửi lại thành công, đơn đã xóa thật trả JSON 404 và về No11. | PASS 71, 114–116, 118 · [404 giữ nháp](10-draft-retry.png), [422 báo lỗi](11-html-422.png), [403 khi làm mới CSRF](12-html-403-refresh.png), [409 giữ xác nhận](13-html-409-preview.png) |
+| 5 · Back | Mở ID đã xóa từ đơn hợp lệ hoặc xóa đơn trước khi làm mới CSRF. Bấm Back từ No11. | Bỏ qua ID lỗi. | Cả hai lần đều trở về DH000049 sau một lần Back. | [PASS 118–120](http-sql.txt#L118-L120) |
+| 5 · Đổi phiên | Hai User cùng tên và ảnh trống. Đăng nhập qua API để đổi cookie mà không phát sự kiện storage. Quay lại tab No13, rồi thử No12. | Cùng phiên giữ nháp, khác phiên bỏ nháp cũ. | No13 về danh sách của B. No12 nạp khách của A, tên sản phẩm trống. | [PASS 121–122](http-sql.txt#L121-L122) · [Kiểm thử Vue](../../../final-frontend/tests/session-avatar.test.js) |
 | 5 · Mobile | Tải lại DH000049 sau khi cập nhật. Đo khung ngoài ở 320, 360, 390, 430 và 375px. | Hai lề bằng nhau, dữ liệu từ DB. | Mỗi lề 16px. Bảo trì mở rộng, 2 × 100.000, thu 50.000. | PASS 117 · [Mobile 375px](07-mobile.png) |
 
 Mục 2 và 4 · Ca 3, 74–77, 80, 110–111 đạt. No12 và No13 hiển thị “Thành tiền tối đa 999.999.999.999 đồng.” dưới tổng khi nhập. Lỗi vượt trần giữ nguyên. PHP trim tên và ghi chú trước khi đo độ dài. Xác nhận hiển thị giá trị đã chuẩn hóa, Sửa lại giữ nguyên bản nháp. SQL xác nhận tên 200 ký tự giữ hai dấu cách giữa A và B, ghi chú trắng lưu NULL và ghi chú 1.000 ký tự được giữ đủ.
+
+Kiểm tra bổ sung bằng Chromium trên MariaDB tạm, ngoài tổng bên dưới. Mở đơn của A, nhập nháp. Ở tab thứ hai, mô phỏng QuotaExceededError khi ghi khóa đồng bộ localStorage và đăng nhập B có cùng tên, ảnh trống và cùng phút đăng nhập. Khi quay lại tab đầu, GET session.php trả 200, form A biến mất và URL về #orders. Tải lại vẫn ở danh sách của B. Từ Home mở ID không tồn tại rồi bấm Back một lần cũng về đúng #home.
 
 Lần chạy đầu phát hiện số tiền cũ khi quay về trạng thái 2. Đã sửa OrderForm và chạy lại toàn bộ. Form của đơn hợp lệ luôn có ít nhất khách đang liên kết nhờ FK. ID thiếu, trùng tham số trên Vue, không tồn tại hoặc khác chủ quay về No11.
 
@@ -93,13 +97,13 @@ git diff --check
 
 | Bộ local | Đạt / tổng |
 |---|---|
-| Browser + API + MariaDB | 118/118 gồm No12 74/74 (1–73, 110) và No13 44/44 (74–109, 111–118) |
-| Node | 199/199, không bỏ qua |
+| Browser + API + MariaDB | 122/122 gồm No12 75/75 (1–73, 110, 122) và No13 47/47 (74–109, 111–121) |
+| Node | 201/201, không bỏ qua |
 | PHP helpers, activity, activity model | 63/63, 29/29, 3/3 |
 | PHP lint | 38/38 tệp |
 | npm ci, build, git diff --check | Đạt |
 
-Tổng 412/412 mục local (118 trình duyệt và API, 199 Node, 95 PHP), chưa cộng lint và build. Bốn test Node mới kiểm tra từng mã 403/404/409/422 với HTML, mất kết nối khi đọc nội dung, JSON lệch mã và JSON đúng mã. Chỉ xử lý lỗi nghiệp vụ khi kind là http và code khớp status. Các ca trình duyệt mở rộng trong nhóm 71 và 114–116 giữ nguyên số thứ tự. Playwright mô phỏng lỗi mạng và HTTP, sau đó gửi lại đến PHP và đối chiếu MariaDB thật trên môi trường tạm. Ảnh mobile lấy từ đơn đã lưu. Chuỗi kiểm thử HTML vẫn dùng riêng ở ca 107.
+Tổng 418/418 mục local (122 trình duyệt và API, 201 Node, 95 PHP), chưa cộng lint và build. Hai test Vue cố định cùng tên, vai trò, ảnh và giờ đăng nhập đến phút. Khi tab lấy lại tiêu điểm, Vue giữ nguyên form nếu cùng phiên và tạo lại form nếu mã phiên thay đổi. Hai test này đều thất bại trước bản sửa. Xem [hợp đồng API](../../design/api-t2.md) về trường công khai `session_marker` của User. Bốn test Node kiểm tra từng mã 403/404/409/422 với HTML, mất kết nối khi đọc nội dung, JSON lệch mã và JSON đúng mã. Chỉ xử lý lỗi nghiệp vụ khi kind là http và code khớp status. Các ca trình duyệt mở rộng trong nhóm 71 và 114–116 giữ nguyên số thứ tự. Playwright mô phỏng lỗi mạng và HTTP, sau đó gửi lại đến PHP và đối chiếu MariaDB thật trên môi trường tạm. Ảnh mobile lấy từ đơn đã lưu. Chuỗi kiểm thử HTML vẫn dùng riêng ở ca 107.
 
 CRM CI chạy riêng 5 job sau khi ghép main. Ngoài Vue và PHP, workflow kiểm SQL, tích hợp PHP và E2E T2 trên MySQL 8.4. Bộ No12/No13 ở trên dùng MariaDB local. Xem [workflow](../../../.github/workflows/ci.yml) và [lệnh chạy](../../../tests/ci/run.sh).
 
