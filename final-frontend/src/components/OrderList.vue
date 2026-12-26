@@ -97,7 +97,10 @@ onBeforeUnmount(() => controller.abort())
                 <td class="row-index">{{ index + 1 }}</td>
                 <td class="row-title"><a :href="`#orders/edit?id=${order.id}`" title="Sửa đơn hàng">{{ order.order_code }}</a></td>
                 <td class="row-note">{{ order.order_date }}</td>
-                <td data-label="Khách hàng" :title="order.customer_code">{{ order.customer_name }}</td>
+                <td data-label="Khách hàng" :title="order.customer_code">
+                  <a v-if="order.customer_id" :href="`#customer?id=${order.customer_id}`">{{ order.customer_name }}</a>
+                  <span v-else>{{ order.customer_name }}</span>
+                </td>
                 <td data-label="Sản phẩm">{{ order.product_name }}</td>
                 <td data-label="Số lượng" class="number">{{ order.quantity }}</td>
                 <td data-label="Thành tiền" class="number">{{ money.format(order.total_amount) }} đ</td>

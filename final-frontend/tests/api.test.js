@@ -13,6 +13,19 @@ function respond(payload, status = 200) {
   return Response.json(envelope(payload), { status })
 }
 
+test('No9 gọi chi tiết với ID và cookie phiên từ client chung', async () => {
+  const client = createApiClient({
+    fetcher(url, request) {
+      assert.equal(url.pathname, '/app/controller/customer-detail.php')
+      assert.deepEqual([...url.searchParams], [['id', '25']])
+      assert.equal(request.method, 'GET')
+      assert.equal(request.credentials, 'include')
+      return respond({ data: { customer: { id: 25 } } })
+    },
+  })
+  assert.equal((await client.getCustomerDetail(25, { user_id: 1 })).data.customer.id, 25)
+})
+
 for (const status of [403, 404, 409, 422]) {
   test(`No12/No13 chỉ xử lý HTTP ${status} khi đọc được lỗi JSON đúng mã`, async () => {
     const failures = [

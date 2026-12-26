@@ -5,6 +5,7 @@ import CustomerList from './components/CustomerList.vue'
 import ActivateAccount from './components/ActivateAccount.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
+import CustomerDetail from './components/CustomerDetail.vue'
 import CustomerForm from './components/CustomerForm.vue'
 import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
@@ -874,16 +875,28 @@ onBeforeUnmount(() => {
       <p role="status">Đang đăng xuất…</p>
     </main>
 
-    <main v-else-if="isUser && isActivityRoute" class="workspace-main">
+    <CustomerDetail
+      v-else-if="isUser && currentRoute === 'customer' && !loggingOut"
+      :key="`${sessionVersion}-customer-${recordId}`"
+      :customer-id="recordId"
+      @vue:before-mount="initialActivityPending = true"
+      @ready="initialActivityPending = false"
+      @not-found="customerNotFound"
+      @access-denied="handleAccessDenied"
+    />
+    <main v-else-if="isUser && currentRoute === 'activity-new'" class="workspace-main">
       <CustomerActivities
         :key="`${sessionVersion}-${currentRoute}-${recordId}`"
         :customer_id="recordId"
-        :creating="currentRoute === 'activity-new'"
+        creating
         @vue:before-mount="initialActivityPending = true"
         @ready="initialActivityPending = false"
         @not-found="customerNotFound"
         @access-denied="handleAccessDenied"
       />
+    </main>
+    <main v-else-if="isUser && currentRoute === 'customer' && loggingOut" class="workspace-main">
+      <p role="status">Đang đăng xuất…</p>
     </main>
     <div v-else-if="isUser && (isCustomerFormRoute || isOrderFormRoute)">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">

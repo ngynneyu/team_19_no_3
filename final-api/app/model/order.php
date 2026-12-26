@@ -14,7 +14,7 @@ class OrderModel
 
     public function searchForUser(int $userId, string $customer, string $product): array
     {
-        $sql = 'SELECT o.id, o.order_code, c.code AS customer_code, c.name AS customer_name,
+        $sql = 'SELECT o.id, o.order_code, o.customer_id, c.code AS customer_code, c.name AS customer_name,
                        o.order_date, o.product_name, o.quantity, o.unit_price,
                        o.total_amount, o.payment_status, o.paid_amount
                 FROM orders o

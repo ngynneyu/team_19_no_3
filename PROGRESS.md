@@ -121,6 +121,7 @@ Hưng ghép cập nhật hồ sơ [#46](https://github.com/ngynneyu/team_19_no_3
 - [x] [#33](https://github.com/ngynneyu/team_19_no_3/issues/33) **B-BB-03 · No8 · T4 · Sửa khách** — Kiểm quyền khi tải và lưu. Mã bắt buộc theo bảng nhập liệu. Khi kiểm trùng, bỏ qua chính bản ghi đang sửa. Xử lý `converted_at` theo thay đổi phân loại và kiểm tra lại trước khi ghi.
   - [PR #62](https://github.com/ngynneyu/team_19_no_3/pull/62) · [Biên bản nghiệm thu No8](docs/testing/issue-33-no8.md) · Uyên đã approve và merge vào `main` ngày 24/12/2026 (`67d0039`). [Kiểm thử độc lập](docs/testing/issue-33-no8-review.md): HTTP/SQL 46/46, Chrome qua DB thật 11/11; CI xanh trên SHA `85332af`. Issue #33 đã đóng.
 - [ ] [#38](https://github.com/ngynneyu/team_19_no_3/issues/38) **B-BB-04 · No9 · T4 · Chi tiết khách** — Hiện thông tin và sáu thẻ gồm số đơn, doanh thu, đã thu, còn phải thu, lần chăm sóc gần nhất, hẹn tiếp theo. Bảng đơn xếp theo ngày đặt giảm dần. Cho sửa khách, mở đơn và tạo đơn với khách đã chọn.
+  - [PR #69](https://github.com/ngynneyu/team_19_no_3/pull/69) · [Biên bản nghiệm thu No9](docs/testing/issue-38-no9.md) · Chờ Uyên review.
   - [ ] Ghép lịch sử do Uyên làm. Đối chiếu tiền với No11 và cập nhật hai thẻ chăm sóc sau khi thêm hoặc xóa lịch sử. ID của user khác xử lý như không tìm thấy.
 
 No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay lại sửa, giữ dữ liệu. PHP kiểm tra ở bước xác nhận và kiểm lại các điều kiện trước khi lưu.

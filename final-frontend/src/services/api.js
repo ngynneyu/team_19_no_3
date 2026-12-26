@@ -148,6 +148,9 @@ export function createApiClient({
     deleteCustomer(id, { csrfToken, signal } = {}) {
       return request('customers.php', { method: 'DELETE', json: { id }, csrfToken, signal })
     },
+    getCustomerDetail(id, { signal } = {}) {
+      return request('customer-detail.php', { query: { id }, signal })
+    },
     openCustomerForm({ customerId = null, signal } = {}) {
       return request(customerId === null ? 'customer-create.php' : 'customer-edit.php', {
         query: { id: customerId }, signal,
