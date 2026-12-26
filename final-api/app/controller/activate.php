@@ -45,42 +45,65 @@ class UserActivateController
             return $this->invalidResult(422, ['token' => self::MSG_INVALID]);
         }
 
-        $row = $this->model->findPendingByToken($rawToken);
-        if ($row === null || !$this->matchesStoredToken($row, $rawToken)) {
-            return $this->invalidResult(404);
+        if (!$this->model->beginTransaction()) {
+            throw new RuntimeException('Failed to start activation transaction.');
         }
 
-        $nowDt = (new DateTimeImmutable('@' . (int) ($this->clock)()))->setTimezone($this->tz);
-        $nowStr = $nowDt->format('Y-m-d H:i:s');
-        $expiredDt = $this->parseDateTime($row['token_expired'] ?? null);
-        if ($expiredDt === null) {
-            return $this->invalidResult(404);
-        }
-        if ($expiredDt < $nowDt) {
-            return $this->expiredResult();
-        }
+        try {
+            $row = $this->model->findPendingByTokenForUpdate($rawToken);
+            if ($row === null || !$this->matchesStoredToken($row, $rawToken)) {
+                $this->model->rollBack();
+                return $this->invalidResult(404);
+            }
 
-        $affected = $this->model->activatePendingUser((int) $row['id'], $rawToken, $nowStr);
-        if ($affected === 1) {
-            return [
-                'success' => true,
-                'status' => 200,
-                'message' => self::MSG_SUCCESS,
-                'data' => ['status' => 'activated'],
-                'errors' => [],
-            ];
-        }
-
-        // Re-check once in case expiry crossed between SELECT and conditional UPDATE.
-        $recheck = $this->model->findPendingByToken($rawToken);
-        if ($recheck !== null && $this->matchesStoredToken($recheck, $rawToken)) {
-            $recheckExpired = $this->parseDateTime($recheck['token_expired'] ?? null);
-            if ($recheckExpired !== null && $recheckExpired < $nowDt) {
+            $nowDt = (new DateTimeImmutable('@' . (int) ($this->clock)()))->setTimezone($this->tz);
+            $nowStr = $nowDt->format('Y-m-d H:i:s');
+            $expiredDt = $this->parseDateTime($row['token_expired'] ?? null);
+            if ($expiredDt === null) {
+                $this->model->rollBack();
+                return $this->invalidResult(404);
+            }
+            if ($expiredDt < $nowDt) {
+                $this->model->rollBack();
                 return $this->expiredResult();
             }
-        }
 
-        return $this->invalidResult(404);
+            $affected = $this->model->activatePendingUser((int) $row['id'], $rawToken, $nowStr);
+            if ($affected === 1) {
+                if (!$this->model->commit()) {
+                    throw new RuntimeException('Failed to commit activation transaction.');
+                }
+                return [
+                    'success' => true,
+                    'status' => 200,
+                    'message' => self::MSG_SUCCESS,
+                    'data' => ['status' => 'activated'],
+                    'errors' => [],
+                ];
+            }
+
+            // Re-check with fresh clock in case expiry crossed between check and conditional UPDATE.
+            $recheck = $this->model->findPendingByTokenForUpdate($rawToken);
+            $recheckNowDt = (new DateTimeImmutable('@' . (int) ($this->clock)()))->setTimezone($this->tz);
+            $this->model->rollBack();
+            if ($recheck !== null && $this->matchesStoredToken($recheck, $rawToken)) {
+                $recheckExpired = $this->parseDateTime($recheck['token_expired'] ?? null);
+                if ($recheckExpired !== null && $recheckExpired < $recheckNowDt) {
+                    return $this->expiredResult();
+                }
+            }
+
+            return $this->invalidResult(404);
+        } catch (Throwable $e) {
+            if ($this->model->inTransaction()) {
+                try {
+                    $this->model->rollBack();
+                } catch (Throwable) {
+                    // Preserve the original failure.
+                }
+            }
+            throw $e;
+        }
     }
 
     private function isTokenSyntaxValid(string $token): bool

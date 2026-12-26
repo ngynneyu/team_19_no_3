@@ -14,6 +14,38 @@ export function createInitialActivateState() {
   }
 }
 
+export function isConfirmedActivationResponse(response) {
+  if (!response || typeof response !== 'object') return false
+  if (response.success !== true) return false
+  if (response.status !== 200) return false
+  if ('code' in response && response.code !== undefined && response.code !== 200) return false
+  return response.data?.status === 'activated'
+}
+
+export function isValidActivationHttpError(error, expectedStatus) {
+  if (!error || typeof error !== 'object') return false
+  if (error.kind !== undefined && error.kind !== 'http') return false
+  if (error.status !== expectedStatus) return false
+  if ('code' in error && error.code !== undefined && error.code !== expectedStatus) return false
+  if ('success' in error && error.success !== undefined && error.success !== false) return false
+  if (expectedStatus === 422) {
+    return (
+      error.message === ACTIVATE_MESSAGES.invalid &&
+      error.errors?.token === ACTIVATE_MESSAGES.invalid
+    )
+  }
+  if (expectedStatus === 404) {
+    return error.message === ACTIVATE_MESSAGES.invalid
+  }
+  if (expectedStatus === 410) {
+    return (
+      error.message === ACTIVATE_MESSAGES.expired &&
+      error.errors?.token === ACTIVATE_MESSAGES.expired
+    )
+  }
+  return false
+}
+
 export function createActivateFlow({ apiClient, state }) {
   let disposed = false
   let requestSeq = 0
@@ -40,9 +72,12 @@ export function createActivateFlow({ apiClient, state }) {
     try {
       const response = await apiClient.activateAccount(token, { signal: controller.signal })
       if (disposed || currentSeq !== requestSeq || controller.signal.aborted) return
-      if (response?.success === true) {
+      if (isConfirmedActivationResponse(response)) {
         state.status = 'success'
-        state.message = response.message || ACTIVATE_MESSAGES.success
+        state.message =
+          typeof response.message === 'string' && response.message.trim() !== ''
+            ? response.message
+            : ACTIVATE_MESSAGES.success
         state.canRetry = false
         return
       }
@@ -53,14 +88,13 @@ export function createActivateFlow({ apiClient, state }) {
       if (disposed || currentSeq !== requestSeq || controller.signal.aborted || error?.name === 'AbortError') {
         return
       }
-      const httpStatus = error?.status
-      if (httpStatus === 422 || httpStatus === 404) {
+      if (isValidActivationHttpError(error, 422) || isValidActivationHttpError(error, 404)) {
         state.status = 'invalid'
-        state.message = error.message || ACTIVATE_MESSAGES.invalid
+        state.message = ACTIVATE_MESSAGES.invalid
         state.canRetry = false
-      } else if (httpStatus === 410) {
+      } else if (isValidActivationHttpError(error, 410)) {
         state.status = 'expired'
-        state.message = error.message || ACTIVATE_MESSAGES.expired
+        state.message = ACTIVATE_MESSAGES.expired
         state.canRetry = false
       } else {
         state.status = 'error'

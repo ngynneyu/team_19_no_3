@@ -10,6 +10,26 @@ class UserActivateModel
         $this->db = $db;
     }
 
+    public function beginTransaction(): bool
+    {
+        return $this->db->beginTransaction();
+    }
+
+    public function commit(): bool
+    {
+        return $this->db->commit();
+    }
+
+    public function rollBack(): bool
+    {
+        return $this->db->rollBack();
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->db->inTransaction();
+    }
+
     /**
      * Find a pending user row (status = 0) by activation token.
      * Selects only non-sensitive fields needed to verify expiry and update atomically.
@@ -21,6 +41,23 @@ class UserActivateModel
              FROM users
              WHERE activation_token = :token AND status = 0
              LIMIT 1'
+        );
+        $stmt->execute(['token' => $token]);
+        $row = $stmt->fetch();
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Lock and find a pending user row (status = 0) by activation token inside a transaction.
+     */
+    public function findPendingByTokenForUpdate(string $token): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, activation_token, token_expired
+             FROM users
+             WHERE activation_token = :token AND status = 0
+             LIMIT 1
+             FOR UPDATE'
         );
         $stmt->execute(['token' => $token]);
         $row = $stmt->fetch();

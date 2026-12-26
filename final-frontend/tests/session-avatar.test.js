@@ -2225,3 +2225,292 @@ test('No1 tab khác đăng xuất khi đang ở #forgot-password làm mới form
   assert.match(serializeNode(rootEl), /Đăng nhập/)
   assert.doesNotMatch(serializeNode(rootEl), /secret123/)
 })
+
+test('No4 #activate không bị đóng khi phiên cũ trả 401 hoặc focus/storage xảy ra lúc kích hoạt đến muộn', async (t) => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const activateFlowModule = await import('../src/services/activateFlow.js')
+  const stub = defineComponent({ render: () => h('div') })
+
+  let sessionCalls = 0
+  let sessionMode = 'user'
+  let deferredSession = null
+  let deferredActivate = null
+  let activateMounted = 0
+  let activateUnmounted = 0
+  let lastActivateState = null
+  let emitGoLogin = null
+
+  const ActivateProbe = defineComponent({
+    name: 'ActivateAccount',
+    props: { token: { type: String, default: null } },
+    emits: ['go-login', 'go-register'],
+    setup(props, { emit }) {
+      activateMounted += 1
+      emitGoLogin = () => emit('go-login')
+      const state = vue.reactive(activateFlowModule.createInitialActivateState())
+      lastActivateState = state
+      const flow = activateFlowModule.createActivateFlow({ apiClient: apiStub, state })
+      vue.onMounted(() => flow.activate(props.token))
+      vue.onBeforeUnmount(() => {
+        activateUnmounted += 1
+        flow.dispose()
+      })
+      return () => h('section', { id: 'activate-probe', 'data-status': state.status }, state.message)
+    },
+  })
+
+  const apiStub = {
+    async getSession({ signal } = {}) {
+      sessionCalls += 1
+      if (sessionMode === 'user') {
+        return { data: { role: 'user', name: 'User A', login_id: 'usera', avatar_url: '' } }
+      }
+      if (sessionMode === 'deferred401') {
+        return new Promise((_resolve, reject) => {
+          deferredSession = () => reject(new apiModule.ApiError('http', { status: 401, message: 'Hết phiên.' }))
+          signal?.addEventListener('abort', () => {
+            const err = new Error('Aborted')
+            err.name = 'AbortError'
+            reject(err)
+          })
+        })
+      }
+      throw new apiModule.ApiError('http', { status: 401, message: 'Chưa đăng nhập.' })
+    },
+    async activateAccount(token, { signal } = {}) {
+      return new Promise((resolve, reject) => {
+        deferredActivate = { token, resolve, reject }
+        signal?.addEventListener('abort', () => {
+          const err = new Error('Aborted')
+          err.name = 'AbortError'
+          reject(err)
+        })
+      })
+    },
+  }
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'no4-activate-session-isolation',
+    {
+      vue,
+      routesModule,
+      AppHeader: stub,
+      CustomerList: stub,
+      OrderList: stub,
+      ActivateAccount: ActivateProbe,
+      apiModule: { ...apiModule, api: apiStub },
+    }
+  )
+
+  const listeners = {}
+  const docListeners = {}
+  const win = {
+    location: { pathname: '/', search: '', hash: '#customers' },
+    history: {
+      replaceState(_state, _title, nextUrl = '') {
+        const hashIdx = String(nextUrl).indexOf('#')
+        win.location.hash = hashIdx >= 0 ? String(nextUrl).slice(hashIdx) : ''
+      },
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener(name, fn) { listeners[name] = fn },
+    removeEventListener(name, fn) { if (listeners[name] === fn) delete listeners[name] },
+  }
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener(name, fn) { docListeners[name] = fn },
+    removeEventListener(name, fn) { if (docListeners[name] === fn) delete docListeners[name] },
+  }
+  globalThis.window = win
+  globalThis.document = doc
+  let appState
+  const RootHarness = defineComponent({
+    setup() {
+      const state = App.setup({}, { emit() {}, expose() {} })
+      appState = state
+      return state
+    },
+    render: App.render,
+  })
+  const rootEl = makeRootContainer()
+  const app = createHeadlessApp(RootHarness)
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  })
+  const flush = async () => {
+    await Promise.resolve()
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+  }
+
+  // 1. Đang đăng nhập User A ở #customers
+  app.mount(rootEl)
+  await flush()
+  assert.equal(appState.currentAccount.value?.role, 'user')
+  const callsAfterMount = sessionCalls
+
+  // 2. Bắt đầu syncActiveSession khi focus (request phiên cũ đang bay, sẽ trả 401)
+  sessionMode = 'deferred401'
+  listeners.focus()
+  await Promise.resolve()
+  assert.equal(sessionCalls, callsAfterMount + 1)
+  const rejectInFlight401 = deferredSession
+
+  // 3. Chuyển sang #activate?token=tok_late trước khi 401 trả về
+  win.location.hash = '#activate?token=tok_late'
+  await listeners.hashchange()
+  await flush()
+  assert.equal(appState.currentRoute.value, 'activate')
+  assert.equal(win.location.hash, '#activate?token=tok_late')
+  assert.equal(activateMounted, 1)
+  assert.equal(activateUnmounted, 0)
+  assert.equal(lastActivateState.status, 'loading')
+
+  // 4. 401 muộn quay về + focus + visibilitychange + storage khi đang ở #activate
+  const callsBeforeEvents = sessionCalls
+  rejectInFlight401()
+  sessionMode = '401'
+  listeners.focus()
+  docListeners.visibilitychange()
+  await listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'logout_other_tab' })
+  await flush()
+  assert.equal(sessionCalls, callsBeforeEvents)
+  assert.equal(appState.currentRoute.value, 'activate')
+  assert.equal(win.location.hash, '#activate?token=tok_late')
+  assert.equal(activateUnmounted, 0)
+
+  // 5. Phản hồi kích hoạt đến muộn vẫn hiển thị đầy đủ trên màn #activate
+  deferredActivate.resolve({
+    success: true,
+    status: 200,
+    code: 200,
+    message: activateFlowModule.ACTIVATE_MESSAGES.success,
+    data: { status: 'activated' },
+    errors: {},
+  })
+  await flush()
+  assert.equal(lastActivateState.status, 'success')
+  assert.equal(appState.currentRoute.value, 'activate')
+  assert.match(serializeNode(rootEl), /Kích hoạt tài khoản thành công/)
+
+  // 6. Rời #activate bằng nút Đăng nhập -> kiểm phiên mới -> nhận 401 -> về form Đăng nhập
+  emitGoLogin()
+  await flush()
+  assert.equal(sessionCalls, callsBeforeEvents + 1)
+  assert.equal(appState.checkingSession.value, false)
+  assert.equal(appState.currentAccount.value, null)
+  assert.equal(win.location.hash, '')
+  assert.match(serializeNode(rootEl), /Đăng nhập/)
+})
+
+test('No4 mở trực tiếp #activate khi phiên cũ đã 401 không gọi getSession và nút Đăng nhập hoạt động ngay', async (t) => {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const stub = defineComponent({ render: () => h('div') })
+  let sessionCalls = 0
+  let emitGoLogin = null
+
+  const ActivateStub = defineComponent({
+    name: 'ActivateAccount',
+    props: { token: { type: String, default: null } },
+    emits: ['go-login', 'go-register'],
+    setup(props, { emit }) {
+      emitGoLogin = () => emit('go-login')
+      return () => h('div', { id: 'activate-direct' }, props.token || 'missing')
+    },
+  })
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    'no4-activate-direct-open',
+    {
+      vue,
+      routesModule,
+      AppHeader: stub,
+      CustomerList: stub,
+      OrderList: stub,
+      ActivateAccount: ActivateStub,
+      apiModule: {
+        ...apiModule,
+        api: {
+          async getSession() {
+            sessionCalls += 1
+            throw new apiModule.ApiError('http', { status: 401, message: 'Chưa đăng nhập.' })
+          },
+        },
+      },
+    }
+  )
+
+  const listeners = {}
+  const docListeners = {}
+  const win = {
+    location: { pathname: '/', search: '', hash: '#activate?token=abc123' },
+    history: {
+      replaceState(_state, _title, nextUrl = '') {
+        const hashIdx = String(nextUrl).indexOf('#')
+        win.location.hash = hashIdx >= 0 ? String(nextUrl).slice(hashIdx) : ''
+      },
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener(name, fn) { listeners[name] = fn },
+    removeEventListener(name, fn) { if (listeners[name] === fn) delete listeners[name] },
+  }
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener(name, fn) { docListeners[name] = fn },
+    removeEventListener(name, fn) { if (docListeners[name] === fn) delete docListeners[name] },
+  }
+  globalThis.window = win
+  globalThis.document = doc
+  let appState
+  const RootHarness = defineComponent({
+    setup() {
+      const state = App.setup({}, { emit() {}, expose() {} })
+      appState = state
+      return state
+    },
+    render: App.render,
+  })
+  const rootEl = makeRootContainer()
+  const app = createHeadlessApp(RootHarness)
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+  })
+  const flush = async () => {
+    await Promise.resolve()
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+  }
+
+  app.mount(rootEl)
+  await flush()
+  assert.equal(sessionCalls, 0)
+  assert.equal(appState.checkingSession.value, false)
+  assert.equal(appState.currentRoute.value, 'activate')
+  assert.match(serializeNode(rootEl), /abc123/)
+
+  listeners.focus()
+  docListeners.visibilitychange()
+  await listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'change_1' })
+  await flush()
+  assert.equal(sessionCalls, 0)
+  assert.equal(win.location.hash, '#activate?token=abc123')
+
+  emitGoLogin()
+  await flush()
+  assert.equal(sessionCalls, 1)
+  assert.equal(appState.checkingSession.value, false)
+  assert.equal(win.location.hash, '')
+  assert.match(serializeNode(rootEl), /Đăng nhập/)
+})

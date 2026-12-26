@@ -109,6 +109,8 @@ let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
 let activityLoginReason = null
+let needsSessionCheckAfterActivate = false
+let sessionDirtyOnActivate = false
 
 function confirmSessionExpired() {
   // Keep the No9 registration check, but a login after a verified 401 is a new session.
@@ -139,6 +141,7 @@ function redirectIfActivityStarting(role) {
 }
 
 async function syncActiveSession(forceAccountReset = false) {
+  if (currentRoute.value === 'activate') return false
   if ((!currentAccount.value && !logoutUnconfirmed) || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
@@ -159,6 +162,7 @@ async function syncActiveSession(forceAccountReset = false) {
       }
 
       setLogoutPending(false)
+      if (currentRoute.value === 'activate') return false
       // A late check after No9 has shown login must not reopen the old workspace.
       if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
       const prev = currentAccount.value
@@ -198,6 +202,16 @@ async function syncActiveSession(forceAccountReset = false) {
         return false
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        if (currentRoute.value === 'activate') {
+          currentAccount.value = null
+          needsSessionCheckAfterActivate = true
+          sessionDirtyOnActivate = true
+          forgotSessionKey.value += 1
+          form.identifier = ''
+          form.password = ''
+          confirmSessionExpired()
+          return false
+        }
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
         confirmSessionExpired()
       }
@@ -287,14 +301,28 @@ function openForgotPassword() {
 }
 
 function openRegisterFromActivate() {
+  const checkSession = needsSessionCheckAfterActivate || currentRoute.value === 'activate'
+  const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+  needsSessionCheckAfterActivate = false
+  sessionDirtyOnActivate = false
   clearErrors()
   window.location.hash = '#register'
   currentRoute.value = 'register'
+  if (checkSession) {
+    fetchCurrentSession(sessionChanged)
+  }
 }
 
 function backToLogin() {
+  const checkSession = needsSessionCheckAfterActivate || currentRoute.value === 'activate'
+  const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+  needsSessionCheckAfterActivate = false
+  sessionDirtyOnActivate = false
   clearErrors()
   clearUrlHash()
+  if (checkSession) {
+    fetchCurrentSession(sessionChanged)
+  }
 }
 
 function enforceRouteAccess(route) {
@@ -352,6 +380,19 @@ async function updateRoute() {
   if (changed) initialActivityPending.value = isActivityRoute.value
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
+  }
+  if (parsed.route === 'activate') {
+    needsSessionCheckAfterActivate = true
+    invalidatePendingSessionChecks()
+    checkingSession.value = false
+    activitySessionError.value = false
+    return
+  }
+  if (needsSessionCheckAfterActivate) {
+    const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+    needsSessionCheckAfterActivate = false
+    sessionDirtyOnActivate = false
+    return fetchCurrentSession(sessionChanged)
   }
   // Back from the retry screen still needs a verified session at its destination.
   if (activitySessionError.value) return fetchCurrentSession(true)
@@ -416,6 +457,7 @@ async function fetchCurrentSession(sessionChanged = false) {
   try {
     const { data } = await api.getSession({ signal: controller.signal })
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
+    if (currentRoute.value === 'activate') return
     activitySessionError.value = false
     setLogoutPending(false)
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
@@ -437,6 +479,18 @@ async function fetchCurrentSession(sessionChanged = false) {
     enforceRouteAccess(currentRoute.value)
   } catch (error) {
     if (epoch !== sessionEpoch || controller.signal.aborted || error?.name === 'AbortError') {
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      currentAccount.value = null
+      if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        needsSessionCheckAfterActivate = true
+        sessionDirtyOnActivate = true
+        forgotSessionKey.value += 1
+        form.identifier = ''
+        form.password = ''
+        confirmSessionExpired()
+      }
       return
     }
     currentAccount.value = null
@@ -533,6 +587,7 @@ async function handleLogout() {
 }
 
 function onVisibilityOrFocus() {
+  if (currentRoute.value === 'activate') return
   if (document.visibilityState === 'visible') {
     syncActiveSession()
   }
@@ -552,6 +607,7 @@ let guestSyncInFlight = null
 let guestSyncEpoch = -1
 
 async function syncGuestSession() {
+  if (currentRoute.value === 'activate') return
   if (currentAccount.value || loggingOut.value || checkingSession.value) return
   if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
 
@@ -567,6 +623,7 @@ async function syncGuestSession() {
         epoch !== sessionEpoch ||
         controller.signal.aborted ||
         loggingOut.value ||
+        currentRoute.value === 'activate' ||
         currentAccount.value ||
         !data
       ) {
@@ -612,6 +669,8 @@ async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
   if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
     forgotSessionKey.value += 1
     form.identifier = ''
     form.password = ''
@@ -659,6 +718,11 @@ onMounted(() => {
   window.addEventListener('focus', onVisibilityOrFocus)
   window.addEventListener('storage', onStorageSync)
   document.addEventListener('visibilitychange', onVisibilityOrFocus)
+  if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    checkingSession.value = false
+    return
+  }
   fetchCurrentSession(logoutUnconfirmed)
 })
 
