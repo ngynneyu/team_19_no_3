@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/services/api.js'
-import { orderErrorStatus } from '../src/services/order.js'
+import { orderErrorStatus, orderFilterErrors, validOrderPage } from '../src/services/order.js'
 
 function envelope(overrides = {}) {
   return { success: true, code: 200, message: 'OK', data: null, errors: {}, ...overrides }
@@ -118,7 +118,7 @@ test('GET mã hóa tiếng Việt và ký tự đặc biệt, gửi cookie phiê
 
 test('tìm đơn theo hai ô hoặc bỏ qua ô không có giá trị, giữ danh sách rỗng', async () => {
   const queries = []
-  const data = { items: [], total: 0 }
+  const data = { items: [], total: 0, page: 1, per_page: 10, totals: { revenue: '0', paid: '0', outstanding: '0' } }
   const { searchOrders } = createApiClient({
     fetcher(url) {
       assert.equal(url.href.split('?')[0], 'http://localhost:8000/app/controller/orders.php')
@@ -129,6 +129,50 @@ test('tìm đơn theo hai ô hoặc bỏ qua ô không có giá trị, giữ dan
   assert.deepEqual((await searchOrders({ customer: 'KH 01', product: 'Cà phê & trà', user_id: 9 })).data, data)
   assert.deepEqual((await searchOrders({ customer: null })).data, data)
   assert.deepEqual(queries, [[['customer', 'KH 01'], ['product', 'Cà phê & trà']], []])
+})
+
+test('No11 gửi mảng trạng thái, hai ngày, phân trang và chỉ xóa theo ID với CSRF', async () => {
+  const { signal } = new AbortController()
+  const calls = []
+  const client = createApiClient({ fetcher(url, options) {
+    assert.equal(url.pathname, '/app/controller/orders.php')
+    assert.equal(options.credentials, 'include')
+    assert.equal(options.signal, signal)
+    calls.push([options.method, [...url.searchParams], options.body, options.headers.get('X-CSRF-Token')])
+    return respond({})
+  } })
+  await client.searchOrders({ payment_status: [1, 2], order_date_from: '2026-02-01', order_date_to: '2026-02-28',
+    page: 2, per_page: 20, signal, user_id: 9 })
+  await client.deleteOrder(12, { signal, csrfToken: 'test', user_id: 9 })
+  assert.deepEqual(calls, [
+    ['GET', [['payment_status[]', '1'], ['payment_status[]', '2'], ['order_date_from', '2026-02-01'],
+      ['order_date_to', '2026-02-28'], ['page', '2'], ['per_page', '20']], undefined, null],
+    ['DELETE', [], '{"id":12}', 'test'],
+  ])
+})
+
+test('No11 kiểm tra ngày lịch, kiểu và thứ tự hai biên trên Vue', () => {
+  const filters = { customer: 'ộ'.repeat(100), product: '', payment_status: ['1', '2'],
+    order_date_from: '2028-02-29', order_date_to: '2028-02-29' }
+  assert.deepEqual(orderFilterErrors(filters), {})
+  for (const [key, values] of Object.entries({
+    order_date_from: ['2026-02-29', '2026-1-01', ['2026-01-01']],
+    order_date_to: ['2028-02-28', '2028-04-31'], customer: [false, 'ộ'.repeat(101)],
+    payment_status: ['1', ['1', '5'], [['2']]],
+  })) {
+    for (const value of values) assert.ok(orderFilterErrors({ ...filters, [key]: value })[key])
+  }
+})
+
+test('No11 không chấp nhận trang rỗng thiếu trường, sai số trang hoặc sai tiền', () => {
+  const request = { page: 3, per_page: 10 }
+  const data = { items: [], total: 0, page: 1, per_page: 10, totals: { revenue: '0', paid: '0', outstanding: '0' } }
+  assert.ok(validOrderPage(data, request))
+  for (const change of [{ page: 3 }, { total: '0' }, { per_page: 20 }, { totals: null }, { total: 1 },
+    { totals: { ...data.totals, paid: '-1' } }, { totals: { ...data.totals, outstanding: '1' } },
+    { totals: { ...data.totals, revenue: '0.0' } }]) {
+    assert.equal(validOrderPage({ ...data, ...change }, request), false)
+  }
 })
 
 test('No7 mở form, gửi CSRF và chỉ gửi các trường đăng ký', async () => {

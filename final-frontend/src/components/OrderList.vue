@@ -1,50 +1,132 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { paymentStatusLabels } from '../services/order.js'
-import { ApiError, api } from '../services/api.js'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
+import { api } from '../services/api.js'
 
 const emit = defineEmits(['access-denied'])
-const customer = ref('')
-const product = ref('')
+const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
+const draft = ref(blank())
+const applied = ref({ ...blank(), page: 1, per_page: 10 })
 const result = ref(null)
-const loading = ref(false)
-const errorMessage = ref('')
+const pages = computed(() => Math.max(1, Math.ceil((result.value?.total ?? 0) / applied.value.per_page)))
+const loading = ref(true)
+const deleting = ref(false)
+const fieldErrors = ref({})
+const loadError = ref('')
+const notice = ref('')
 const money = new Intl.NumberFormat('vi-VN')
-const controller = new AbortController()
+const format = value => money.format(BigInt(value)) + ' đ'
+let activeRead
+let activeDelete
 
-async function search() {
-  if (loading.value) return
+function denied(error) {
+  const reason = error.errors?.reason
+  if (orderErrorStatus(error) !== 403 || !['session_required', 'wrong_role'].includes(reason)) return false
+  result.value = null
+  emit('access-denied', reason === 'wrong_role'
+    ? 'Vui lòng đăng nhập bằng tài khoản User.' : 'Vui lòng đăng nhập lại.', reason)
+  return true
+}
+
+async function load(query = applied.value) {
+  activeRead?.abort()
+  const request = new AbortController()
+  activeRead = request
+  applied.value = query
   loading.value = true
   result.value = null
-  errorMessage.value = ''
+  loadError.value = ''
+  fieldErrors.value = {}
   try {
-    const { data } = await api.searchOrders({
-      customer: customer.value.trim(),
-      product: product.value.trim(),
-      signal: controller.signal,
-    })
-    if (!Array.isArray(data?.items) || data.total !== data.items.length) {
-      throw new Error('Invalid order list')
-    }
+    const { data } = await api.searchOrders({ ...query, signal: request.signal })
+    if (request.signal.aborted) return
+    if (!validOrderPage(data, query)) throw new Error('Invalid order list')
+    applied.value = { ...query, page: data.page }
     result.value = data
   } catch (error) {
-    if (controller.signal.aborted) return
-    if (error instanceof ApiError && error.status === 403) {
-      emit('access-denied', error.errors.reason === 'wrong_role'
-        ? 'Vui lòng đăng nhập bằng tài khoản User.'
-        : 'Vui lòng đăng nhập lại.')
-      return
+    if (request.signal.aborted || denied(error)) return
+    if (orderErrorStatus(error) === 422) {
+      fieldErrors.value = error.errors
+      loadError.value = 'Vui lòng kiểm tra bộ lọc.'
+    } else {
+      loadError.value = 'Không tải được danh sách đơn hàng.'
     }
-    errorMessage.value = error.status === 422
-      ? 'Mỗi từ khóa được nhập tối đa 100 ký tự.'
-      : 'Không tải được danh sách đơn hàng. Vui lòng thử lại.'
   } finally {
-    loading.value = false
+    if (activeRead === request) {
+      activeRead = undefined
+      loading.value = false
+    }
   }
 }
 
-onMounted(search)
-onBeforeUnmount(() => controller.abort())
+function search() {
+  if (deleting.value) return
+  fieldErrors.value = orderFilterErrors(draft.value)
+  if (Object.keys(fieldErrors.value).length) return
+  notice.value = ''
+  const { customer, product, payment_status } = draft.value
+  return load({ ...draft.value, customer: customer.trim(), product: product.trim(),
+    payment_status: [...payment_status], page: 1, per_page: applied.value.per_page })
+}
+
+function clearFilters() {
+  draft.value = blank()
+  return search()
+}
+
+function changePage(page, size = applied.value.per_page) {
+  if (deleting.value || page < 1 || page > pages.value || ![10, 20].includes(size)) return
+  notice.value = ''
+  return load({ ...applied.value, page, per_page: size })
+}
+
+async function remove(order) {
+  if (deleting.value || loading.value
+    || !window.confirm(`Bạn có chắc chắn muốn xóa đơn hàng ${order.order_code} – ${order.customer_name}?`)) return
+  const request = new AbortController()
+  activeDelete = request
+  deleting.value = true
+  notice.value = ''
+  let sent = false
+  try {
+    const { signal } = request
+    const { data } = await api.getCsrfToken({ signal })
+    if (signal.aborted) return
+    if (typeof data?.csrf_token !== 'string' || !data.csrf_token) throw new Error('Missing CSRF token')
+    sent = true
+    const response = await api.deleteOrder(order.id, { csrfToken: data.csrf_token, signal })
+    if (signal.aborted) return
+    if (response.code !== 200 || response.status !== 200 || response.data !== null) throw new Error('Invalid receipt')
+    notice.value = `Đã xóa đơn hàng ${order.order_code}.`
+  } catch (error) {
+    if (request.signal.aborted || denied(error)) return
+    const status = orderErrorStatus(error)
+    if (status === 403 && error.errors.reason === 'invalid_csrf') {
+      notice.value = 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'
+      return
+    }
+    if (!sent || status === 422) {
+      notice.value = error.errors?.id || 'Chưa thể xóa đơn hàng. Vui lòng thử lại.'
+      return
+    }
+    notice.value = status === 404 ? 'Không tìm thấy đơn hàng.'
+      : `Chưa xác nhận được kết quả xóa ${order.order_code}. Vui lòng kiểm tra lại danh sách.`
+  } finally {
+    if (activeDelete === request) {
+      activeDelete = undefined
+      deleting.value = false
+    }
+  }
+  // Only GET is retried, including after an ambiguous DELETE.
+  await load()
+}
+
+onMounted(() => load())
+onBeforeUnmount(() => {
+  activeRead?.abort()
+  activeDelete?.abort()
+  activeRead = activeDelete = undefined
+})
 </script>
 
 <template>
@@ -57,22 +139,57 @@ onBeforeUnmount(() => controller.abort())
       <form class="search-form" @submit.prevent="search">
         <label>
           Khách hàng
-          <input v-model="customer" type="search" maxlength="100" placeholder="Mã hoặc tên khách hàng" />
+          <input v-model="draft.customer" type="search" placeholder="Mã hoặc tên khách hàng"
+            :aria-invalid="!!fieldErrors.customer" />
+          <small v-if="fieldErrors.customer" class="error">{{ fieldErrors.customer }}</small>
         </label>
         <label>
           Sản phẩm
-          <input v-model="product" type="search" maxlength="100" placeholder="Tên sản phẩm" />
+          <input v-model="draft.product" type="search" placeholder="Tên sản phẩm"
+            :aria-invalid="!!fieldErrors.product" />
+          <small v-if="fieldErrors.product" class="error">{{ fieldErrors.product }}</small>
         </label>
-        <button class="primary" :disabled="loading">
-          <span class="icon i-search" aria-hidden="true"></span>
-          {{ errorMessage ? 'Thử lại' : 'Tìm kiếm' }}
-        </button>
+        <label>
+          Ngày đặt từ
+          <input v-model="draft.order_date_from" type="date" :aria-invalid="!!fieldErrors.order_date_from" />
+          <small v-if="fieldErrors.order_date_from" class="error">{{ fieldErrors.order_date_from }}</small>
+        </label>
+        <label>
+          Ngày đặt đến
+          <input v-model="draft.order_date_to" type="date" :aria-invalid="!!fieldErrors.order_date_to" />
+          <small v-if="fieldErrors.order_date_to" class="error">{{ fieldErrors.order_date_to }}</small>
+        </label>
+        <fieldset>
+          <legend>Trạng thái thanh toán</legend>
+          <div class="choices">
+            <label v-for="(label, status) in paymentStatusLabels" :key="status">
+              <input v-model="draft.payment_status" type="checkbox" :value="status" />
+              {{ label }}
+            </label>
+          </div>
+          <small v-if="fieldErrors.payment_status" class="error">{{ fieldErrors.payment_status }}</small>
+        </fieldset>
+        <div class="actions">
+          <button type="button" :disabled="deleting" @click="clearFilters">Bỏ lọc</button>
+          <button class="primary" :disabled="deleting">
+            <span class="icon i-search" aria-hidden="true"></span>Tìm kiếm
+          </button>
+        </div>
       </form>
 
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
       <p v-if="loading" class="feedback" role="status">Đang tải đơn hàng…</p>
-      <p v-else-if="errorMessage" class="feedback" role="alert">{{ errorMessage }}</p>
+      <div v-else-if="loadError" class="feedback" role="alert">
+        <p>{{ fieldErrors.page || fieldErrors.per_page || loadError }}</p>
+        <button type="button" @click="load()">Thử lại</button>
+      </div>
       <template v-else-if="result">
         <p class="result-count" role="status">Số đơn hàng tìm thấy: <strong>{{ result.total }}</strong></p>
+        <dl class="order-totals" aria-label="Tổng toàn bộ kết quả">
+          <div><dt>Tổng thành tiền (không tính đơn Đã hủy)</dt><dd>{{ format(result.totals.revenue) }}</dd></div>
+          <div><dt>Đã thu</dt><dd>{{ format(result.totals.paid) }}</dd></div>
+          <div><dt>Còn phải thu</dt><dd>{{ format(result.totals.outstanding) }}</dd></div>
+        </dl>
         <p v-if="!result.total" class="feedback">
           <span class="icon i-shopping-bag" aria-hidden="true"></span>
           Không tìm thấy đơn hàng.
@@ -90,25 +207,40 @@ onBeforeUnmount(() => controller.abort())
                 <th class="number">Thành tiền</th>
                 <th class="number">Đã thanh toán</th>
                 <th>Trạng thái</th>
+                <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(order, index) in result.items" :key="order.id">
-                <td class="row-index">{{ index + 1 }}</td>
+                <td class="row-index" data-label="STT">{{ (result.page - 1) * result.per_page + index + 1 }}</td>
                 <td class="row-title"><a :href="`#orders/edit?id=${order.id}`" title="Sửa đơn hàng">{{ order.order_code }}</a></td>
                 <td class="row-note">{{ order.order_date }}</td>
-                <td data-label="Khách hàng" :title="order.customer_code">
-                  <a v-if="order.customer_id" :href="`#customer?id=${order.customer_id}`">{{ order.customer_name }}</a>
-                  <span v-else>{{ order.customer_name }}</span>
+                <td data-label="Khách hàng">
+                  <a :href="`#customer?id=${order.customer_id}`" :title="order.customer_code">{{ order.customer_name }}</a>
                 </td>
                 <td data-label="Sản phẩm">{{ order.product_name }}</td>
                 <td data-label="Số lượng" class="number">{{ order.quantity }}</td>
-                <td data-label="Thành tiền" class="number">{{ money.format(order.total_amount) }} đ</td>
-                <td data-label="Đã thanh toán" class="number">{{ money.format(order.paid_amount) }} đ</td>
+                <td data-label="Thành tiền" class="number">{{ format(order.total_amount) }}</td>
+                <td data-label="Đã thanh toán" class="number">{{ format(order.paid_amount) }}</td>
                 <td class="row-status"><span class="badge" :data-status="order.payment_status">{{ paymentStatusLabels[order.payment_status] }}</span></td>
+                <td class="row-actions">
+                  <a :href="`#orders/edit?id=${order.id}`">Sửa</a>
+                  <button type="button" :disabled="deleting" @click="remove(order)">Xóa</button>
+                </td>
               </tr>
             </tbody>
           </table>
+        </div>
+        <div class="pagination">
+          <label>Dòng mỗi trang
+            <select :value="result.per_page" :disabled="deleting" @change="changePage(1, Number($event.target.value))">
+              <option>10</option>
+              <option>20</option>
+            </select>
+          </label>
+          <button :disabled="deleting || result.page === 1" @click="changePage(result.page - 1)">Trước</button>
+          <span>Trang {{ result.page }} / {{ pages }}</span>
+          <button :disabled="deleting || result.page >= pages" @click="changePage(result.page + 1)">Sau</button>
         </div>
       </template>
     </section>
@@ -116,8 +248,66 @@ onBeforeUnmount(() => controller.abort())
 </template>
 
 <style scoped>
+.search-form {
+  display: grid;
+  grid-template-columns: 1.25fr 1.25fr 1fr 1fr;
+  align-items: start;
+  gap: 18px 14px;
+}
+fieldset { grid-column: 1 / 4; }
+.choices, .choices label, .actions, .pagination, .pagination label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.choices { flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
+.choices label { min-height: 30px; font-weight: 500; cursor: pointer; }
+.search-form .choices input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.actions { align-self: end; justify-content: flex-end; white-space: nowrap; }
+.notice { margin: 0 24px 16px; padding: 10px 14px; background: var(--accent); border-radius: 8px; }
+.order-totals {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  gap: 12px;
+  padding: 0 24px 22px;
+}
+.order-totals div { min-width: 0; }
+.order-totals dt { color: var(--muted); font-size: .88rem; }
+.order-totals dd { font-weight: 750; font-size: 1.15rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.order-totals div:nth-child(2) dd { color: var(--success); }
 .row-title { font-weight: 700; }
+.row-actions button { border: 0; min-height: 36px; padding: 6px 8px; margin-left: 6px; color: var(--danger); }
+.pagination { flex-wrap: wrap; justify-content: flex-end; padding: 16px 24px; }
+.pagination label { margin-right: auto; }
+.pagination select { width: auto; margin: 0; }
+@media (min-width: 701px) {
+  td, th { padding: 12px 9px; }
+  td:first-child, th:first-child { padding-left: 24px; }
+  td[data-label="Sản phẩm"], td[data-label="Khách hàng"] {
+    min-width: 100px; max-width: 240px; white-space: normal; overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 1120px) {
+  .search-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  fieldset, .actions { grid-column: 1 / -1; }
+}
 @media (max-width: 700px) {
-  .row-index { display: none; }
+  .search-form { gap: 12px; }
+  .search-form > label:nth-child(-n+2) { grid-column: 1 / -1; }
+  .order-totals { grid-template-columns: 1fr 1fr; padding-inline: 16px; }
+  .order-totals div:first-child, .row-actions { grid-column: 1 / -1; }
+  .row-title { grid-row: 1; }
+  .row-actions { text-align: right; }
+  .pagination { justify-content: center; padding: 16px; }
+  .pagination label { justify-content: space-between; width: 100%; }
+}
+@media (max-width: 390px) {
+  .search-form { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

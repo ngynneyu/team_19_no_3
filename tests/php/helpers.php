@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../final-api/app/common/api.php';
 require_once __DIR__ . '/../../final-api/app/controller/common.php';
 require_once __DIR__ . '/../../final-api/app/controller/customer-input.php';
 require_once __DIR__ . '/../../final-api/app/controller/customers.php';
+require_once __DIR__ . '/../../final-api/app/controller/orders.php';
 
 function expectSame(mixed $expected, mixed $actual, string $label): void
 {
@@ -37,6 +38,27 @@ function expectInvalid(string $field, callable $request, string $label): void
 
 expectSame(['keyword' => '', 'types' => [], 'needs_care' => false, 'page' => 1, 'per_page' => 10],
     customer_list_filters([]), 'No6 mặc định 10 dòng và đầy đủ phân loại');
+$filters = order_list_filters(['customer' => "\u{3000}KH0\u{00A0}", 'product' => "\u{2003}",
+    'payment_status' => ['1', '1', '2'], 'order_date_from' => '2028-02-29', 'order_date_to' => '2028-02-29']);
+expectSame(['KH0', '', ['1', '2'], 1, 10], [$filters['customer'], $filters['product'],
+    $filters['payment_status'], $filters['page'], $filters['per_page']], 'No11 trim, bỏ trùng, ngày nhuận và mặc định');
+foreach ([
+    'customer' => [[], "\xff", str_repeat('ế', 101)], 'product' => [false, ['a']],
+    'payment_status' => ['1', ['1', '2', '5'], [['2']], ['a' => '1'], [''], ['01']],
+    'order_date_from' => ['2026-02-29', '2026-1-01', []], 'order_date_to' => ['2026-05-32'],
+    'page' => ['0', '1000001', '2.0', [], true], 'per_page' => ['5', '15', ['20']],
+] as $key => $values) {
+    foreach ($values as $i => $bad) {
+        expectInvalid($key, fn() => order_list_filters([$key => $bad]), "No11 chặn $key #$i");
+    }
+}
+expectInvalid('order_date_to', fn() => order_list_filters(['order_date_from' => '2026-02-01',
+    'order_date_to' => '2026-01-31']), 'No11 chặn khoảng ngày đảo');
+expectSame(1000000, order_list_filters(['page' => '1000000', 'per_page' => '20'])['page'], 'No11 biên trang');
+foreach ([0, -1, true, 1.5, [], null, '01', '2147483648', '5e2'] as $i => $bad) {
+    expectInvalid('id', fn() => order_delete_id($bad), "No11 chặn ID #$i");
+}
+expectSame(2147483647, order_delete_id('2147483647'), 'No11 biên ID');
 expectSame(['created_from' => '2024-02-29', 'created_to' => '2024-02-29',
     'keyword' => 'Nguyễn', 'types' => ['1', '2'], 'needs_care' => true, 'page' => 2, 'per_page' => 20],
     customer_list_filters(['q' => ' Nguyễn ', 'types' => ['1', '2'], 'created_from' => '2024-02-29',

@@ -2169,12 +2169,144 @@ test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm 
   }
 })
 
+function no11Page(page = 1) {
+  const items = Array.from({ length: page === 1 ? 10 : 1 }, (_, i) => ({
+    id: 11 - (page - 1) * 10 - i, order_code: 'DH' + page + i, customer_id: 88, customer_code: 'KH00100',
+    customer_name: 'Khách thử', product_name: 'Cà phê', order_date: '2026-02-28', payment_status: 1,
+    quantity: 1, unit_price: '100000', total_amount: '100000', paid_amount: '0',
+  }))
+  return { data: { page, per_page: 10, total: 11, items,
+    totals: { revenue: '1100000', paid: '0', outstanding: '1100000' } } }
+}
+
+async function mountNo11(t, api) {
+  const component = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {
+      vue: await import('vue'), apiModule: { api }, orderModule: await import('../src/services/order.js'),
+    })
+  const app = createHeadlessApp(component)
+  const root = makeRootContainer()
+  const { doc, win } = createWindowStub()
+  globalThis.document = doc
+  globalThis.window = win
+  t.after(() => {
+    app.unmount()
+    delete globalThis.document
+    delete globalThis.window
+  })
+  app.mount(root)
+  await settleNo9()
+  const get = fn => findNode(root, fn).props
+  return {
+    html: () => serializeNode(root),
+    click: text => get(n => n.type === 'button' && serializeNode(n).includes(text)).onClick(),
+    submit: () => get(n => n.type === 'form').onSubmit({ preventDefault() {} }),
+    keyword(text) {
+      const input = findNode(root, n => n.props?.placeholder === 'Tên sản phẩm')
+      input.value = text
+      input.props['onUpdate:modelValue'](text)
+    },
+  }
+}
+
+test('No11 giữ bộ lọc đã tìm khi chuyển trang, thử lại và giữ tổng của 11 dòng', async t => {
+  const calls = []
+  const view = await mountNo11(t, { async searchOrders({ page, product }) {
+    calls.push([page, product])
+    if (calls.length === 3) throw new ApiError('network', {})
+    return no11Page(page)
+  } })
+  view.keyword(' Trà ')
+  await view.submit()
+  view.keyword('Chưa áp dụng')
+  await view.click('Sau')
+  await settleNo9()
+  assert.doesNotMatch(view.html(), /1\.100\.000|DH10|Không tìm thấy/)
+  await view.click('Thử lại')
+  await settleNo9()
+  assert.deepEqual(calls, [[1, ''], [1, 'Trà'], [2, 'Trà'], [2, 'Trà']])
+  assert.match(view.html(), /1\.100\.000 đ/)
+  assert.match(view.html(), /Trang 2 \/ 2/)
+  assert.match(view.html(), />11<\/td>/)
+})
+
+test('No11 bỏ qua thành công, lỗi quyền và finally của hai GET bị thay thế', async t => {
+  const reads = []
+  const view = await mountNo11(t, { searchOrders({ signal }) {
+    const request = Promise.withResolvers()
+    reads.push({ ...request, signal })
+    return request.promise
+  } })
+  view.submit()
+  view.submit()
+  reads[0].resolve(no11Page())
+  reads[1].reject(new ApiError('http', { status: 403, code: 403, errors: { reason: 'wrong_role' } }))
+  await settleNo9()
+  assert.ok(reads[0].signal.aborted && reads[1].signal.aborted)
+  assert.match(view.html(), /Đang tải đơn hàng/)
+  assert.doesNotMatch(view.html(), /DH10/)
+  reads[2].resolve(no11Page())
+  await settleNo9()
+  assert.match(view.html(), /DH10/)
+})
+
+test('No11 phân biệt HTML 403, lỗi trường 422 và phản hồi thiếu dữ liệu, giữ chính xác đồng', async t => {
+  let i = 0
+  const view = await mountNo11(t, { async searchOrders() {
+    if (++i === 1) throw new ApiError('invalid-response', { status: 403 })
+    if (i === 2) throw new ApiError('http', { status: 422, code: 422, errors: { product: 'Sai sản phẩm' } })
+    const { data } = no11Page()
+    if (i === 3) delete data.items[0].customer_id
+    if (i === 4) data.totals.paid = 0
+    if (i === 5) data.items.pop()
+    if (i === 6) {
+      data.total = 10000
+      data.totals.revenue = data.totals.outstanding = '9007199254740993'
+    }
+    return { data }
+  } })
+  for (let step = 1; step <= 5; step++) {
+    assert.match(view.html(), step === 2 ? /Sai sản phẩm/ : /Không tải được/)
+    assert.doesNotMatch(view.html(), /DH10|Không tìm thấy/)
+    await view.click('Thử lại')
+    await settleNo9()
+  }
+  assert.match(view.html(), /9\.007\.199\.254\.740\.993 đ/)
+})
+
+test('No11 hủy xác nhận, chặn xóa lặp, CSRF sai giữ danh sách', async t => {
+  let tokens = 0
+  const pending = Promise.withResolvers()
+  let deletes = 0
+  const view = await mountNo11(t, {
+    searchOrders: () => no11Page(),
+    getCsrfToken() { tokens++; return pending.promise },
+    async deleteOrder(id, options) {
+      deletes++
+      assert.equal(id, 11)
+      assert.equal(options.csrfToken, 'test')
+      throw new ApiError('http', { code: 403, status: 403, errors: { reason: 'invalid_csrf' } })
+    },
+  })
+  window.confirm = () => false
+  await view.click('Xóa')
+  assert.equal(tokens, 0)
+  window.confirm = () => true
+  view.click('Xóa')
+  view.click('Xóa')
+  pending.resolve({ data: { csrf_token: 'test' } })
+  await settleNo9()
+  assert.deepEqual([tokens, deletes], [1, 1])
+  assert.match(view.html(), /Mã xác thực/)
+  assert.match(view.html(), /DH10/)
+})
+
 test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại bị 403', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')
   const routesModule = await import('../src/services/routes.js')
   const order = {
-    id: 2, order_code: 'DH000002', customer_code: 'KH00001', customer_name: 'Nguyễn Văn An',
+    id: 2, order_code: 'DH000002', customer_id: 1, customer_code: 'KH00001', customer_name: 'Nguyễn Văn An',
     order_date: '2026-01-02', product_name: 'Trà sen', quantity: 3, unit_price: '80000',
     total_amount: '240000', payment_status: 2, paid_amount: '90000',
   }
@@ -2186,10 +2318,11 @@ test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại
     async searchOrders() {
       if (expired) {
         throw new apiModule.ApiError('http', {
-          status: 403, errors: { reason: 'session_required' },
+          status: 403, code: 403, errors: { reason: 'session_required' },
         })
       }
-      return { data: { items: [order], total: 1 } }
+      return { data: { items: [order], total: 1, page: 1, per_page: 10,
+        totals: { revenue: '240000', paid: '90000', outstanding: '150000' } } }
     },
   }
   const orderModule = await import('../src/services/order.js')

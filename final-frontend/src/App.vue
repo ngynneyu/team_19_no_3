@@ -61,9 +61,11 @@ const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
+const isOrderRoute = computed(() => currentRoute.value === 'orders' || isOrderFormRoute.value)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
-const canRetrySession = computed(() => isEditRoute.value || currentRoute.value === 'customers' || isOrderFormRoute.value)
+const isListRoute = computed(() => ['customers', 'orders'].includes(currentRoute.value))
+const canRetrySession = computed(() => isEditRoute.value || isListRoute.value || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
@@ -71,7 +73,7 @@ const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.v
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
-const verifyingOrder = computed(() => isOrderFormRoute.value && formSessionState.value !== 'ready')
+const verifyingOrder = computed(() => isOrderRoute.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 const PENDING_LOGOUT_KEY = 'crm_pending_logout'
@@ -483,7 +485,7 @@ function customerNotFound() {
 
 function handleAccessDenied(message, reason) {
   // A role check or the order API can reject Admin before the storage event arrives.
-  if (isOrderFormRoute.value && reason === 'wrong_role') localLoginReason = 'local'
+  if (isOrderRoute.value && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -670,7 +672,7 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
-  if (isOrderFormRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
+  if (isOrderRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
     return recheckFormSession()
   }
   return syncActiveSession()
@@ -680,7 +682,7 @@ async function recheckFormSession() {
   const check = ++formSessionCheck
   formSessionState.value = 'checking'
   invalidatePendingSessionChecks()
-  const preserveByMarker = isOrderFormRoute.value && currentAccount.value?.session_marker
+  const preserveByMarker = isOrderRoute.value && currentAccount.value?.session_marker
   const verified = await syncActiveSession(!preserveByMarker)
   if (check === formSessionCheck) {
     formSessionState.value = verified ? 'ready' : 'failed'
@@ -760,7 +762,7 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
-  if (!loggingOut.value && (currentRoute.value === 'customers' ||
+  if (!loggingOut.value && (isListRoute.value ||
     (!currentAccount.value && formSessionState.value === 'failed'))) {
     await fetchCurrentSession(true)
     return
@@ -898,18 +900,21 @@ onBeforeUnmount(() => {
     <main v-else-if="isUser && currentRoute === 'customer' && loggingOut" class="workspace-main">
       <p role="status">Đang đăng xuất…</p>
     </main>
-    <div v-else-if="isUser && (isCustomerFormRoute || isOrderFormRoute)">
+    <div v-else-if="isUser && (isCustomerFormRoute || isOrderRoute)">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
       <main v-else-if="formSessionState === 'failed'" class="workspace-main">
-        <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
+        <p v-if="currentRoute === 'orders'" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
+        <p v-else role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
         <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
       </main>
-      <!-- Keep the draft off the page until verified. A new identity or route destroys the cache. -->
-      <KeepAlive v-if="isOrderFormRoute && !loggingOut"
+      <!-- Keep orders and drafts off the page until verified. A new identity or route destroys the cache. -->
+      <KeepAlive v-if="isOrderRoute && !loggingOut"
         :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
-        <OrderCreate v-if="formSessionState === 'ready'"
+        <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
+          @access-denied="handleAccessDenied" />
+        <OrderCreate v-else-if="formSessionState === 'ready'"
           :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
       </KeepAlive>
       <CustomerForm
@@ -920,12 +925,6 @@ onBeforeUnmount(() => {
         @not-found="customerNotFound"
       />
     </div>
-
-    <OrderList
-      v-else-if="isUser && currentRoute === 'orders'"
-      :key="`orders-${sessionVersion}`"
-      @access-denied="handleAccessDenied"
-    />
 
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel panel-body">

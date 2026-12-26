@@ -191,8 +191,13 @@ export function createApiClient({
       const query = token === null || token === undefined ? undefined : { token }
       return request('activate.php', { query, signal })
     },
-    searchOrders({ customer, product, signal } = {}) {
-      return request('orders.php', { query: { customer, product }, signal })
+    searchOrders({ customer, product, payment_status, order_date_from, order_date_to, page, per_page, signal } = {}) {
+      return request('orders.php', {
+        query: { customer, product, payment_status, order_date_from, order_date_to, page, per_page }, signal,
+      })
+    },
+    deleteOrder(id, { csrfToken, signal } = {}) {
+      return request('orders.php', { method: 'DELETE', json: { id }, csrfToken, signal })
     },
   }
 }
