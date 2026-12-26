@@ -36,6 +36,7 @@ const { createApp: createHeadlessApp } = createRenderer({
       setAttribute() {},
       removeAttribute() {},
       contains() { return false },
+      getRootNode() { return this },
     }
   },
   createText(text) {
@@ -2513,4 +2514,352 @@ test('No4 mở trực tiếp #activate khi phiên cũ đã 401 không gọi getS
   assert.equal(appState.checkingSession.value, false)
   assert.equal(win.location.hash, '')
   assert.match(serializeNode(rootEl), /Đăng nhập/)
+})
+
+async function setupNo4DeferredAuthHarness(t, { initialHash, initialSessionMode, id }) {
+  const vue = await import('vue')
+  const apiModule = await import('../src/services/api.js')
+  const routesModule = await import('../src/services/routes.js')
+  const activateFlowModule = await import('../src/services/activateFlow.js')
+  const stub = defineComponent({ render: () => h('div') })
+
+  let sessionCalls = 0
+  let sessionMode = initialSessionMode
+  let deferredLogin = null
+  let deferredLogout = null
+  let deferredActivate = null
+  let activateMounted = 0
+  let activateUnmounted = 0
+  let lastActivateState = null
+  let emitGoLogin = null
+  let emitGoRegister = null
+
+  const ActivateProbe = defineComponent({
+    name: 'ActivateAccount',
+    props: { token: { type: String, default: null } },
+    emits: ['go-login', 'go-register'],
+    setup(props, { emit }) {
+      activateMounted += 1
+      emitGoLogin = () => emit('go-login')
+      emitGoRegister = () => emit('go-register')
+      const state = vue.reactive(activateFlowModule.createInitialActivateState())
+      lastActivateState = state
+      const flow = activateFlowModule.createActivateFlow({ apiClient: apiStub, state })
+      vue.onMounted(() => flow.activate(props.token))
+      vue.onBeforeUnmount(() => {
+        activateUnmounted += 1
+        flow.dispose()
+      })
+      return () => h('section', { id: 'activate-deferred-probe', 'data-status': state.status }, state.message)
+    },
+  })
+
+  const apiStub = {
+    async getSession() {
+      sessionCalls += 1
+      if (sessionMode === 'user') {
+        return { data: { role: 'user', name: 'User A', login_id: 'usera', avatar_url: '' } }
+      }
+      throw new apiModule.ApiError('http', { status: 401, message: 'Chưa đăng nhập.' })
+    },
+    async login() {
+      return new Promise((resolve, reject) => {
+        deferredLogin = { resolve, reject }
+      })
+    },
+    async logout() {
+      return new Promise((resolve, reject) => {
+        deferredLogout = { resolve, reject }
+      })
+    },
+    async activateAccount(token, { signal } = {}) {
+      return new Promise((resolve, reject) => {
+        deferredActivate = { token, resolve, reject }
+        signal?.addEventListener('abort', () => {
+          const err = new Error('Aborted')
+          err.name = 'AbortError'
+          reject(err)
+        })
+      })
+    },
+  }
+
+  const App = await loadSfcComponent(
+    fileURLToPath(new URL('../src/App.vue', import.meta.url)),
+    id,
+    {
+      vue,
+      routesModule,
+      AppHeader: stub,
+      CustomerList: stub,
+      OrderList: stub,
+      ActivateAccount: ActivateProbe,
+      apiModule: { ...apiModule, api: apiStub },
+    }
+  )
+
+  const listeners = {}
+  const docListeners = {}
+  const tabSyncWrites = []
+  const sessionStorageMap = new Map()
+  const win = {
+    location: { pathname: '/', search: '', hash: initialHash },
+    history: {
+      replaceState(_state, _title, nextUrl = '') {
+        const hashIdx = String(nextUrl).indexOf('#')
+        win.location.hash = hashIdx >= 0 ? String(nextUrl).slice(hashIdx) : ''
+      },
+    },
+    localStorage: {
+      getItem: () => null,
+      setItem(key, val) { tabSyncWrites.push([key, val]) },
+      removeItem() {},
+    },
+    sessionStorage: {
+      getItem: (key) => sessionStorageMap.get(key) ?? null,
+      setItem: (key, val) => { sessionStorageMap.set(key, String(val)) },
+      removeItem: (key) => { sessionStorageMap.delete(key) },
+    },
+    addEventListener(name, fn) { listeners[name] = fn },
+    removeEventListener(name, fn) { if (listeners[name] === fn) delete listeners[name] },
+  }
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener(name, fn) { docListeners[name] = fn },
+    removeEventListener(name, fn) { if (docListeners[name] === fn) delete docListeners[name] },
+  }
+  const hadDocument = 'Document' in globalThis
+  const prevDocument = globalThis.Document
+  const hadShadowRoot = 'ShadowRoot' in globalThis
+  const prevShadowRoot = globalThis.ShadowRoot
+  if (typeof globalThis.Document === 'undefined') globalThis.Document = class Document {}
+  if (typeof globalThis.ShadowRoot === 'undefined') globalThis.ShadowRoot = class ShadowRoot {}
+  globalThis.window = win
+  globalThis.document = doc
+
+  let appState
+  const RootHarness = defineComponent({
+    setup() {
+      const state = App.setup({}, { emit() {}, expose() {} })
+      appState = state
+      return state
+    },
+    render: App.render,
+  })
+  const rootEl = makeRootContainer()
+  const app = createHeadlessApp(RootHarness)
+  t.after(() => {
+    app.unmount()
+    delete globalThis.window
+    delete globalThis.document
+    if (!hadDocument) delete globalThis.Document
+    else globalThis.Document = prevDocument
+    if (!hadShadowRoot) delete globalThis.ShadowRoot
+    else globalThis.ShadowRoot = prevShadowRoot
+  })
+  const flush = async () => {
+    await Promise.resolve()
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    await nextTick()
+  }
+  const resolveActivateSuccess = () => {
+    deferredActivate.resolve({
+      success: true,
+      status: 200,
+      code: 200,
+      message: activateFlowModule.ACTIVATE_MESSAGES.success,
+      data: { status: 'activated' },
+      errors: {},
+    })
+  }
+
+  app.mount(rootEl)
+  await flush()
+
+  return {
+    apiModule,
+    routesModule,
+    win,
+    listeners,
+    rootEl,
+    appState,
+    tabSyncWrites,
+    sessionStorageMap,
+    flush,
+    resolveActivateSuccess,
+    get sessionCalls() { return sessionCalls },
+    setSessionMode(mode) { sessionMode = mode },
+    get deferredLogin() { return deferredLogin },
+    get deferredLogout() { return deferredLogout },
+    get activateMounted() { return activateMounted },
+    get activateUnmounted() { return activateUnmounted },
+    get lastActivateState() { return lastActivateState },
+    goLogin() { return emitGoLogin() },
+    goRegister() { return emitGoRegister() },
+  }
+}
+
+test('No4 #activate không bị unmount khi api.login() đến muộn và kiểm phiên khi rời màn', async (t) => {
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: '',
+    initialSessionMode: '401',
+    id: 'no4-deferred-login',
+  })
+  ctx.appState.form.identifier = 'usera'
+  ctx.appState.form.password = 'Secret123!'
+  const loginPromise = ctx.appState.handleLogin()
+  await Promise.resolve()
+  assert.ok(ctx.deferredLogin)
+
+  ctx.win.location.hash = '#activate?token=tok_login'
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  assert.equal(ctx.appState.currentRoute.value, 'activate')
+  assert.equal(ctx.activateMounted, 1)
+  assert.equal(ctx.activateUnmounted, 0)
+  const callsBeforeResolve = ctx.sessionCalls
+
+  ctx.deferredLogin.resolve({
+    data: { role: 'user', name: 'User A', login_id: 'usera', avatar_url: '' },
+  })
+  await loginPromise
+  await ctx.flush()
+  assert.equal(ctx.appState.currentRoute.value, 'activate')
+  assert.equal(ctx.win.location.hash, '#activate?token=tok_login')
+  assert.equal(ctx.activateUnmounted, 0)
+  assert.equal(ctx.appState.currentAccount.value?.role, 'user')
+  assert.equal(ctx.appState.form.password, '')
+  assert.equal(ctx.appState.submitting.value, false)
+  assert.equal(ctx.sessionCalls, callsBeforeResolve)
+  assert.equal(ctx.tabSyncWrites.length, 1)
+
+  ctx.resolveActivateSuccess()
+  await ctx.flush()
+  assert.equal(ctx.lastActivateState.status, 'success')
+  assert.equal(ctx.appState.currentRoute.value, 'activate')
+  assert.match(serializeNode(ctx.rootEl), /Kích hoạt tài khoản thành công/)
+
+  ctx.setSessionMode('user')
+  ctx.goLogin()
+  await ctx.flush()
+  assert.equal(ctx.sessionCalls, callsBeforeResolve + 1)
+  assert.equal(ctx.appState.currentRoute.value, 'home')
+  assert.equal(ctx.win.location.hash, '')
+  assert.equal(ctx.appState.currentAccount.value?.role, 'user')
+})
+
+for (const scenario of ['ok', '401', '500']) {
+  test(`No4 #activate không bị unmount khi api.logout() (${scenario}) đến muộn và kiểm phiên khi rời màn`, async (t) => {
+    const ctx = await setupNo4DeferredAuthHarness(t, {
+      initialHash: '#customers',
+      initialSessionMode: 'user',
+      id: `no4-deferred-logout-${scenario}`,
+    })
+    assert.equal(ctx.appState.currentAccount.value?.role, 'user')
+    const logoutPromise = ctx.appState.handleLogout()
+    await Promise.resolve()
+    assert.ok(ctx.deferredLogout)
+
+    const token = `tok_logout_${scenario}`
+    ctx.win.location.hash = `#activate?token=${token}`
+    await ctx.listeners.hashchange()
+    await ctx.flush()
+    assert.equal(ctx.appState.currentRoute.value, 'activate')
+    assert.equal(ctx.activateUnmounted, 0)
+    const callsBeforeResolve = ctx.sessionCalls
+
+    if (scenario === 'ok') {
+      ctx.deferredLogout.resolve({})
+    } else if (scenario === '401') {
+      ctx.deferredLogout.reject(new ctx.apiModule.ApiError('http', { status: 401, message: 'Hết phiên.' }))
+    } else {
+      ctx.deferredLogout.reject(new ctx.apiModule.ApiError('http', { status: 500, message: 'Lỗi máy chủ.' }))
+    }
+    await logoutPromise
+    await ctx.flush()
+    assert.equal(ctx.appState.currentRoute.value, 'activate')
+    assert.equal(ctx.win.location.hash, `#activate?token=${token}`)
+    assert.equal(ctx.activateUnmounted, 0)
+    assert.equal(ctx.appState.loggingOut.value, false)
+    assert.equal(ctx.sessionCalls, callsBeforeResolve)
+    if (scenario === '500') {
+      assert.equal(ctx.sessionStorageMap.get('crm_pending_logout'), '1')
+      assert.equal(ctx.appState.bannerMessage.value, '')
+    } else {
+      assert.equal(ctx.appState.currentAccount.value, null)
+      assert.equal(ctx.sessionStorageMap.get('crm_pending_logout'), undefined)
+      assert.equal(ctx.tabSyncWrites.length, 1)
+    }
+
+    ctx.resolveActivateSuccess()
+    await ctx.flush()
+    assert.equal(ctx.lastActivateState.status, 'success')
+    assert.equal(ctx.appState.currentRoute.value, 'activate')
+    assert.match(serializeNode(ctx.rootEl), /Kích hoạt tài khoản thành công/)
+
+    ctx.setSessionMode('401')
+    if (scenario === 'ok') {
+      ctx.goRegister()
+      await ctx.flush()
+      assert.equal(ctx.sessionCalls, callsBeforeResolve + 1)
+      assert.equal(ctx.appState.currentRoute.value, 'register')
+      assert.equal(ctx.win.location.hash, '#register')
+    } else {
+      ctx.goLogin()
+      await ctx.flush()
+      assert.equal(ctx.sessionCalls, callsBeforeResolve + 1)
+      assert.equal(ctx.appState.currentRoute.value, 'home')
+      assert.equal(ctx.win.location.hash, '')
+      assert.match(serializeNode(ctx.rootEl), /Đăng nhập/)
+    }
+    assert.equal(ctx.appState.currentAccount.value, null)
+  })
+}
+
+test('No4 #activate không bị unmount khi logout do sai vai trò đến muộn và kiểm phiên khi rời màn', async (t) => {
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: '#customers',
+    initialSessionMode: 'user',
+    id: 'no4-deferred-wrong-role-logout',
+  })
+  const forbiddenRoute = Object.keys(ctx.routesModule.ROUTE_ACCESS).find(
+    (route) => !ctx.routesModule.canRoleAccessRoute('user', route)
+  )
+  assert.ok(forbiddenRoute)
+
+  const navPromise = ctx.appState.navigateTo(forbiddenRoute)
+  await ctx.flush()
+  assert.ok(ctx.deferredLogout)
+
+  ctx.win.location.hash = '#activate?token=tok_wrong_role'
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  assert.equal(ctx.appState.currentRoute.value, 'activate')
+  assert.equal(ctx.activateUnmounted, 0)
+  const callsBeforeResolve = ctx.sessionCalls
+
+  ctx.deferredLogout.resolve({})
+  await navPromise
+  await ctx.flush()
+  assert.equal(ctx.appState.currentRoute.value, 'activate')
+  assert.equal(ctx.win.location.hash, '#activate?token=tok_wrong_role')
+  assert.equal(ctx.activateUnmounted, 0)
+  assert.equal(ctx.appState.currentAccount.value, null)
+  assert.equal(ctx.appState.loggingOut.value, false)
+  assert.equal(ctx.sessionCalls, callsBeforeResolve)
+  assert.equal(ctx.tabSyncWrites.length, 1)
+
+  ctx.resolveActivateSuccess()
+  await ctx.flush()
+  assert.equal(ctx.lastActivateState.status, 'success')
+  assert.match(serializeNode(ctx.rootEl), /Kích hoạt tài khoản thành công/)
+
+  ctx.setSessionMode('401')
+  ctx.goLogin()
+  await ctx.flush()
+  assert.equal(ctx.sessionCalls, callsBeforeResolve + 1)
+  assert.equal(ctx.appState.currentAccount.value, null)
+  assert.equal(ctx.win.location.hash, '')
+  assert.match(serializeNode(ctx.rootEl), /Đăng nhập/)
 })

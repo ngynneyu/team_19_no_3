@@ -231,7 +231,7 @@ async function syncActiveSession(forceAccountReset = false) {
 
 async function navigateTo(route) {
   await syncActiveSession()
-  if (!currentAccount.value || loggingOut.value) return
+  if (currentRoute.value === 'activate' || !currentAccount.value || loggingOut.value) return
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     await handleWrongRoleNavigation(route)
     return
@@ -264,6 +264,11 @@ const canViewCurrentRoute = computed(() => {
 function finishLogout() {
   loggingOut.value = false
   if (!currentAccount.value) return
+  if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
+    return
+  }
 
   // A lost response can leave No9 open in another tab. Only announce a confirmed expiry.
   if (checkingSession.value) {
@@ -273,18 +278,44 @@ function finishLogout() {
   }
 }
 
+function completeConfirmedLogout(message, type) {
+  notifyOtherTabsSessionChanged()
+  if (currentRoute.value === 'activate') {
+    invalidatePendingSessionChecks()
+    activityLoginReason = null
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
+    checkingSession.value = false
+    activitySessionError.value = false
+    initialActivityPending.value = false
+    customerMissing.value = false
+    currentAccount.value = null
+    sessionVersion.value += 1
+    forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
+    return
+  }
+  redirectToLogin(message, type)
+}
+
 async function handleWrongRoleNavigation(route) {
   const message = wrongRoleMessageFor(route)
   loggingOut.value = true
   setLogoutPending(true)
   try {
     await api.logout()
-    notifyOtherTabsSessionChanged()
-    redirectToLogin(message, 'error')
+    completeConfirmedLogout(message, 'error')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      notifyOtherTabsSessionChanged()
-      redirectToLogin(message, 'error')
+      completeConfirmedLogout(message, 'error')
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
       return
     }
     bannerType.value = 'error'
@@ -435,6 +466,7 @@ function openLoginFromRegister() {
 
 async function handleRegisterLoggedIn(message) {
   await fetchCurrentSession()
+  if (currentRoute.value === 'activate') return
   if (!currentAccount.value && message) {
     bannerType.value = 'error'
     bannerMessage.value = message
@@ -536,10 +568,18 @@ async function handleLogin() {
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
     form.password = ''
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
+      return
+    }
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
     navigateTo('home')
   } catch (error) {
+    if (currentRoute.value === 'activate') {
+      return
+    }
     if (!(error instanceof ApiError)) {
       bannerType.value = 'error'
       bannerMessage.value = 'Đã xảy ra lỗi không xác định.'
@@ -569,12 +609,15 @@ async function handleLogout() {
   clearErrors()
   try {
     await api.logout()
-    notifyOtherTabsSessionChanged()
-    redirectToLogin('Đã đăng xuất.', 'info')
+    completeConfirmedLogout('Đã đăng xuất.', 'info')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      notifyOtherTabsSessionChanged()
-      redirectToLogin(error.message || 'Đã đăng xuất.', 'info')
+      completeConfirmedLogout(error.message || 'Đã đăng xuất.', 'info')
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
       return
     }
     bannerType.value = 'error'
