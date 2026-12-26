@@ -278,6 +278,28 @@ test('No9 chi tiết bỏ phản hồi khách cũ và lấy hai thẻ từ lịc
   assert.match(page.html(), /Khách hàng chưa có đơn hàng/)
 })
 
+test('No9 tô đỏ hẹn khi qua nửa đêm theo giờ server mà không tải lại lịch sử', async t => {
+  let elapsed = 0
+  let historyReads = 0
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  t.mock.method(performance, 'now', () => elapsed)
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    getCustomerDetail: async () => ({ data: detailFixture(1, 'Khách có hẹn') }),
+    request: async () => {
+      historyReads++
+      return { data: { ...historyData, server_time: '2026-12-26 23:59:59', next_contact_at: '2026-12-27 09:00:00' } }
+    },
+  }, '#customer?id=1', undefined, true)
+  assert.match(page.html(), /Hẹn tiếp theo<\/dt><dd[^>]*>2026-12-27 09:00:00/)
+  assert.doesNotMatch(page.html(), /class="due"/)
+  elapsed = 2000
+  t.mock.timers.tick(elapsed)
+  await nextTick()
+  assert.match(page.html(), /class="due">2026-12-27 09:00:00/)
+  assert.equal(historyReads, 1)
+})
+
 test('No9 chi tiết trả khách ngoài chủ về danh sách mà không mở lịch sử', async t => {
   let historyReads = 0
   const page = await mountNo9(t, {
@@ -306,6 +328,29 @@ test('No9 thử lại khi API chi tiết thiếu ngày tạo', async t => {
   assert.match(page.html(), /Khách đã tải/)
   assert.doesNotMatch(page.html(), /Chưa thể tải chi tiết khách hàng/)
 })
+
+for (const [field, value] of [
+  ['revenue', undefined], ['paid', null], ['outstanding', ''], ['order_count', 'abc'],
+]) {
+  test('No9 cho thử lại khi ' + field + ' không hợp lệ và chấp nhận số liệu bằng 0', async t => {
+    const detail = detailFixture(1, 'Khách chưa có đơn')
+    const invalid = { ...detail.totals, [field]: value }
+    if (value === undefined) delete invalid[field]
+    let data = { ...detail, totals: invalid }
+    const page = await mountNo9(t, {
+      getSession: async () => userSession,
+      getCustomerDetail: async () => ({ data }),
+      request: async () => ({ data: historyData }),
+    }, '#customer?id=1', undefined, true)
+    assert.match(page.html(), /Chưa thể tải chi tiết khách hàng/)
+    assert.doesNotMatch(page.html(), /NaN|Khách chưa có đơn/)
+    data = detail
+    findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại')).props.onClick()
+    await settleNo9()
+    assert.match(page.html(), /Doanh thu<\/dt><dd>0 đ<\/dd>/)
+    assert.doesNotMatch(page.html(), /Chưa thể tải chi tiết khách hàng|NaN/)
+  })
+}
 
 test('No9 bỏ hai thẻ hẹn cũ khi mất phản hồi xóa và thử lại chỉ tải lịch sử', async t => {
   const calls = []

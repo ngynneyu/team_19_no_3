@@ -135,12 +135,6 @@ async function refresh(method = 'GET', fields = {}) {
         : 'Chưa xóa. Vui lòng kiểm tra lịch sử và xác nhận xóa lại nếu cần.'
     }
     pendingDeleteId = null
-    if (!props.creating) {
-      emit('synced', {
-        customer_id, last_activity_at: data.last_activity_at, next_contact_at: data.next_contact_at,
-        ...(props.embedded ? { today: data.server_time.slice(0, 10) } : {}),
-      })
-    }
   } catch (error) {
     if (signal.aborted) return
     const status = error.kind === 'http' ? error.status : null
@@ -169,6 +163,15 @@ function remove(item) {
     refresh('DELETE', { id: item.id })
   }
 }
+
+// Refresh No9's cards on a new history snapshot or a server date change.
+watch([history, () => props.embedded ? now.value.slice(0, 10) : null], ([data, today]) => {
+  if (props.creating || !data || data.customer_id !== props.customer_id) return
+  emit('synced', {
+    customer_id: data.customer_id, last_activity_at: data.last_activity_at, next_contact_at: data.next_contact_at,
+    ...(props.embedded ? { today } : {}),
+  })
+})
 
 watch(() => props.customer_id, () => {
   pendingDeleteId = null

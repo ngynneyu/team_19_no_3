@@ -18,6 +18,15 @@ function money(amount) {
   return formatMoney.format(amount) + ' đ'
 }
 
+function validTotals(totals) {
+  // MySQL returns whole đồng amounts as DECIMAL strings, including large sums.
+  return ['order_count', 'revenue', 'paid', 'outstanding'].every(field => {
+    const value = totals?.[field]
+    if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0
+    return typeof value === 'string' && /^\d+$/.test(value) && Number.isFinite(Number(value))
+  })
+}
+
 function mailAddress(email) {
   return 'mailto:' + encodeURIComponent(email).replace('%40', '@')
 }
@@ -36,7 +45,7 @@ async function load() {
     const { data } = await api.getCustomerDetail(props.customerId, { signal })
     if (signal.aborted) return
     if (data?.customer?.id !== props.customerId || typeof data.customer.created !== 'string'
-      || !data.totals || !Array.isArray(data.orders) || !/^\d{4}-\d{2}-\d{2}$/.test(data.today)) {
+      || !validTotals(data.totals) || !Array.isArray(data.orders) || !/^\d{4}-\d{2}-\d{2}$/.test(data.today)) {
       throw new Error('Invalid customer detail response')
     }
     detail.value = data
