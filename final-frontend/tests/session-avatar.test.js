@@ -227,6 +227,41 @@ const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
 
 for (const [hash, expected] of [['#orders/new', 'new'], ['#orders/edit?id=42', '42']]) {
+  for (const phase of ['pending', 'failed']) {
+    test(hash + ' Back về danh sách khi kiểm tra phiên ' + phase + ' chờ xác minh mới', async t => {
+      const old = Promise.withResolvers()
+      const destination = Promise.withResolvers()
+      let session = { data: { role: 'user', name: 'A', session_marker: 'a' } }
+      const page = await mountNo9(t, { getSession: async () => session }, hash)
+      session = old.promise
+      page.events.focus()
+      if (phase === 'failed') old.reject(new ApiError('network', { message: 'Offline' }))
+      await settleNo9()
+      session = destination.promise
+      page.win.location.hash = '#orders'
+      const back = page.events.hashchange()
+      await nextTick()
+      const waiting = page.html()
+      old.resolve({ data: { role: 'user', name: 'A', session_marker: 'a' } })
+      destination.reject(new ApiError('http', { status: 500, message: 'Unavailable' }))
+      await back
+      await settleNo9()
+      assert.match(waiting, /Đang kiểm tra phiên/)
+      assert.match(page.html(), /Chưa thể kiểm tra phiên/)
+      assert.doesNotMatch(page.html(), /Order form|Email hoặc Login ID/)
+      session = { data: { role: 'user', name: 'B', session_marker: 'b' } }
+      const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+      await retry.props.onClick()
+      await settleNo9()
+      assert.equal(page.win.location.hash, '#orders')
+      page.win.location.hash = hash
+      await page.events.hashchange()
+      await settleNo9()
+      assert.match(page.html(), /Order form/)
+      assert.doesNotMatch(page.html(), /Thử lại/)
+    })
+  }
+
   test(hash + ' cùng mã phiên giữ nháp khi tên và avatar thay đổi', async t => {
     const profile = { role: 'user', name: 'An', avatar_url: null, session_marker: 'same' }
     const page = await mountNo9(t, { getSession: async () => ({ data: { ...profile } }) }, hash)

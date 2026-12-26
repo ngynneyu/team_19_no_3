@@ -333,9 +333,12 @@ function enforceRouteAccess(route) {
 async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
-  orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
-  const changed = parsed.route !== currentRoute.value || id !== recordId.value
+  const changed = parsed.route !== prevRoute || id !== recordId.value
+  const nextCustomer = orderSelection(parsed)
+  const leavingUnverifiedOrder = verifyingOrder.value &&
+    (changed || nextCustomer !== orderCustomerId.value)
+  orderCustomerId.value = nextCustomer
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
   recordId.value = id
@@ -343,6 +346,12 @@ async function updateRoute() {
   if (changed) initialActivityPending.value = isActivityRoute.value
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
+  }
+  // Back must not render the old header alongside a new account's orders.
+  if (leavingUnverifiedOrder) {
+    currentAccount.value = null
+    bannerMessage.value = ''
+    return fetchCurrentSession(true)
   }
   // Back from the retry screen still needs a verified session at its destination.
   if (activitySessionError.value || (!currentAccount.value && formSessionState.value === 'failed')) {
@@ -395,6 +404,7 @@ async function handleRegisterLoggedIn(message) {
 
 async function fetchCurrentSession(sessionChanged = false) {
   // Back can change the route before No9's session check finishes.
+  const retryOnFailure = canRetrySession.value || formSessionState.value !== 'ready'
   const checkingActivity = isActivityRoute.value || activitySessionError.value || checkingActivitySession
   invalidatePendingSessionChecks()
   checkingActivitySession = checkingActivity
@@ -442,7 +452,7 @@ async function fetchCurrentSession(sessionChanged = false) {
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
-    } else if (canRetrySession.value && !logoutUnconfirmed) {
+    } else if ((retryOnFailure || canRetrySession.value) && !logoutUnconfirmed) {
       formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -607,7 +617,8 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
-  if (currentRoute.value === 'customers' && !loggingOut.value) {
+  if (!loggingOut.value && (currentRoute.value === 'customers' ||
+    (!currentAccount.value && formSessionState.value === 'failed'))) {
     await fetchCurrentSession(true)
     return
   }
@@ -665,7 +676,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError || (canRetrySession && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <div v-if="checkingSession || activitySessionError || (!currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>

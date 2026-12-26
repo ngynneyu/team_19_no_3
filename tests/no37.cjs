@@ -697,4 +697,42 @@ module.exports = async function testEdit({
     assert.equal(both(), unchanged)
     pass(screen + ' changed session offline/500 hides draft until retry, only B data, SQL unchanged')
   }
+
+  // Back after a failed focus check must verify the destination before mounting No11.
+  for (const [screen, hash] of [['No12', 'orders/new'], ['No13', editRoute]]) {
+    await signIn(1)
+    await page.goto(web + 'test-id.txt')
+    await go('orders')
+    await page.locator('a[href="#' + editRoute + '"]').waitFor()
+    await go(hash)
+    await fill('product_name', 'Draft before Back')
+    await signIn(2)
+    await failSession('500')
+    let listRequests = 0
+    const countList = req => {
+      if (req.url().startsWith(api + 'orders.php')) listRequests++
+    }
+    page.on('request', countList)
+    await page.route(sessionUrl, r => r.fulfill({
+      status: 500, headers,
+      json: { success: false, code: 500, message: 'Unavailable', data: null, errors: {} },
+    }), { times: 1 })
+    await page.goBack()
+    await page.waitForURL('**/#orders')
+    await see('Chưa thể kiểm tra phiên đăng nhập')
+    await verifyHidden()
+    assert.equal(await page.locator('table, .search-form').count(), 0)
+    assert.equal(listRequests, 0)
+    page.off('request', countList)
+    if (screen === 'No13') await shot('15-back-session-retry')
+    await button('Thử lại')
+    await page.getByRole('button', { name: 'Tài khoản của Review Test', exact: true }).waitFor()
+    await see('User B No37')
+    assert.equal(await page.locator('a[href="#' + editRoute + '"]').count(), 0)
+    await page.locator('a[href="#orders/edit?id=' + foreign + '"]').click()
+    assert.equal(await el('product_name').inputValue(), 'User B No37')
+    assert.equal(await page.getByRole('button', { name: 'Thử lại' }).count(), 0)
+    assert.equal(both(), unchanged)
+    pass(screen + ' Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged')
+  }
 }
