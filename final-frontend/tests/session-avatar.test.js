@@ -11,6 +11,10 @@ const { createApp: createHeadlessApp } = createRenderer({
     el.props[key] = nextValue
   },
   insert(child, parent, anchor) {
+    // Like DOM insertBefore, moving a cached Vue node detaches it from the previous parent.
+    const old = child.parentNode?.children
+    const from = old?.indexOf(child)
+    if (from >= 0) old.splice(from, 1)
     child.parentNode = parent
     const idx = anchor ? parent.children.indexOf(anchor) : -1
     if (idx >= 0) parent.children.splice(idx, 0, child)
@@ -223,6 +227,51 @@ const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
 
 for (const [hash, expected] of [['#orders/new', 'new'], ['#orders/edit?id=42', '42']]) {
+  test(hash + ' cùng mã phiên giữ nháp khi tên và avatar thay đổi', async t => {
+    const profile = { role: 'user', name: 'An', avatar_url: null, session_marker: 'same' }
+    const page = await mountNo9(t, { getSession: async () => ({ data: { ...profile } }) }, hash)
+    const editor = () => findNode(page.root, node => node.text === 'Order form ' + expected)
+    const original = editor()
+    assert.ok(original)
+    profile.name = 'Bình'
+    page.events.focus()
+    await settleNo9()
+    assert.ok(editor() === original)
+    profile.avatar_url = '/web/avatar/new.png'
+    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'profile' })
+    await settleNo9()
+    assert.ok(editor() === original)
+  })
+
+  for (const failure of ['offline', '500']) {
+    test(hash + ' ẩn nháp khi kiểm tra phiên lỗi ' + failure + ' và chỉ khôi phục đúng phiên', async t => {
+      const pending = Promise.withResolvers()
+      const initial = { data: { role: 'user', name: 'An', session_marker: 'a' } }
+      let session = initial
+      const page = await mountNo9(t, { getSession: async () => session }, hash)
+      const editor = () => findNode(page.root, node => node.text === 'Order form ' + expected)
+      const original = editor()
+      assert.ok(original)
+      session = pending.promise
+      page.events.focus()
+      await nextTick()
+      assert.ok(!editor())
+      assert.match(page.html(), /Đang kiểm tra phiên/)
+      pending.reject(failure === '500'
+        ? new ApiError('http', { status: 500, message: 'Unavailable' })
+        : new ApiError('network', { message: 'Offline' }))
+      await settleNo9()
+      assert.ok(!editor())
+      assert.match(page.html(), /Chưa xác nhận được phiên/)
+      session = failure === '500' ? initial : { data: { ...initial.data, session_marker: 'b' } }
+      const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+      await retry.props.onClick()
+      await settleNo9()
+      assert.ok(editor())
+      assert.equal(editor() === original, failure === '500')
+    })
+  }
+
   test(hash + ' chỉ mở lại form khi đổi phiên dù hai tài khoản trùng thông tin hiển thị', async t => {
     const profile = { role: 'user', name: 'Nguyễn An', avatar_url: null, last_login: '2026-12-26 10:00' }
     let marker = 'session-a'

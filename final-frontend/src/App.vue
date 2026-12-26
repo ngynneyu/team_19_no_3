@@ -54,6 +54,7 @@ const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.v
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
+const verifyingOrder = computed(() => isOrderFormRoute.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 const PENDING_LOGOUT_KEY = 'crm_pending_logout'
@@ -156,14 +157,16 @@ async function syncActiveSession(forceAccountReset = false) {
       // A late check after No9 has shown login must not reopen the old workspace.
       if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
       const prev = currentAccount.value
+      // Display fields can change without a new login. Never unlock a marked
+      // order session using a response that lacks the user marker.
+      const markedUser = prev.role === 'user' && data.role === 'user' && prev.session_marker
+      if (markedUser && !data.session_marker) return false
       const accountChanged =
         forceAccountReset ||
-        !prev ||
         prev.role !== data.role ||
         prev.session_marker !== data.session_marker ||
-        prev.name !== data.name ||
-        prev.avatar_url !== data.avatar_url ||
-        prev.last_login !== data.last_login
+        (!markedUser && (prev.name !== data.name ||
+          prev.avatar_url !== data.avatar_url || prev.last_login !== data.last_login))
 
       currentAccount.value = data
 
@@ -523,16 +526,19 @@ async function handleLogout() {
 }
 
 function onVisibilityOrFocus() {
-  if (document.visibilityState === 'visible') {
-    syncActiveSession()
+  if (document.visibilityState !== 'visible') return
+  if (isOrderFormRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
+    return recheckFormSession()
   }
+  return syncActiveSession()
 }
 
 async function recheckFormSession() {
   const check = ++formSessionCheck
   formSessionState.value = 'checking'
   invalidatePendingSessionChecks()
-  const verified = await syncActiveSession(true)
+  const preserveByMarker = isOrderFormRoute.value && currentAccount.value?.session_marker
+  const verified = await syncActiveSession(!preserveByMarker)
   if (check === formSessionCheck) {
     formSessionState.value = verified ? 'ready' : 'failed'
   }
@@ -671,6 +677,7 @@ onBeforeUnmount(() => {
 
   <div v-else-if="currentAccount" class="app-workspace">
     <AppHeader
+      v-if="!verifyingOrder"
       :account="currentAccount"
       :active-route="currentRoute"
       :logging-out="loggingOut"
@@ -680,7 +687,7 @@ onBeforeUnmount(() => {
     <div v-if="customerMissing && currentRoute === 'customers' && !bannerMessage" class="workspace-banner">
       <p class="banner banner--error" role="alert">Không tìm thấy khách hàng.</p>
     </div>
-    <div v-else-if="bannerMessage" class="workspace-banner">
+    <div v-else-if="bannerMessage && !verifyingOrder" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerMessage }}
       </p>
@@ -714,10 +721,14 @@ onBeforeUnmount(() => {
         <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
         <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
       </main>
-      <OrderCreate v-else-if="isOrderFormRoute" :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])"
-        :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
+      <!-- Keep the draft off the page until verified. A new identity or route destroys the cache. -->
+      <KeepAlive v-if="isOrderFormRoute && !loggingOut"
+        :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
+        <OrderCreate v-if="formSessionState === 'ready'"
+          :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
+      </KeepAlive>
       <CustomerForm
-        v-else-if="!isEditRoute || recordId !== null"
+        v-else-if="!loggingOut && formSessionState === 'ready' && (!isEditRoute || recordId !== null)"
         :key="`${sessionVersion}-${currentRoute}-${recordId}`"
         :customer-id="isEditRoute ? recordId : null"
         @access-denied="handleAccessDenied"

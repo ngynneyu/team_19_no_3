@@ -628,4 +628,73 @@ module.exports = async function testEdit({
   await page.waitForFunction(() => document.querySelector('#product_name')?.value === '')
   assert.equal(await el('customer_id').locator('option[value="1"]').count(), 1)
   pass('No12 focus without storage event clears prior draft and reloads customers for current account')
+
+  const sessionUrl = api + 'session.php'
+  const verifyHidden = async () => {
+    assert.equal(await page.locator('fieldset, header').count(), 0)
+    assert.ok(!(await page.locator('body').innerText()).includes('Review Test'))
+  }
+  const failSession = async (failure) => {
+    let release
+    const held = new Promise(resolve => { release = resolve })
+    await page.route(sessionUrl, async r => {
+      await held
+      if (failure === 'offline') return r.abort()
+      await r.fulfill({
+        status: 500, headers,
+        json: { success: false, code: 500, message: 'Unavailable', data: null, errors: {} },
+      })
+    }, { times: 1 })
+    const pending = page.waitForRequest(sessionUrl)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await pending
+    try {
+      await see('Đang kiểm tra phiên đăng nhập')
+      await verifyHidden()
+    } finally {
+      release()
+    }
+    await see('Chưa xác nhận được phiên đăng nhập')
+    await verifyHidden()
+    await page.getByRole('button', { name: 'Thử lại' }).waitFor()
+  }
+  const unchanged = both()
+  for (const [screen, hash] of [['No12', 'orders/new'], ['No13', editRoute]]) {
+    if (screen === 'No13') {
+      await signIn(1)
+      await page.goto(web + 'test-id.txt')
+      await go(hash)
+      await see('Sửa đơn hàng DH000049')
+    }
+    const draft = 'Bản nháp ' + screen
+    await fill('product_name', draft)
+    const marker = (await http(ctx, sessionUrl)).data.session_marker
+    const name = 'Review Test ' + screen
+    sql("UPDATE users SET name='" + name + "', avatar='profile-" + screen + ".png' WHERE id=1")
+    await focus()
+    await page.getByRole('button', { name: 'Tài khoản của ' + name, exact: true }).waitFor()
+    assert.equal((await http(ctx, sessionUrl)).data.session_marker, marker)
+    assert.equal(await el('product_name').inputValue(), draft)
+    await failSession('offline')
+    await button('Thử lại')
+    assert.equal(await el('product_name').inputValue(), draft)
+    assert.equal(page.url(), web + '#' + hash)
+    pass(screen + ' same session keeps draft on profile change and offline retry')
+
+    await signIn(2)
+    for (const failure of ['offline', '500']) await failSession(failure)
+    if (screen === 'No13') await shot('14-session-check-failed')
+    await button('Thử lại')
+    if (screen === 'No13') {
+      await page.waitForURL('**/#orders')
+      await see('User B No37')
+      assert.equal(await page.locator('fieldset').count(), 0)
+    } else {
+      assert.equal(await el('product_name').inputValue(), '')
+      assert.equal(await el('customer_id').locator('option[value="1"]').count(), 0)
+      assert.equal(await el('customer_id').locator('option[value="25"]').count(), 1)
+    }
+    assert.equal(both(), unchanged)
+    pass(screen + ' changed session offline/500 hides draft until retry, only B data, SQL unchanged')
+  }
 }
