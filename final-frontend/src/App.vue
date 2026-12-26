@@ -415,6 +415,9 @@ async function updateRoute() {
   if (parsed.route === 'activate') {
     needsSessionCheckAfterActivate = true
     invalidatePendingSessionChecks()
+    // The interrupted form check must not mark a later visit as failed.
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
     checkingSession.value = false
     activitySessionError.value = false
     return
@@ -726,10 +729,6 @@ async function onStorageSync(event) {
     await fetchCurrentSession(true)
     return
   }
-  if (checkingSession.value && currentRoute.value === 'orders/new') {
-    await fetchCurrentSession(true)
-    return
-  }
   if (isEditRoute.value && (checkingSession.value || !currentAccount.value) && !loggingOut.value) {
     await fetchCurrentSession()
     return
@@ -753,6 +752,13 @@ async function onStorageSync(event) {
     if (currentRoute.value !== 'register' && !activityLoginReason) {
       clearErrors()
     }
+  }
+  // A tab change supersedes the pending session read, including on exit from #activate.
+  if (checkingSession.value && !loggingOut.value) {
+    await fetchCurrentSession(true)
+    return
+  }
+  if (!currentAccount.value) {
     await syncGuestSession()
     return
   }

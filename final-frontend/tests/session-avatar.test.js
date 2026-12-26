@@ -2594,6 +2594,8 @@ async function setupNo4DeferredAuthHarness(t, { initialHash, initialSessionMode,
       AppHeader: stub,
       CustomerList: stub,
       OrderList: stub,
+      OrderCreate: defineComponent({ render: () => h('div', 'Order form') }),
+      CustomerForm: defineComponent({ render: () => h('div', 'Customer form') }),
       ActivateAccount: ActivateProbe,
       apiModule: { ...apiModule, api: apiStub },
     }
@@ -2750,7 +2752,58 @@ test('No4 #activate không bị unmount khi api.login() đến muộn và kiểm
   assert.equal(ctx.appState.currentAccount.value?.role, 'user')
 })
 
+for (const route of ['orders/new', 'customers/new']) {
+  test(`No4 quay lại ${route} sau khi ngắt kiểm phiên vẫn mở được form`, async (t) => {
+    const ctx = await setupNo4DeferredAuthHarness(t, {
+      initialHash: `#${route}`,
+      initialSessionMode: 'user',
+      id: `no4-return-${route}`,
+    })
+    const stale = Promise.withResolvers()
+    ctx.setSessionMode(stale.promise)
+    const pending = ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'change' })
+    await ctx.flush()
+    assert.equal(ctx.appState.formSessionState.value, 'checking')
+
+    ctx.win.location.hash = '#activate?token=tok_interrupt'
+    await ctx.listeners.hashchange()
+    await ctx.flush()
+    stale.resolve({ data: { role: 'user', name: 'Previous' } })
+    await pending
+
+    ctx.setSessionMode('user')
+    ctx.win.location.hash = `#${route}`
+    await ctx.listeners.hashchange()
+    await ctx.flush()
+    assert.equal(ctx.appState.currentAccount.value?.name, 'User A')
+    assert.equal(ctx.appState.currentRoute.value, route)
+    assert.equal(ctx.appState.formSessionState.value, 'ready')
+    assert.match(serializeNode(ctx.rootEl), route === 'orders/new' ? /Order form/ : /Customer form/)
+  })
+}
+
 for (const exit of ['goLogin', 'goRegister']) {
+  test(`No4 ${exit}: đăng xuất ở tab khác khi rời #activate vô hiệu hóa phiên cũ`, async (t) => {
+    const ctx = await setupNo4DeferredAuthHarness(t, {
+      initialHash: '#activate?token=tok_exit',
+      initialSessionMode: '401',
+      id: `no4-tab-logout-${exit}`,
+    })
+    const stale = Promise.withResolvers()
+    ctx.setSessionMode(stale.promise)
+    ctx[exit]()
+    await ctx.flush()
+    assert.equal(ctx.appState.checkingSession.value, true)
+
+    ctx.setSessionMode('401')
+    await ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'logout' })
+    stale.resolve({ data: { role: 'user', name: 'Previous' } })
+    await ctx.flush()
+    assert.equal(ctx.appState.currentAccount.value, null)
+    assert.equal(ctx.appState.checkingSession.value, false)
+    assert.equal(ctx.appState.currentRoute.value, exit === 'goLogin' ? 'home' : 'register')
+  })
+
   test(`No4 ${exit}: 401 cũ khi rời #activate không xóa phiên vừa đăng nhập`, async (t) => {
     const ctx = await setupNo4DeferredAuthHarness(t, {
       initialHash: '',
