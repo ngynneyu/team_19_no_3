@@ -424,6 +424,8 @@ async function updateRoute() {
     clearErrors()
   }
   if (parsed.route === 'activate') {
+    // The workspace banner can name an account that changes while activation is open.
+    bannerMessage.value = ''
     needsSessionCheckAfterActivate = true
     invalidatePendingSessionChecks()
     // The interrupted form check must not mark a later visit as failed.

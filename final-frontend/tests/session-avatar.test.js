@@ -2971,6 +2971,35 @@ for (const route of ['orders/new', 'orders/edit', 'customers/new']) {
   })
 }
 
+test('No4 quay lại orders/edit sau khi đổi phiên không hiện tên tài khoản cũ', async (t) => {
+  const hash = '#orders/edit?id=42'
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: hash,
+    initialSessionMode: 'user',
+    id: 'no4-return-order-sync-banner',
+  })
+  async function switchAccount(name) {
+    ctx.setSessionMode(Promise.resolve({ data: { role: 'user', name, session_marker: name } }))
+    await ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: name })
+    await ctx.flush()
+  }
+
+  await switchAccount('User B')
+  assert.match(serializeNode(ctx.rootEl), /đồng bộ sang tài khoản User B/)
+  ctx.win.location.hash = '#activate?token=tok_switch'
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  await switchAccount('User C')
+
+  ctx.win.location.hash = hash
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  assert.equal(ctx.appState.currentAccount.value?.name, 'User C')
+  assert.equal(ctx.appState.orderId.value, 42)
+  assert.match(serializeNode(ctx.rootEl), /Order form/)
+  assert.doesNotMatch(serializeNode(ctx.rootEl), /User B/)
+})
+
 for (const exit of ['goLogin', 'goRegister']) {
   test(`No4 ${exit}: đăng xuất ở tab khác khi rời #activate vô hiệu hóa phiên cũ`, async (t) => {
     const ctx = await setupNo4DeferredAuthHarness(t, {
