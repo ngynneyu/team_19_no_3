@@ -427,20 +427,40 @@ module.exports = async function testEdit({
   pass('E loading, delayed A response after B login → B list')
   await http(ctx, api + 'logout.php', {})
   await login(ctx, user(1))
+  const invalidId = await ctx.request.get(endpoint + '0')
+  assert.equal(invalidId.status(), 404)
+  assert.match(invalidId.headers()['cache-control'], /no-store/)
+  const archived = await extra('RETRY37')
+  const archivedFields = { customer_id: archived, payment_status: 4 }
+  const receiptForm = await open()
+  await post(receiptForm, 'validate', archivedFields)
+  const receipt = await post(receiptForm, 'update', archivedFields)
+  await save({ customer_id: lead })
+  const moved = row()
+  sql('DELETE FROM customers WHERE user_id=1 AND id=' + archived)
+  assert.deepEqual(await post(receiptForm, 'update', archivedFields), receipt)
+  await post(receiptForm, 'update', { ...archivedFields, quantity: 3 }, 409)
+  await post(receiptForm, 'update', { ...archivedFields, customer_id: lead }, 409)
+  assert.equal(row(), moved)
   const removed = await open()
   await post(removed, 'validate')
   sql('DELETE FROM orders WHERE user_id=1 AND id=' + id)
   await post(removed, 'update', {}, 404)
+  assert.deepEqual(await post(receiptForm, 'update', archivedFields), receipt)
+  await post(receiptForm, 'update', archivedFields, 409, endpoint + twin)
+  await http(ctx, url, { ...base, ...archivedFields, form_id: receiptForm.form_id, action: 'update' }, 'invalid', 403)
   assert.equal(row(), '')
-  pass('C deleted order 404 SQL 0')
+  pass('C invalid ID no-store, deleted order 404, saved receipt after customer/order deletion 200, changes 409, CSRF 403, SQL 0')
 
   // Test both endpoints at the exact limits after trimming, including SQL NULL.
   let target = api + 'order-create.php'
   for (const action of ['create', 'update']) {
     const f = (await http(ctx, target)).data
     const name = 'A  B' + 'ế'.repeat(196)
-    const note = action === 'create' ? ' \t\n ' : '  ' + 'ộ'.repeat(1000) + '  '
-    const fields = { product_name: '  ' + name + '  ', note, customer_id: lead, payment_status: 4 }
+    const note = action === 'create' ? ' \t\n\u00a0 ' : '\u00a0' + 'ộ'.repeat(1000) + '\u3000'
+    const fields = { product_name: ' \u00a0' + name + '\u00a0 ', note, customer_id: lead, payment_status: 4 }
+    const overflow = await post(f, 'validate', { paid_amount: '9223372036854775808' }, 422, target)
+    assert.deepEqual(Object.keys(overflow.errors), ['paid_amount'])
     const preview = (await post(f, 'validate', fields, 200, target)).data
     assert.equal(preview.product_name, name)
     assert.equal(preview.note, action === 'create' ? null : 'ộ'.repeat(1000))
@@ -451,7 +471,7 @@ module.exports = async function testEdit({
         saved.data.id,
     )
     assert.equal(result, ['200', action === 'create' ? 'NULL' : '1000', 'A  B'].join('\t'))
-    pass(action + ' trim before validation, internal spaces preserved, SQL lengths and prefix ' + result)
+    pass(action + ' NBSP trim, overflow errors.paid_amount 422, internal spaces preserved, SQL lengths and prefix ' + result)
   }
 
   // Reload in a new document under user 1 after the cross-tab test.
@@ -753,29 +773,34 @@ module.exports = async function testEdit({
   assert.equal(both(), unchanged)
   pass('No13 Back after 500 with Admin shows local login, Admin session retained, wrong_role 403')
 
-  // Deliver the other tab's storage event only after the real edit API has denied access.
-  await tab.goto(web + 'test-id.txt')
-  await signIn(1)
-  await page.goto(web + 'test-id.txt')
-  await go(editRoute)
-  await fill('product_name', 'Private draft')
-  await http(ctx, api + 'logout.php', {})
-  await login(ctx, 'admin001')
-  const denied = page.waitForResponse(editUrl)
-  await button('Xác nhận')
-  const response = await denied
-  assert.equal(response.status(), 403)
-  assert.equal((await response.json()).errors.reason, 'wrong_role')
-  await el('identifier').waitFor()
-  const synced = page.waitForResponse(sessionUrl)
-  await tab.evaluate(() => localStorage.setItem('crm_t2_session_sync_ts', String(Date.now())))
-  assert.equal((await (await synced).json()).data.role, 'admin')
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  assert.ok(await el('identifier').isVisible())
-  assert.equal(await page.locator('.app-workspace, .app-header, #product_name').count(), 0)
-  await see('Vui lòng đăng nhập bằng tài khoản User.')
-  assert.equal((await http(ctx, sessionUrl)).data.role, 'admin')
-  assert.equal(both(), unchanged)
-  await shot('17-admin-late-sync')
-  pass('No13 edit API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged')
+  for (const [screen, hash, endpointUrl] of [
+    ['No13', editRoute, editUrl],
+    ['No12', 'orders/new', api + 'order-create.php'],
+  ]) {
+    // Deliver the other tab's storage event only after the order API has denied access.
+    await tab.goto(web + 'test-id.txt')
+    await signIn(1)
+    await page.goto(web + 'test-id.txt')
+    await go(hash)
+    await fill('product_name', 'Private draft')
+    await http(ctx, api + 'logout.php', {})
+    await login(ctx, 'admin001')
+    const denied = page.waitForResponse(endpointUrl)
+    await button('Xác nhận')
+    const response = await denied
+    assert.equal(response.status(), 403)
+    assert.equal((await response.json()).errors.reason, 'wrong_role')
+    await el('identifier').waitFor()
+    const synced = page.waitForResponse(sessionUrl)
+    await tab.evaluate(() => localStorage.setItem('crm_t2_session_sync_ts', String(Date.now())))
+    assert.equal((await (await synced).json()).data.role, 'admin')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.ok(await el('identifier').isVisible())
+    assert.equal(await page.locator('.app-workspace, .app-header, #product_name').count(), 0)
+    await see('Vui lòng đăng nhập bằng tài khoản User.')
+    assert.equal((await http(ctx, sessionUrl)).data.role, 'admin')
+    assert.equal(both(), unchanged)
+    if (screen === 'No13') await shot('17-admin-late-sync')
+    pass(screen + ' API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged')
+  }
 }

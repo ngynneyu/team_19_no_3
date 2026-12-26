@@ -11,6 +11,7 @@ api_init();
 $method = require_method(['GET', 'POST']);
 $userId = (int) require_user_auth(db())['id'];
 $orders = new OrderModel(db());
+header('Cache-Control: no-store');
 
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1, 'max_range' => 2147483647],
@@ -18,11 +19,18 @@ $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, [
 if (!$id) {
     throw new ApiException(404, 'Không tìm thấy đơn hàng.');
 }
-header('Cache-Control: no-store');
 if ($method === 'POST') {
     require_csrf_token();
 }
-$order = $orders->forEdit($userId, $id);
+$body = $method === 'GET' ? $_GET : read_json_body();
+$formId = $body['form_id'] ?? null;
+$saved = is_string($formId) ? ($_SESSION['order_edits'][$formId] ?? null) : null;
+$matches = ($saved['id'] ?? null) === $id && $saved['user_id'] === $userId;
+// A completed update returns its session receipt even if the underlying rows are gone.
+$replay = $method === 'POST' && $matches && isset($saved['result']);
+if (!$replay) {
+    $order = $orders->forEdit($userId, $id);
+}
 if ($method === 'GET' && !isset($_GET['form_id'])) {
     $formId = bin2hex(random_bytes(16));
     $forms = array_slice($_SESSION['order_edits'] ?? [], -19, null, true);
@@ -34,10 +42,7 @@ if ($method === 'GET' && !isset($_GET['form_id'])) {
     ]);
 }
 
-$body = $method === 'GET' ? $_GET : read_json_body();
-$formId = $body['form_id'] ?? null;
-if (!is_string($formId) || ($_SESSION['order_edits'][$formId]['id'] ?? null) !== $id
-    || $_SESSION['order_edits'][$formId]['user_id'] !== $userId) {
+if (!$matches) {
     throw new ApiException(409, 'Biểu mẫu đã hết hiệu lực. Vui lòng mở lại biểu mẫu.');
 }
 if ($method === 'GET') {
@@ -51,8 +56,9 @@ if (!in_array($action, ['validate', 'update'], true)) {
 // Keep the PHP session lock through commit and receipt storage, including client disconnects.
 ignore_user_abort(true);
 $form = &$_SESSION['order_edits'][$formId];
-$values = order_input($body, fn(int $customer) => $orders->hasCustomer($userId, $customer));
-if (isset($form['result'])) {
+// Replays must match every normalized field, including the previously authorized customer.
+$values = order_input($body, fn(int $customer) => $replay || $orders->hasCustomer($userId, $customer));
+if ($replay) {
     if ($action !== 'update' || $values !== $form['values']) {
         throw new ApiException(409, 'Biểu mẫu này đã được lưu.');
     }

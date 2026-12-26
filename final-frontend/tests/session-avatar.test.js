@@ -228,26 +228,28 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
 
-test('No13 403 wrong_role trước thông báo Admin muộn vẫn giữ đăng nhập và nhận phiên User mới', async t => {
-  let session = userSession
-  const page = await mountNo9(t, { getSession: async () => session }, '#orders/edit?id=42')
-  const editor = findNode(page.root, node => node.props?.onAccessDenied)
-  session = { data: { role: 'admin', login_id: 'admin' } }
-  editor.props.onAccessDenied('Chỉ dành cho User.', 'wrong_role')
-  await settleNo9()
-  assert.match(page.html(), /Email hoặc Login ID/)
-  const notify = async value => {
-    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: value })
+for (const [screen, hash] of [['No12', '#orders/new'], ['No13', '#orders/edit?id=42']]) {
+  test(screen + ' 403 wrong_role trước thông báo Admin muộn vẫn giữ đăng nhập và nhận phiên User mới', async t => {
+    let session = userSession
+    const page = await mountNo9(t, { getSession: async () => session }, hash)
+    const editor = findNode(page.root, node => node.props?.onAccessDenied)
+    session = { data: { role: 'admin', login_id: 'admin' } }
+    editor.props.onAccessDenied('Chỉ dành cho User.', 'wrong_role')
     await settleNo9()
-  }
-  await notify('admin')
-  assert.match(page.html(), /Chỉ dành cho User/)
-  assert.match(page.html(), /Email hoặc Login ID/)
-  assert.doesNotMatch(page.html(), /Trang chủ Quản trị viên|Order form/)
-  session = { data: { role: 'user', name: 'User B' } }
-  await notify('user')
-  assert.match(page.html(), /Trang chủ Nhân viên/)
-})
+    assert.match(page.html(), /Email hoặc Login ID/)
+    const notify = async value => {
+      await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: value })
+      await settleNo9()
+    }
+    await notify('admin')
+    assert.match(page.html(), /Chỉ dành cho User/)
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Trang chủ Quản trị viên|Order form/)
+    session = { data: { role: 'user', name: 'User B' } }
+    await notify('user')
+    assert.match(page.html(), /Trang chủ Nhân viên/)
+  })
+}
 
 for (const mode of ['F5', 'focus', 'storage', 'Back']) {
   test('No13 ' + mode + ' gặp Admin thì hiện đăng nhập cục bộ và giữ phiên tab kia', async t => {

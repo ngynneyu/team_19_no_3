@@ -30,6 +30,9 @@ function order_input(array $body, callable $ownsCustomer): array
         } elseif ((!is_string($raw) && !is_int($raw)) || !preg_match($pattern, (string) $raw)
             || (int) $raw < $min || (int) $raw > $max) {
             $errors[$key] = $invalid;
+        } elseif ($key === 'paid_amount' && ltrim((string) (int) $raw, '-0') !== ltrim((string) $raw, '-0')) {
+            // A decimal outside PHP's integer range is clamped on cast.
+            $errors[$key] = $invalid;
         } else {
             $values[$key] = (int) $raw;
         }
@@ -55,10 +58,7 @@ function order_input(array $body, callable $ownsCustomer): array
             $errors[$key] = 'Giá trị không hợp lệ.';
             continue;
         }
-        $raw = trim($raw);
-        if (preg_match('/\A\s+\z/u', $raw)) {
-            $raw = '';
-        }
+        $raw = preg_replace('/\A[\s\x00]+|[\s\x00]+\z/u', '', $raw);
         if ($key === 'product_name' && $raw === '') {
             $errors[$key] = 'Hãy nhập tên sản phẩm.';
         } elseif (mb_strlen($raw, 'UTF-8') > $limit) {

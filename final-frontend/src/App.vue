@@ -145,7 +145,7 @@ function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
     (checkingActivitySession || localLoginReason)
-  if (currentRoute.value !== 'orders/edit' && !starting && !leftDuringCheck) return false
+  if (!isOrderFormRoute.value && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
   handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true
@@ -482,7 +482,7 @@ function customerNotFound() {
 
 function handleAccessDenied(message, reason) {
   // A role check or the order API can reject Admin before the storage event arrives.
-  if (currentRoute.value === 'orders/edit' && reason === 'wrong_role') localLoginReason = 'local'
+  if (isOrderFormRoute.value && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
