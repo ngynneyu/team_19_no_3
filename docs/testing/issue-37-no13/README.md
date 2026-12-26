@@ -24,21 +24,25 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 | Hồ sơ 3 | CI, PHP, Node | Lệnh và kết quả theo phiên bản |
 | Hồ sơ 4 | Biên bản #40 | Ảnh, HTTP/SQL và môi trường |
 | Hồ sơ 5 | PROGRESS, PR | Chờ duyệt, CI, Hưng review và merge |
-## Kết quả kiểm thử local ngày 24/12/2026
+
+## Kết quả kiểm thử local ngày 26/12/2026
 
 **Issue** [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) · Uyên · Hưng (@thqhpla15) review [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
 
-**Base** `323dce49d7a893a174b14d254d6ab4c90011258f` trên main, gồm [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61). **Commit đã kiểm thử** [bc94c33](https://github.com/ngynneyu/team_19_no_3/commit/bc94c3356d75cb8329b0c808a9b130d198fcd49d) trên nhánh `feature/37-edit-order`. Xem SHA mới nhất, bản ghép thử và kết quả CRM CI trong [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64). Chưa kiểm trên MySQL.
+**Base** `316caad1a21124e1d3c675d6a09f1f49451a843f` trên main, gồm #65 và #67. **Commit đã kiểm thử** [ee18d6f](https://github.com/ngynneyu/team_19_no_3/commit/ee18d6f73093077eb018b43bae6398fd59495817) trên nhánh `feature/37-edit-order`. Đã giữ xử lý đồng bộ phiên của No6, No12 và No13 khi ghép main. Xem SHA mới nhất, bản ghép thử và kết quả CRM CI trong [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64).
 
 Windows, PHP 8.6.0 PDO MySQL, MariaDB 10.4.32, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Chromium 151.0.7922.34. Dữ liệu giả. [Log HTTP/SQL](http-sql.txt) đánh số theo lần chạy cuối. [Kết quả SELECT](sql.txt) lấy từ hai truy vấn JOIN trước và sau khi sửa. [Ảnh kết quả SQL](08-sql.png) chụp tệp này trong Chromium.
 
 | Ca #37 | Dữ liệu và bước | Mong đợi | Thực tế | Kết quả và minh chứng |
 |---|---|---|---|---|
-| 1 · A/B | No7 tạo Lead 52, No12 tạo đơn hủy, mở mã từ No11. Đổi ngày, sản phẩm, SL, giá, ghi chú. Gửi mã DH999999, chủ 2 và tổng 7. Đổi khách ở ca 97. | Giữ một đơn, ID, mã, chủ và ngày tạo. Bỏ qua giá trị giả. Kiểm từng biên cả khi POST cuối. | ID 106, DH000056, chủ 1, tạo 12:54:38. 3 × 120.000 = 360.000. Tổng giả bị bỏ qua. Trống, ngày mai, ngày sai, số lẻ, độ dài và ngoài biên trả 422. 200/1.000 ký tự và 999.999.999.999 hợp lệ. | PASS 74–93, 97 · [Danh sách trước](00-list-before.png), [Form DB](01-form.png), [Vượt trần](03-limit.png), [Danh sách sau](06-list.png) |
+| 1 · A/B | No7 tạo Lead 52, No12 tạo đơn hủy, mở mã từ No11. Đổi ngày, sản phẩm, SL, giá, ghi chú. Gửi mã DH999999, chủ 2 và tổng 7. Đổi khách ở ca 97. | Giữ một đơn, ID, mã, chủ và ngày tạo. Bỏ qua giá trị giả. Kiểm từng biên cả khi POST cuối. | ID 106, DH000056, chủ 1, tạo 15:23:04. 3 × 120.000 = 360.000. Tổng giả bị bỏ qua. Trống, ngày mai, ngày sai, số lẻ, độ dài và ngoài biên trả 422. 200/1.000 ký tự và 999.999.999.999 hợp lệ. | PASS 74–93, 97 · [Danh sách trước](00-list-before.png), [Form DB](01-form.png), [Vượt trần](03-limit.png), [Danh sách sau](06-list.png) |
 | 2 · B | 2 × 100.000 đã thu 50.000, giảm còn 1 × 50.000. Thử tổng 0, số thu 0, bằng hoặc lớn hơn tổng. Đổi 2 → 3 → 2, lưu đủ, hủy, chưa thu. | Báo lỗi trên form sau kiểm tra từng trường. Xóa tiền ẩn, tính lại tiền đủ. | 422, giữ giá trị. Ô hiện lại trống. SQL trạng thái 3 lưu 50.000, 4 và 1 lưu 0. | PASS 76, 80–95 · [Lỗi giữ nháp](02-partial.png) |
-| 3 · C | Bỏ hủy, hủy lại, đổi sang Lead 53. Trigger BEFORE UPDATE báo lỗi trên khách đích, sau đó bỏ trigger và thử lại. Xóa khách hoặc đơn sau validate. | Chuyển một lần, rollback cả hai khi lỗi. Khách mất trả 422, đơn mất trả 404. | Khách 52 giữ 12:54:41. HTTP 500 giữ nguyên đơn và khách 53 loại 1, NULL. Gửi lại chuyển khách 53 lúc 12:54:48. Xóa trả 422 và 404, không tạo lại. | PASS 78, 94–98, 109 · [SQL](08-sql.png) |
+| 3 · C | Bỏ hủy, hủy lại, đổi sang Lead 53. Trigger BEFORE UPDATE báo lỗi trên khách đích, sau đó bỏ trigger và thử lại. Xóa khách hoặc đơn sau validate. | Chuyển một lần, rollback cả hai khi lỗi. Khách mất trả 422, đơn mất trả 404. | Khách 52 giữ 15:23:06. HTTP 500 giữ nguyên đơn và khách 53 loại 1, NULL. Gửi lại chuyển khách 53 lúc 15:23:11. Xóa trả 422 và 404, không tạo lại. | PASS 78, 94–98, 109 · [SQL](08-sql.png) |
 | 4 · D | Hai User cùng KH00001 và DH000049. Đổi ID, user_id, biểu mẫu, CSRF. Thử GET/POST thiếu phiên, logout, khóa, Admin. | Không đọc ghi chéo. 403 đúng lý do. | 404 như ID không tồn tại, sai form 409. B sửa được đơn B, đơn A giữ nguyên. 403 session_required, wrong_role, invalid_csrf. | PASS 99–106 · [HTTP/SQL](http-sql.txt) |
-| 5 · A/E | Sửa lại, bấm lưu hai lần, bỏ phản hồi sau commit, gửi với CSRF cũ, thử lại. Mất mạng, F5, đổi ID, giữ phản hồi A khi tab B đăng nhập. | Chưa ghi khi xác nhận, không ghi lặp, không lộ nháp. | Xác nhận chỉ đọc, SQL chưa đổi. Làm mới CSRF theo form ban đầu, nhận lại biên nhận. F5 tải DB, B về No11. 375px không tràn. | PASS 77–79, 94–95, 107–108 · [Xác nhận](04-preview.png), [Hoàn tất](05-success.png), [Mobile](07-mobile.png) |
+| 5 · A/E | Sửa lại, bấm lưu hai lần, bỏ phản hồi sau commit, gửi với CSRF cũ, thử lại. Mất mạng, F5, đổi ID, giữ phản hồi A khi tab B đăng nhập. | Chưa ghi khi xác nhận, không ghi lặp, không lộ nháp. | Xác nhận chỉ đọc, SQL chưa đổi. Làm mới CSRF theo form ban đầu, nhận lại biên nhận. F5 tải DB, B về No11. 375px không tràn. | PASS 77–79, 94–95, 107–108 · [Xác nhận](04-preview.png), [Hoàn tất](05-success.png) |
+| 5 · F5 | Ngắt request session.php hoặc trả HTTP 500 trên URL sửa. | Giữ URL, ẩn đơn khi chưa xác minh phiên. | Nút Thử lại mở đúng DH000049 mà không cần đăng nhập lại. | PASS 112–113 · [Lỗi kiểm tra phiên](09-session-retry.png) |
+| 5 · Lỗi phản hồi | Trả trang HTML 404 khi xác nhận, làm mới CSRF hoặc cập nhật. Sau đó thử lại. Mở ID đã xóa. | Chỉ về No11 khi API xác nhận đơn không tồn tại. | Giữ nháp hoặc xác nhận, SQL không đổi trước khi gửi lại thành công. JSON 404 thật về No11. | PASS 114–116, 118 · [Giữ nháp](10-draft-retry.png) |
+| 5 · Mobile | Tải lại DH000049 sau khi cập nhật. Đo khung ngoài ở 320, 360, 390, 430 và 375px. | Hai lề bằng nhau, dữ liệu từ DB. | Mỗi lề 16px. Bảo trì mở rộng, 2 × 100.000, thu 50.000. | PASS 117 · [Mobile 375px](07-mobile.png) |
 
 Mục 2 và 4 · Ca 3, 74–77, 80, 110–111 đạt. No12 và No13 hiển thị “Thành tiền tối đa 999.999.999.999 đồng.” dưới tổng khi nhập. Lỗi vượt trần giữ nguyên. PHP trim tên và ghi chú trước khi đo độ dài. Xác nhận hiển thị giá trị đã chuẩn hóa, Sửa lại giữ nguyên bản nháp. SQL xác nhận tên 200 ký tự giữ hai dấu cách giữa A và B, ghi chú trắng lưu NULL và ghi chú 1.000 ký tự được giữ đủ.
 
@@ -55,7 +59,7 @@ Vinh dùng liên kết `#orders/edit?id=${order.id}` từ dòng đơn của No9,
 Ví dụ POST và phản hồi đã ẩn thông tin phiên
 
 ```json
-{"action":"update","form_id":"<ẩn>","customer_id":52,"order_date":"2026-12-23","product_name":"Bảo trì mở rộng","quantity":3,"unit_price":120000,"payment_status":3,"paid_amount":"","note":"Đã nghiệm thu"}
+{"action":"update","form_id":"<ẩn>","customer_id":52,"order_date":"2026-12-25","product_name":"Bảo trì mở rộng","quantity":3,"unit_price":120000,"payment_status":3,"paid_amount":"","note":"Đã nghiệm thu"}
 ```
 ```json
 {"success":true,"code":200,"message":"Bạn đã cập nhật thành công đơn hàng.","data":{"id":106,"order_code":"DH000056"},"errors":{}}
@@ -85,19 +89,18 @@ node tests/no35.cjs
 git diff --check
 ```
 
-[Runner No12](../../../tests/no35.cjs) gọi [No13](../../../tests/no37.cjs) khi NO37=1. CLI tạo datadir ngẫu nhiên riêng cổng 33355. Trước khi nạp fixture, so sánh @@datadir và DATABASE() với cả hai PHP 18351, 18352 qua marker ở bản sao tạm. Vue build cổng 5173 cũng đối chiếu dấu riêng. FK bật. finally dừng tiến trình của lần chạy và dọn thư mục tạm kể cả khi lỗi. Ảnh chỉ ghi khi đặt NO37_SHOTS.
+[Runner No12](../../../tests/no35.cjs) gọi [No13](../../../tests/no37.cjs) khi NO37=1. CLI tạo datadir ngẫu nhiên riêng cổng 33355. Trước khi nạp fixture, so sánh @@datadir và DATABASE() với cả hai PHP 18351, 18352 qua marker ở bản sao tạm. Vue build cổng 5173 cũng đối chiếu dấu riêng. FK bật. finally dừng tiến trình của lần chạy và dọn thư mục tạm kể cả khi lỗi. Ảnh chỉ ghi khi đặt NO37_SHOTS. Chromium ẩn thanh cuộn gốc trong chế độ chụp để tránh cắt ảnh ở cạnh phải. Runner so sánh chiều rộng thực trong PNG với chiều rộng viewport, không thay đổi CSS.
 
 | Bộ local | Đạt / tổng |
 |---|---|
-| Browser + API + MariaDB | 111/111 gồm No12 74/74 (1–73, 110) và No13 37/37 (74–109, 111) |
-| Node | 192/192, không bỏ qua |
-| PHP helpers, activity, activity model | 53/53, 29/29, 3/3 |
-| PHP lint | 37/37 tệp |
-| SQL fixture 02, 03, 04 | 3/3 |
-| PHP auth_session, logout_home, register, forgot_password, customer_edit | 11/11, 6/6, 90/90, 90/90, 46/46 |
-| CORS OPTIONS và GET sai ID | 1/1 nhóm, 204 và 422 |
+| Browser + API + MariaDB | 118/118 gồm No12 74/74 (1–73, 110) và No13 44/44 (74–109, 111–118) |
+| Node | 195/195, không bỏ qua |
+| PHP helpers, activity, activity model | 63/63, 29/29, 3/3 |
+| PHP lint | 38/38 tệp |
 | npm ci, build, git diff --check | Đạt |
 
-Lần cập nhật mục 2 và 4 đạt 388/388 mục local (111 trình duyệt và API, 192 Node, 85 PHP), cùng 37 tệp lint và build. Các kết quả SQL fixture riêng, PHP integration và CORS ở bảng trên thuộc lần chạy trước trên 0cc5594, không cộng vào lần này. Hồi quy bổ sung chạy riêng bằng bộ dựng DB tạm No12. Trước khi tạo User rỗng cho browser có thể chạy ba file database/tests theo thứ tự 02, 03, 04 trên fixture mới. Lần chạy này đã gỡ riêng User rỗng do runner tạo trước khi kiểm SQL. Với PHP integration, sao chép final-api/tests vào API tạm, đổi cổng URL kiểm tra chặn HTTP của auth_session_test.php từ 8000 sang 18351 trong bản sao. Tạo test_db_marker và crm_test_marker cùng marker ngẫu nhiên theo [hướng dẫn DB](../../../database/README.md), đặt CRM_RUN_DB_TESTS=1, CRM_TEST_DB_MARKER, CRM_TEST_BASE_URL trỏ API tạm (logout_home dùng gốc host). Chạy PHP CLI lần lượt năm file *_test.php theo bảng. Không chạy trên DB đang dùng.
+Tổng 408/408 mục local (118 trình duyệt và API, 195 Node, 95 PHP), chưa cộng lint và build. Hai test Node kiểm tra tải lại phiên của cả No12 và No13. Playwright mô phỏng lỗi mạng và HTTP, sau đó gửi lại đến PHP và đối chiếu MariaDB thật trên môi trường tạm. Ảnh mobile lấy từ đơn đã lưu. Chuỗi kiểm thử HTML vẫn dùng riêng ở ca 107.
+
+CRM CI chạy riêng 5 job sau khi ghép main. Ngoài Vue và PHP, workflow kiểm SQL, tích hợp PHP và E2E T2 trên MySQL 8.4. Bộ No12/No13 ở trên dùng MariaDB local. Xem [workflow](../../../.github/workflows/ci.yml) và [lệnh chạy](../../../tests/ci/run.sh).
 
 **Chưa nghiệm thu chung T4.** [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review. GitHub tự đóng #37 khi PR được ghép vào main.
