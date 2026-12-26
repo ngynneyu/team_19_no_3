@@ -82,7 +82,7 @@ if [[ "$suite" == integration ]]; then
          CREATE TABLE crm_test_marker LIKE test_db_marker;
          INSERT INTO crm_test_marker SELECT * FROM test_db_marker"
   python3 tests/ci/mailpit.py
-  for suite_name in auth_session logout_home customer_edit forgot_password register activate; do
+  for suite_name in auth_session logout_home customer_edit forgot_password register activate admin_users; do
     file="$api/tests/${suite_name}_test.php"
     echo "Running ${file#"$api"/}"
     test -s "$file"
@@ -93,7 +93,7 @@ if [[ "$suite" == integration ]]; then
       customer_edit)
         grep -Fq 'No8 HTTP/SQL suite passed.' "$work/integration.txt"
         continue ;;
-      forgot_password|register|activate)
+      forgot_password|register|activate|admin_users)
         grep -Eq '^ALL PASSED: [1-9][0-9]* assertions on DB crm_ci' "$work/integration.txt"
         continue ;;
     esac
@@ -123,6 +123,17 @@ if [[ "$suite" == integration ]]; then
       throw new RuntimeException("Expected 422 JSON error for token.");
     }
   ' "$work/activate_422.json"
+  echo "Checking real HTTP entry point for No2 admin users (guest 403)"
+  users_status=$(curl -sS --max-time 5 -o "$work/users_403.json" -w '%{http_code}' http://127.0.0.1:8000/app/controller/users.php)
+  [[ "$users_status" == 403 ]] || { echo "Expected guest users.php 403, got $users_status" >&2; exit 1; }
+  php -r '
+    $body = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    if (($body["success"] ?? null) !== false || ($body["code"] ?? null) !== 403 || ($body["errors"]["reason"] ?? null) !== "session_required") {
+      throw new RuntimeException("Expected 403 session_required JSON on guest users.php.");
+    }
+  ' "$work/users_403.json"
+  users_post_status=$(curl -sS --max-time 5 -X POST -H 'Content-Type: application/json' -d '{"action":"lock","id":1}' -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/app/controller/users.php)
+  [[ "$users_post_status" == 403 ]] || { echo "Expected guest POST users.php 403, got $users_post_status" >&2; exit 1; }
 else
   cd tests
   test -s t2/t2.spec.js

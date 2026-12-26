@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import UserManagement from './components/UserManagement.vue'
 import ActivateAccount from './components/ActivateAccount.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
@@ -759,7 +760,7 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
-  if (!loggingOut.value && (currentRoute.value === 'customers' ||
+  if (!loggingOut.value && (currentRoute.value === 'customers' || currentRoute.value === 'users' ||
     (!currentAccount.value && formSessionState.value === 'failed'))) {
     await fetchCurrentSession(true)
     return
@@ -927,6 +928,15 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
+    <UserManagement
+      v-else-if="isAdmin && currentRoute === 'users' && !loggingOut"
+      :key="`users-${sessionVersion}-${currentAccount.login_id}`"
+      @access-denied="handleAccessDenied"
+    />
+    <main v-else-if="isAdmin && currentRoute === 'users'" class="workspace-main">
+      <p role="status">Đang đăng xuất…</p>
+    </main>
+
     <main v-else-if="isAdmin" class="workspace-main">
       <header class="page-header"><h1>Trang chủ Quản trị viên</h1></header>
       <div class="menu-grid">
@@ -937,7 +947,6 @@ onBeforeUnmount(() => {
           <span class="icon i-chevron-right" aria-hidden="true"></span>
         </a>
       </div>
-      <p v-if="currentRoute === 'users'" class="banner">Chức năng quản lý user chưa được triển khai.</p>
     </main>
 
     <main v-else class="workspace-main">
