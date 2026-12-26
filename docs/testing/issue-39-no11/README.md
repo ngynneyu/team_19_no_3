@@ -1,8 +1,8 @@
 # No11 · Lọc, tính tổng và xóa đơn hàng
 
-**Bản nháp mô tả PR cho [#40](https://github.com/ngynneyu/team_19_no_3/issues/40)** · Refs #39 · CV-T4-12 · C-BB-02
+**[PR #72](https://github.com/ngynneyu/team_19_no_3/pull/72) · Bàn giao [#40](https://github.com/ngynneyu/team_19_no_3/issues/40)** · Refs #39 · CV-T4-12 · C-BB-02
 
-**26/12/2026, giờ Việt Nam** · Uyên (C) phụ trách. Codex chạy kiểm thử tự động local cho Uyên. Hưng chưa review. Nhánh `feature/39-order-search` dựa trên [`aaa49a0a8320159b056f132227e910e7e95323c2`](https://github.com/ngynneyu/team_19_no_3/commit/aaa49a0a8320159b056f132227e910e7e95323c2). Kết quả áp dụng cho thay đổi **chưa commit** trên nền này. Chưa có SHA riêng, PR hay kết quả CI của #39.
+**26/12/2026, giờ Việt Nam** · Uyên (C) phụ trách. Codex chạy kiểm thử tự động local cho Uyên. Chờ [Hưng](https://github.com/thqhpla15) review. Nhánh `feature/39-order-search` dựa trên [`aaa49a0a8320159b056f132227e910e7e95323c2`](https://github.com/ngynneyu/team_19_no_3/commit/aaa49a0a8320159b056f132227e910e7e95323c2). Kết quả local bên dưới ứng với mã nguồn [`72315576ddaa94f8c669f5722815cb4678d20687`](https://github.com/ngynneyu/team_19_no_3/commit/72315576ddaa94f8c669f5722815cb4678d20687).
 
 Đã đọc [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) và #40, cả hai chưa có bình luận khi kiểm tra. “Blocked by” của #39 gồm đúng #35, #37, #38. Cả ba đã đóng và có trên main qua [#61](https://github.com/ngynneyu/team_19_no_3/pull/61), [#64](https://github.com/ngynneyu/team_19_no_3/pull/64), [#69](https://github.com/ngynneyu/team_19_no_3/pull/69). Nhãn `blocked` còn trên #39. Giữ nguyên nhãn và dòng cũ của #37 trong sổ nhóm.
 
@@ -186,10 +186,10 @@ git status --short
 | Node gồm [API](../../../final-frontend/tests/api.test.js) và [component](../../../final-frontend/tests/session-avatar.test.js), `npm run build` | 255/255, 0 bỏ qua, build đạt |
 | Database, [T2](../../../tests/t2/t2.spec.js), No11 | 3/3 bộ SQL, 5/5 T2, 65/65 nhóm No11 gồm kiểm dấu |
 | [No12/13](../issue-37-no13/README.md) trên DB mới | 132/132 gộp, gồm kiểm biên nhận khi mất phản hồi sau ghi |
-| `git diff --check`, `git status --short` | Kiểm diff đạt. Chỉ có thay đổi local, gồm biên bản, ảnh và test mới |
+| `git diff --check`, `git status --short` | Kiểm diff đạt. Đã kiểm phạm vi 18 tệp của PR, gồm mã nguồn, test, sổ tiến độ, biên bản và ba ảnh. |
 
 Các lượt đầu phát hiện selector No13 đếm cả nhóm lọc và chọn hai link cùng URL khi quay lại No11. Đã tách nhóm lọc khỏi kiểm tra form cũ và kiểm riêng cả mã đơn lẫn Sửa. Ca No9 T2 tìm KH00001 trước khi mở đúng ID vì đơn 1–4 nằm ở trang cuối. Không đổi thứ tự seed hoặc cỡ trang để chạy test.
 
-**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32 và 57–58, 31–39 và 60, 42–51 và 59, 15–22 và 61–65. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong bản nháp này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
+**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32 và 57–58, 31–39 và 60, 42–51 và 59, 15–22 và 61–65. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong biên bản này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
 
-**Chưa chạy/chưa xác minh** · Chưa có SHA nhánh đã push để kiểm [CRM CI](../../../.github/workflows/ci.yml) gồm Vue, PHP, Database, Integration và E2E. Local không thay thế môi trường CI hay toàn bộ Integration có email. Chưa có PR, review của Hưng hoặc merge. Sau khi được phép, Uyên cập nhật mô tả và bằng chứng theo SHA thực, kiểm CI và xử lý review. Chỉ chốt các ô tiến độ sau khi có review và merge, kiểm lại liên kết trên main trước khi đóng issue.
+**CI và review** · Mã nguồn [`7231557`](https://github.com/ngynneyu/team_19_no_3/commit/72315576ddaa94f8c669f5722815cb4678d20687) đạt [5/5 job CRM CI](https://github.com/ngynneyu/team_19_no_3/actions/runs/51975805488) ngày 26/12/2026, gồm Vue, PHP, Database, Integration và E2E. Bản cập nhật sau commit này chỉ thay đổi biên bản và sổ tiến độ. Xem [Checks của PR #72](https://github.com/ngynneyu/team_19_no_3/pull/72/checks) và [mô tả PR](https://github.com/ngynneyu/team_19_no_3/pull/72) để đối chiếu với SHA đầu nhánh mới nhất. Chờ Hưng review, chưa merge. Giữ các ô T4 và KT dùng chung ở trạng thái mở. Xác minh bằng chứng trên main trước khi đóng #39.
