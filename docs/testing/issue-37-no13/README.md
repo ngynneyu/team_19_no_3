@@ -27,9 +27,11 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 
 ## Kiểm thử lại sau #66 · 26/12/2026
 
+[Bản sửa 230782e](https://github.com/ngynneyu/team_19_no_3/commit/230782ea51412e36ffc2df70eaf6715117ee0672) lấy tên từ tài khoản hiện tại khi hiển thị thông báo đồng bộ. Mở đơn 42, đồng bộ sang User B, đổi tên thành Bình trong cùng phiên và quay lại tab. Trên 1988209, thông báo vẫn ghi User B. Sau khi sửa, thông báo ghi Bình và form vẫn mở đúng đơn. Hai ca đổi tên và avatar trên No12 và No13 xác nhận giữ nguyên bản nháp. Chạy riêng trong final-frontend bằng `node --test --test-name-pattern="No13 cập nhật tên trên" tests/session-avatar.test.js`.
+
 Bản sửa [a0c14e2](https://github.com/ngynneyu/team_19_no_3/commit/a0c14e26308f08448e8987692671129a3a04897a) xóa thông báo của phiên trước khi vào trang kích hoạt. Trong [test Vue](../../../final-frontend/tests/session-avatar.test.js), mở đơn 42, đồng bộ sang User B, mở trang kích hoạt, đổi sang User C ở tab khác rồi quay lại. Trên bd6c847, thông báo vẫn ghi User B. Sau khi sửa, phiên là User C, form mở đúng ID 42 và không còn tên User B. Chạy riêng trong thư mục final-frontend bằng `node --test --test-name-pattern="No4 quay lại orders/edit sau khi đổi" tests/session-avatar.test.js`.
 
-[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 130/130 ca Chromium trên MariaDB tạm, gồm No12 78/78 và No13 52/52. Cộng 236/236 test Node và 95/95 ca PHP, tổng đạt 461/461. Kiểm tra cú pháp 42/42 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
+[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 130/130 ca Chromium trên MariaDB tạm, gồm No12 78/78 và No13 52/52. Cộng 237/237 test Node và 95/95 ca PHP, tổng đạt 462/462. Kiểm tra cú pháp 42/42 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
 
 ## Kết quả kiểm thử trước khi ghép #66 · 26/12/2026
 
