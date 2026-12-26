@@ -42,7 +42,7 @@ async function refreshForm() {
     if (editing && status === 404) {
       window.location.replace('#orders')
     } else if (status === 403) {
-      emit('access-denied', error.message)
+      emit('access-denied', error.message, error.errors?.reason)
     } else if (status === 409) {
       context.value = null
       draft.value = {}
@@ -108,7 +108,7 @@ async function request(action) {
     } else if (status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()
     } else if (status === 403) {
-      emit('access-denied', error.message)
+      emit('access-denied', error.message, error.errors?.reason)
     } else if (status === 422 && error.errors?.customer_id && !context.value) {
       errors.value = error.errors
       message.value = error.errors.customer_id

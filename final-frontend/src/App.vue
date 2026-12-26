@@ -103,11 +103,11 @@ let syncInFlight = null
 let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
-let activityLoginReason = null
+let localLoginReason = null
 
 function confirmSessionExpired() {
   // Keep the No9 registration check, but a login after a verified 401 is a new session.
-  if (activityLoginReason) activityLoginReason = 'expired'
+  if (localLoginReason) localLoginReason = 'expired'
   if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
 }
 
@@ -123,13 +123,13 @@ function invalidatePendingSessionChecks() {
 
 // Back can leave No9 or its registration check before the role is known.
 // Show login locally without ending the other tab's session.
-function redirectIfActivityStarting(role) {
+function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
-    (checkingActivitySession || activityLoginReason)
-  if (!starting && !leftDuringCheck) return false
+    (checkingActivitySession || localLoginReason)
+  if (currentRoute.value !== 'orders/edit' && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
-  redirectToLogin(wrongRoleMessageFor(currentRoute.value))
+  handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true
 }
 
@@ -155,7 +155,7 @@ async function syncActiveSession(forceAccountReset = false) {
 
       setLogoutPending(false)
       // A late check after No9 has shown login must not reopen the old workspace.
-      if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
+      if (!currentAccount.value || redirectIfLocalLoginRequired(data.role)) return
       const prev = currentAccount.value
       // Display fields can change without a new login. Never unlock a marked
       // order session using a response that lacks the user marker.
@@ -227,7 +227,7 @@ async function navigateTo(route) {
 function redirectToLogin(message, type = 'error') {
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value) {
     // Only a local redirect must ignore a late Admin response. After logout, accept a new login.
-    activityLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
+    localLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
   }
   invalidatePendingSessionChecks()
   formSessionCheck += 1
@@ -324,6 +324,7 @@ function enforceRouteAccess(route) {
   }
 
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    if (redirectIfLocalLoginRequired(currentAccount.value.role)) return
     handleWrongRoleNavigation(route)
   } else if (isEditRoute.value && recordId.value === null) {
     customerNotFound()
@@ -357,7 +358,7 @@ async function updateRoute() {
   if (activitySessionError.value || (!currentAccount.value && formSessionState.value === 'failed')) {
     return fetchCurrentSession(true)
   }
-  if (activityLoginReason && parsed.route === 'register' && !currentAccount.value) {
+  if (localLoginReason && parsed.route === 'register' && !currentAccount.value) {
     return fetchCurrentSession()
   }
   // Also verify the destination before mounting it if Back interrupted the first No9 read.
@@ -379,7 +380,9 @@ function customerNotFound() {
   bannerMessage.value = ''
 }
 
-function handleAccessDenied(message) {
+function handleAccessDenied(message, reason) {
+  // A role check or the order API can reject Admin before the storage event arrives.
+  if (currentRoute.value === 'orders/edit' && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -422,15 +425,15 @@ async function fetchCurrentSession(sessionChanged = false) {
     activitySessionError.value = false
     setLogoutPending(false)
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
-    if (activityLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
-    if (redirectIfActivityStarting(data.role)) return
+    if (localLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
+    if (redirectIfLocalLoginRequired(data.role)) return
     if (checkingActivity && data.role === 'user') {
       // This verified session supersedes any No7 or No12 form check cancelled when entering No9.
       formSessionCheck += 1
       formSessionState.value = 'ready'
     }
-    if (activityLoginReason) clearErrors()
-    activityLoginReason = null
+    if (localLoginReason) clearErrors()
+    localLoginReason = null
     currentAccount.value = data
     // A session switch after the page has loaded still goes to the new account's Home.
     if ((sessionChanged || checkingActivity) && !canRoleAccessRoute(data.role, currentRoute.value)) {
@@ -479,7 +482,7 @@ async function handleLogin() {
       password: form.password,
     })
     currentAccount.value = data
-    activityLoginReason = null
+    localLoginReason = null
     formSessionCheck += 1
     formSessionState.value = 'ready'
     sessionVersion.value += 1
@@ -578,10 +581,10 @@ async function syncGuestSession() {
       ) {
         return
       }
-      // A delayed Admin notification must not reopen No9, but a new User login is valid.
-      if (activityLoginReason === 'local' && data.role === 'admin' && currentRoute.value !== 'register') return
+      // A delayed Admin notification must not reopen a protected screen, but a new User login is valid.
+      if (localLoginReason === 'local' && data.role === 'admin' && currentRoute.value !== 'register') return
       clearErrors()
-      activityLoginReason = null
+      localLoginReason = null
       currentAccount.value = data
       sessionVersion.value += 1
       enforceRouteAccess(currentRoute.value)
@@ -596,7 +599,7 @@ async function syncGuestSession() {
         return
       }
       // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
-      if (activityLoginReason && error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      if (localLoginReason && error instanceof ApiError && error.kind === 'http' && error.status === 401) {
         confirmSessionExpired()
       }
     } finally {
@@ -631,7 +634,7 @@ async function onStorageSync(event) {
     return
   }
   // Back can leave #register while its session check after No9 is still pending.
-  const checkingRegistration = activityLoginReason && checkingSession.value
+  const checkingRegistration = localLoginReason && checkingSession.value
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value || checkingRegistration) {
     // Unmount the old history/form immediately, even during an earlier session check.
     bannerMessage.value = ''
@@ -646,7 +649,7 @@ async function onStorageSync(event) {
     forgotSessionKey.value += 1
     form.identifier = ''
     form.password = ''
-    if (currentRoute.value !== 'register' && !activityLoginReason) {
+    if (currentRoute.value !== 'register' && !localLoginReason) {
       clearErrors()
     }
     await syncGuestSession()
