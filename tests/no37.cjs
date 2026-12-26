@@ -446,6 +446,10 @@ module.exports = async function testEdit({
   await post(removed, 'validate')
   sql('DELETE FROM orders WHERE user_id=1 AND id=' + id)
   await post(removed, 'update', {}, 404)
+  const refreshed = await http(ctx, url + '&form_id=' + receiptForm.form_id)
+  assert.deepEqual(Object.keys(refreshed.data), ['csrf_token'])
+  await http(ctx, url + '&form_id=' + removed.form_id, null, null, 404)
+  await http(ctx, endpoint + twin + '&form_id=' + receiptForm.form_id, null, null, 409)
   assert.deepEqual(await post(receiptForm, 'update', archivedFields), receipt)
   await post(receiptForm, 'update', archivedFields, 409, endpoint + twin)
   await http(ctx, url, { ...base, ...archivedFields, form_id: receiptForm.form_id, action: 'update' }, 'invalid', 403)
@@ -454,6 +458,11 @@ module.exports = async function testEdit({
 
   // Test both endpoints at the exact limits after trimming, including SQL NULL.
   let target = api + 'order-create.php'
+  const createOnly = (await http(ctx, target)).data
+  await http(ctx, target + '?form_id=' + receiptForm.form_id, null, null, 409)
+  await http(ctx, endpoint + twin + '&form_id=' + createOnly.form_id, null, null, 409)
+  await post(receiptForm, 'create', {}, 409, target)
+  await post(createOnly, 'update', {}, 409, endpoint + twin)
   for (const action of ['create', 'update']) {
     const f = (await http(ctx, target)).data
     const name = 'A  B' + 'ế'.repeat(196)
@@ -803,4 +812,38 @@ module.exports = async function testEdit({
     if (screen === 'No13') await shot('17-admin-late-sync')
     pass(screen + ' API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged')
   }
+
+  // The server committed, but the browser never received the receipt.
+  await signIn(1)
+  await page.goto(web + 'test-id.txt')
+  await go(editRoute)
+  await fill('product_name', 'Retry after deletion')
+  await button('Xác nhận')
+  await see('Sửa lại')
+  let committed
+  await page.route(editUrl, async r => {
+    committed = await (await r.fetch()).json()
+    await r.abort()
+  }, { times: 1 })
+  await button('Cập nhật')
+  await see('Không thể hoàn tất yêu cầu.')
+  assert.equal(committed.code, 200)
+  const stored = 'FROM orders WHERE user_id=1 AND id=' + twin
+  assert.equal(sql('SELECT product_name ' + stored), 'Retry after deletion')
+  sql('DELETE ' + stored)
+  await page.route(editUrl, r => r.continue({
+    headers: { ...r.request().headers(), 'x-csrf-token': 'stale' },
+  }), { times: 1 })
+  const staleToken = page.waitForResponse(editUrl)
+  const refresh = page.waitForResponse(editUrl + '&form_id=*')
+  await button('Cập nhật')
+  assert.equal((await (await staleToken).json()).errors.reason, 'invalid_csrf')
+  assert.equal((await refresh).status(), 200)
+  await see('Đã giữ bản nháp.')
+  const replay = page.waitForResponse(editUrl)
+  await button('Cập nhật')
+  assert.deepEqual(await (await replay).json(), committed)
+  await see('Bạn đã cập nhật thành công đơn hàng.')
+  assert.equal(sql('SELECT COUNT(*) ' + stored), '0')
+  pass('No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0')
 }
