@@ -1,15 +1,18 @@
-Code e1ebe7cce9e473363b4fa860f67f5f4ebe45e789
+Code 836e41140a367afcbe19ca01495ee8559c1324f2
+d00690e | FAIL | Làm mới CSRF cho biểu mẫu đã lưu sau khi xóa đơn trả 404.
+836e411 | PASS | Làm mới trả 200 chỉ kèm CSRF. Biểu mẫu chưa lưu trả 404 khi đơn đã mất. Mã tạo và sửa dùng chéo trả 409.
+
 08cd462 | FAIL | Retry sau khi xóa khách trả 422. NBSP bị tính vào độ dài. Số tràn báo lỗi form. No12 rời đăng nhập khi đồng bộ Admin đến muộn.
-e1ebe7c | PASS | PHP kiểm tra NBSP, số tràn hai dấu, biên int và số 0 đầu. Vue giữ màn đăng nhập khi Admin đồng bộ muộn và nhận phiên User mới.
+836e411 | PASS | PHP kiểm tra NBSP, số tràn hai dấu, biên int và số 0 đầu. Vue giữ màn đăng nhập khi Admin đồng bộ muộn và nhận phiên User mới.
 
 Node | No13 cập nhật tên trên thông báo đồng bộ khi đổi tên trong cùng phiên
 1988209 | FAIL | Sau khi đổi tên thành Bình, thông báo vẫn ghi User B.
-e1ebe7c | PASS | Sau khi tab lấy lại tiêu điểm, thông báo ghi Bình, không còn User B. Form mở đúng đơn 42.
-e1ebe7c | PASS | No12 và No13 giữ nháp khi tên và avatar thay đổi trong cùng phiên.
+836e411 | PASS | Sau khi tab lấy lại tiêu điểm, thông báo ghi Bình, không còn User B. Form mở đúng đơn 42.
+836e411 | PASS | No12 và No13 giữ nháp khi tên và avatar thay đổi trong cùng phiên.
 
 Node | No4 quay lại orders/edit sau khi đổi phiên không hiện tên tài khoản cũ
 bd6c847 | FAIL | Phiên User C, form ID 42, thông báo vẫn chứa User B.
-e1ebe7c | PASS | Phiên User C, form ID 42, không còn User B.
+836e411 | PASS | Phiên User C, form ID 42, không còn User B.
 
 PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
 PASS 2 Vue No7 Lead 1 NULL
@@ -19,10 +22,10 @@ PASS 5 validate 200 count=0 unchanged 1	NULL
 PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
 PASS 7 replay 201, count=1
 PASS 8 validate 200 count=1 unchanged 1	NULL
-PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-26 17:50:39
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-26 17:58:59
 PASS 10 replay 201, count=2
-PASS 11 validate 200 count=2 unchanged 2	2026-12-26 17:50:39
-PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-26 17:50:39
+PASS 11 validate 200 count=2 unchanged 2	2026-12-26 17:58:59
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-26 17:58:59
 PASS 13 replay 201, count=3
 PASS 14 Vue No11 3 rows DH000049..51
 PASS 15 customer_id="" 422 customer_id
@@ -84,11 +87,11 @@ PASS 70 invalid_csrf after lost receipt keeps confirmation and original form
 PASS 71 HTML 403/409/422 on validate and create, lost create response, Vue retry, SQL count 1
 PASS 72 loading, late A response after B login, empty B and reload
 PASS 73 375px, leading zeros, draft after 409
-PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-26 17:50:56 52	2026-12-26	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
+PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-26 17:59:16 52	2026-12-26	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
 PASS 75 A No11 → orders/edit?id=106 DB defaults
 PASS 76 B partial = total, clear hidden amount, upper limit
 PASS 77 A read-only preview, back, SQL unchanged
-PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-26 17:50:56 52	2026-12-25	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-26 17:50:58
+PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-26 17:59:16 52	2026-12-25	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-26 17:59:18
 PASS 79 A Home and No11 same code DH000056
 PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2026-12-26	<b>No37</b>	2	100000	200000	2	50000	NULL
 PASS 81 B validate/update 422 customer_id x2
@@ -104,10 +107,10 @@ PASS 90 B paid in full SQL 0
 PASS 91 B paid in full SQL 1000000000
 PASS 92 B paid in full SQL 999999999999
 PASS 93 B paid in full SQL 50000
-PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:50:58
-PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:50:58
+PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:59:18
+PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-26 17:59:18
 PASS 96 C forced conversion error 500 SQL unchanged 52	2026-12-26	<b>No37</b>	2	100000	200000	1	0	NULL target 1	NULL
-PASS 97 C target 53 converted 2	2026-12-26 17:51:02 old 2	2026-12-26 17:50:58
+PASS 97 C target 53 converted 2	2026-12-26 17:59:22 old 2	2026-12-26 17:59:18
 PASS 98 C deleted customer 422
 PASS 99 D same KH and DH000049 scoped GET/POST 404, wrong form 409 SQL unchanged
 PASS 100 D invalid_csrf 403
@@ -142,7 +145,8 @@ PASS 128 No13 Back after 500 blocks stale header and list until retry, B opens o
 PASS 129 No13 Back after 500 with Admin shows local login, Admin session retained, wrong_role 403
 PASS 130 No13 API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
 PASS 131 No12 API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
-131/131 passed, Chromium 151.0.7922.34
+PASS 132 No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0
+132/132 passed, Chromium 151.0.7922.34
 Removed private instance, sessions and test build
 
 SQL | orders JOIN customers | user_id = 1 AND orders.id = 106
@@ -151,7 +155,7 @@ Column                Before                  After
 id                    106                     106
 order_code            DH000056                DH000056
 user_id               1                       1
-created               2026-12-26 17:50:56     2026-12-26 17:50:56
+created               2026-12-26 17:59:16     2026-12-26 17:59:16
 customer_id           52                      52
 order_date            2026-12-26              2026-12-25
 quantity              2                       3
@@ -160,4 +164,4 @@ total_amount          200000                  360000
 payment_status        4                       3
 paid_amount           0                       360000
 customer_type         1                       2
-converted_at          NULL                    2026-12-26 17:50:58
+converted_at          NULL                    2026-12-26 17:59:18

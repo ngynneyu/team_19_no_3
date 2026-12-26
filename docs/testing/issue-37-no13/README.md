@@ -27,6 +27,10 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 
 ## Kiểm thử lại sau #66 · 26/12/2026
 
+[Bản sửa 836e411](https://github.com/ngynneyu/team_19_no_3/commit/836e41140a367afcbe19ca01495ee8559c1324f2) · **Ca 132 · Mất phản hồi sau khi lưu**. Playwright cho PHP ghi đơn rồi ngắt phản hồi, kiểm tra SQL, xóa đơn thử và gửi lại với CSRF cũ. Máy chủ trả 403 `invalid_csrf`, làm mới biểu mẫu trả 200 và lần gửi tiếp theo trả đúng biên nhận ban đầu. Số dòng của đơn vẫn bằng 0. Ca 109 kiểm tra biểu mẫu chưa lưu vẫn trả 404 nếu đơn đã mất. Đổi chéo mã biểu mẫu tạo và sửa bị từ chối với 409.
+
+No12 và No13 dùng chung `order-form.php` để mở biểu mẫu, làm mới CSRF, kiểm tra xác nhận và trả biên nhận. Mỗi luồng giữ riêng tối đa 20 biểu mẫu trong phiên. Biên nhận sửa đơn chỉ dùng được khi mã biểu mẫu, chủ và ID đơn khớp. Gửi lại phải khớp cả dữ liệu đã xác nhận.
+
 [Bản sửa e1ebe7c](https://github.com/ngynneyu/team_19_no_3/commit/e1ebe7cce9e473363b4fa860f67f5f4ebe45e789) · Đã xử lý [góp ý 1, 3 và 5 của Hưng](https://github.com/ngynneyu/team_19_no_3/pull/64#pullrequestreview-6513648908).
 
 - Mục 1, ca 109 · ID sai trả 404 kèm `no-store`. Sau khi lưu, chuyển đơn rồi xóa khách cũ hoặc xóa đơn. Gửi lại cùng biểu mẫu và dữ liệu trong phiên trả biên nhận 200, không ghi lại. Đổi số lượng, khách hoặc dùng biểu mẫu cho đơn khác trả 409. CSRF sai trả 403. Lần lưu đầu khi đơn đã mất vẫn trả 404.
@@ -37,7 +41,7 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 
 Bản sửa [a0c14e2](https://github.com/ngynneyu/team_19_no_3/commit/a0c14e26308f08448e8987692671129a3a04897a) xóa thông báo của phiên trước khi vào trang kích hoạt. Trong [test Vue](../../../final-frontend/tests/session-avatar.test.js), mở đơn 42, đồng bộ sang User B, mở trang kích hoạt, đổi sang User C ở tab khác rồi quay lại. Trên bd6c847, thông báo vẫn ghi User B. Sau khi sửa, phiên là User C, form mở đúng ID 42 và không còn tên User B. Chạy riêng trong thư mục final-frontend bằng `node --test --test-name-pattern="No4 quay lại orders/edit sau khi đổi" tests/session-avatar.test.js`.
 
-[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 131/131 ca Chromium trên MariaDB tạm, gồm No12 79/79 và No13 52/52. Cộng 238/238 test Node và 101/101 ca PHP, tổng đạt 470/470. Kiểm tra cú pháp 42/42 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
+[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 132/132 ca Chromium trên MariaDB tạm, gồm No12 79/79 và No13 53/53. Cộng 238/238 test Node và 101/101 ca PHP, tổng đạt 471/471. Kiểm tra cú pháp 43/43 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
 
 ## Kết quả kiểm thử trước khi ghép #66 · 26/12/2026
 
