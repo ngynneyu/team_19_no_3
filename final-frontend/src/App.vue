@@ -36,6 +36,13 @@ const loggingOut = ref(false)
 const checkingSession = ref(true)
 const activitySessionError = ref(false)
 const currentAccount = ref(null)
+const SESSION_SYNC_BANNER = Symbol('session-sync')
+const bannerText = computed(() => {
+  if (bannerMessage.value !== SESSION_SYNC_BANNER) return bannerMessage.value
+  const account = currentAccount.value
+  return account ? `Phiên làm việc đã được đồng bộ sang tài khoản ${account.name || account.login_id}.` : ''
+})
+
 function orderSelection({ params }) {
   const ids = params.getAll('customer_id')
   return ids.length > 1 ? '' : ids[0]
@@ -52,14 +59,18 @@ const initialRoute = parseHashRoute(window.location.hash)
 const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
+const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
+const canRetrySession = computed(() => isEditRoute.value || currentRoute.value === 'customers' || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
-const customerId = ref(routeCustomerId(initialRoute))
+const recordId = ref(routeCustomerId(initialRoute))
+const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
+const verifyingOrder = computed(() => isOrderFormRoute.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 const PENDING_LOGOUT_KEY = 'crm_pending_logout'
@@ -108,13 +119,13 @@ let syncInFlight = null
 let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
-let activityLoginReason = null
+let localLoginReason = null
 let needsSessionCheckAfterActivate = false
 let sessionDirtyOnActivate = false
 
 function confirmSessionExpired() {
   // Keep the No9 registration check, but a login after a verified 401 is a new session.
-  if (activityLoginReason) activityLoginReason = 'expired'
+  if (localLoginReason) localLoginReason = 'expired'
   if (logoutUnconfirmed) notifyOtherTabsSessionChanged()
 }
 
@@ -130,13 +141,13 @@ function invalidatePendingSessionChecks() {
 
 // Back can leave No9 or its registration check before the role is known.
 // Show login locally without ending the other tab's session.
-function redirectIfActivityStarting(role) {
+function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
-    (checkingActivitySession || activityLoginReason)
-  if (!starting && !leftDuringCheck) return false
+    (checkingActivitySession || localLoginReason)
+  if (!isOrderFormRoute.value && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
-  redirectToLogin(wrongRoleMessageFor(currentRoute.value))
+  handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true
 }
 
@@ -164,22 +175,25 @@ async function syncActiveSession(forceAccountReset = false) {
       setLogoutPending(false)
       if (currentRoute.value === 'activate') return false
       // A late check after No9 has shown login must not reopen the old workspace.
-      if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
+      if (!currentAccount.value || redirectIfLocalLoginRequired(data.role)) return
       const prev = currentAccount.value
+      // Display fields can change without a new login. Never unlock a marked
+      // order session using a response that lacks the user marker.
+      const markedUser = prev.role === 'user' && data.role === 'user' && prev.session_marker
+      if (markedUser && !data.session_marker) return false
       const accountChanged =
         forceAccountReset ||
-        !prev ||
         prev.role !== data.role ||
-        prev.name !== data.name ||
-        prev.avatar_url !== data.avatar_url ||
-        prev.last_login !== data.last_login
+        prev.session_marker !== data.session_marker ||
+        (!markedUser && (prev.name !== data.name ||
+          prev.avatar_url !== data.avatar_url || prev.last_login !== data.last_login))
 
       currentAccount.value = data
 
       if (accountChanged) {
         sessionVersion.value += 1
         bannerType.value = 'info'
-        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
+        bannerMessage.value = SESSION_SYNC_BANNER
 
         if (!canRoleAccessRoute(data.role, currentRoute.value)) {
           currentRoute.value = 'home'
@@ -243,7 +257,7 @@ async function navigateTo(route) {
 function redirectToLogin(message, type = 'error') {
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value) {
     // Only a local redirect must ignore a late Admin response. After logout, accept a new login.
-    activityLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
+    localLoginReason = loggingOut.value || logoutUnconfirmed ? null : 'local'
   }
   invalidatePendingSessionChecks()
   formSessionCheck += 1
@@ -282,7 +296,7 @@ function completeConfirmedLogout(message, type) {
   notifyOtherTabsSessionChanged()
   if (currentRoute.value === 'activate') {
     invalidatePendingSessionChecks()
-    activityLoginReason = null
+    localLoginReason = null
     formSessionCheck += 1
     formSessionState.value = 'ready'
     checkingSession.value = false
@@ -391,8 +405,9 @@ function enforceRouteAccess(route) {
   }
 
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
+    if (redirectIfLocalLoginRequired(currentAccount.value.role)) return
     handleWrongRoleNavigation(route)
-  } else if (isEditRoute.value && customerId.value === null) {
+  } else if (isEditRoute.value && recordId.value === null) {
     customerNotFound()
   }
 }
@@ -401,18 +416,23 @@ async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
   activationToken.value = activateToken(parsed)
-  orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
-  const changed = parsed.route !== currentRoute.value || id !== customerId.value
+  const changed = parsed.route !== prevRoute || id !== recordId.value
+  const nextCustomer = orderSelection(parsed)
+  const leavingUnverifiedOrder = verifyingOrder.value &&
+    (changed || nextCustomer !== orderCustomerId.value)
+  orderCustomerId.value = nextCustomer
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
-  customerId.value = id
+  recordId.value = id
   customerMissing.value = false
   if (changed) initialActivityPending.value = isActivityRoute.value
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
   }
   if (parsed.route === 'activate') {
+    // The workspace banner can name an account that changes while activation is open.
+    bannerMessage.value = ''
     needsSessionCheckAfterActivate = true
     invalidatePendingSessionChecks()
     // The interrupted form check must not mark a later visit as failed.
@@ -428,9 +448,17 @@ async function updateRoute() {
     sessionDirtyOnActivate = false
     return fetchCurrentSession(sessionChanged)
   }
+  // Back must not render the old header alongside a new account's orders.
+  if (leavingUnverifiedOrder) {
+    currentAccount.value = null
+    bannerMessage.value = ''
+    return fetchCurrentSession(true)
+  }
   // Back from the retry screen still needs a verified session at its destination.
-  if (activitySessionError.value) return fetchCurrentSession(true)
-  if (activityLoginReason && parsed.route === 'register' && !currentAccount.value) {
+  if (activitySessionError.value || (!currentAccount.value && formSessionState.value === 'failed')) {
+    return fetchCurrentSession(true)
+  }
+  if (localLoginReason && parsed.route === 'register' && !currentAccount.value) {
     return fetchCurrentSession()
   }
   // Also verify the destination before mounting it if Back interrupted the first No9 read.
@@ -452,7 +480,9 @@ function customerNotFound() {
   bannerMessage.value = ''
 }
 
-function handleAccessDenied(message) {
+function handleAccessDenied(message, reason) {
+  // A role check or the order API can reject Admin before the storage event arrives.
+  if (isOrderFormRoute.value && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -478,13 +508,14 @@ async function handleRegisterLoggedIn(message) {
 
 async function fetchCurrentSession(sessionChanged = false) {
   // Back can change the route before No9's session check finishes.
+  const retryOnFailure = canRetrySession.value || formSessionState.value !== 'ready'
   const checkingActivity = isActivityRoute.value || activitySessionError.value || checkingActivitySession
   invalidatePendingSessionChecks()
   checkingActivitySession = checkingActivity
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
-  if (isEditRoute.value || currentRoute.value === 'customers') {
+  if (canRetrySession.value || !currentAccount.value) {
     formSessionCheck += 1
     formSessionState.value = 'ready'
   }
@@ -496,15 +527,15 @@ async function fetchCurrentSession(sessionChanged = false) {
     activitySessionError.value = false
     setLogoutPending(false)
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
-    if (activityLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
-    if (redirectIfActivityStarting(data.role)) return
+    if (localLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
+    if (redirectIfLocalLoginRequired(data.role)) return
     if (checkingActivity && data.role === 'user') {
       // This verified session supersedes any No7 or No12 form check cancelled when entering No9.
       formSessionCheck += 1
       formSessionState.value = 'ready'
     }
-    if (activityLoginReason) clearErrors()
-    activityLoginReason = null
+    if (localLoginReason) clearErrors()
+    localLoginReason = null
     currentAccount.value = data
     // A session switch after the page has loaded still goes to the new account's Home.
     if ((sessionChanged || checkingActivity) && !canRoleAccessRoute(data.role, currentRoute.value)) {
@@ -538,7 +569,7 @@ async function fetchCurrentSession(sessionChanged = false) {
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
-    } else if ((isEditRoute.value || currentRoute.value === 'customers') && !logoutUnconfirmed) {
+    } else if ((retryOnFailure || canRetrySession.value) && !logoutUnconfirmed) {
       formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -568,7 +599,7 @@ async function handleLogin() {
     invalidatePendingSessionChecks()
     checkingSession.value = false
     currentAccount.value = data
-    activityLoginReason = null
+    localLoginReason = null
     formSessionCheck += 1
     formSessionState.value = 'ready'
     sessionVersion.value += 1
@@ -637,16 +668,19 @@ async function handleLogout() {
 
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
-  if (document.visibilityState === 'visible') {
-    syncActiveSession()
+  if (document.visibilityState !== 'visible') return
+  if (isOrderFormRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
+    return recheckFormSession()
   }
+  return syncActiveSession()
 }
 
 async function recheckFormSession() {
   const check = ++formSessionCheck
   formSessionState.value = 'checking'
   invalidatePendingSessionChecks()
-  const verified = await syncActiveSession(true)
+  const preserveByMarker = isOrderFormRoute.value && currentAccount.value?.session_marker
+  const verified = await syncActiveSession(!preserveByMarker)
   if (check === formSessionCheck) {
     formSessionState.value = verified ? 'ready' : 'failed'
   }
@@ -678,10 +712,10 @@ async function syncGuestSession() {
       ) {
         return
       }
-      // A delayed Admin notification must not reopen No9, but a new User login is valid.
-      if (activityLoginReason === 'local' && data.role === 'admin' && currentRoute.value !== 'register') return
+      // A delayed Admin notification must not reopen a protected screen, but a new User login is valid.
+      if (localLoginReason === 'local' && data.role === 'admin' && currentRoute.value !== 'register') return
       clearErrors()
-      activityLoginReason = null
+      localLoginReason = null
       currentAccount.value = data
       sessionVersion.value += 1
       enforceRouteAccess(currentRoute.value)
@@ -696,7 +730,7 @@ async function syncGuestSession() {
         return
       }
       // Giữ nguyên màn khách / bản nháp #register khi 401 hoặc lỗi mạng tạm
-      if (activityLoginReason && error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+      if (localLoginReason && error instanceof ApiError && error.kind === 'http' && error.status === 401) {
         confirmSessionExpired()
       }
     } finally {
@@ -725,7 +759,12 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
-  if (currentRoute.value === 'customers' && !loggingOut.value) {
+  if (!loggingOut.value && (currentRoute.value === 'customers' ||
+    (!currentAccount.value && formSessionState.value === 'failed'))) {
+    await fetchCurrentSession(true)
+    return
+  }
+  if (isOrderFormRoute.value && (checkingSession.value || !currentAccount.value) && !loggingOut.value) {
     await fetchCurrentSession(true)
     return
   }
@@ -734,7 +773,7 @@ async function onStorageSync(event) {
     return
   }
   // Back can leave #register while its session check after No9 is still pending.
-  const checkingRegistration = activityLoginReason && checkingSession.value
+  const checkingRegistration = localLoginReason && checkingSession.value
   if (isActivityRoute.value || checkingActivitySession || activitySessionError.value || checkingRegistration) {
     // Unmount the old history/form immediately, even during an earlier session check.
     bannerMessage.value = ''
@@ -749,7 +788,7 @@ async function onStorageSync(event) {
     forgotSessionKey.value += 1
     form.identifier = ''
     form.password = ''
-    if (currentRoute.value !== 'register' && !activityLoginReason) {
+    if (currentRoute.value !== 'register' && !localLoginReason) {
       clearErrors()
     }
   }
@@ -762,7 +801,7 @@ async function onStorageSync(event) {
     await syncGuestSession()
     return
   }
-  if ((isCustomerFormRoute.value || currentRoute.value === 'orders/new') && !checkingSession.value) {
+  if ((isCustomerFormRoute.value || isOrderFormRoute.value) && !checkingSession.value) {
     await recheckFormSession()
     return
   }
@@ -798,30 +837,31 @@ onBeforeUnmount(() => {
     @go-login="backToLogin"
     @go-register="openRegisterFromActivate"
   />
-  <div v-else-if="checkingSession || activitySessionError || ((isEditRoute || currentRoute === 'customers') && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <div v-else-if="checkingSession || activitySessionError || (!currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
         <p class="banner banner--error" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
-        <button type="button" class="btn-primary" @click="fetchCurrentSession(!isEditRoute)">Thử lại</button>
+        <button type="button" class="btn-primary" @click="fetchCurrentSession(!isEditRoute && !isOrderFormRoute)">Thử lại</button>
       </template>
     </section>
   </div>
 
   <div v-else-if="currentAccount" class="app-workspace">
     <AppHeader
+      v-if="!verifyingOrder"
       :account="currentAccount"
       :active-route="currentRoute"
       :logging-out="loggingOut"
       @logout="handleLogout"
     />
 
-    <div v-if="customerMissing && currentRoute === 'customers' && !bannerMessage" class="workspace-banner">
+    <div v-if="customerMissing && currentRoute === 'customers' && !bannerText" class="workspace-banner">
       <p class="banner banner--error" role="alert">Không tìm thấy khách hàng.</p>
     </div>
-    <div v-else-if="bannerMessage" class="workspace-banner">
+    <div v-else-if="bannerText && !verifyingOrder" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
-        {{ bannerMessage }}
+        {{ bannerText }}
       </p>
     </div>
 
@@ -836,8 +876,8 @@ onBeforeUnmount(() => {
 
     <main v-else-if="isUser && isActivityRoute" class="workspace-main">
       <CustomerActivities
-        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
-        :customer_id="customerId"
+        :key="`${sessionVersion}-${currentRoute}-${recordId}`"
+        :customer_id="recordId"
         :creating="currentRoute === 'activity-new'"
         @vue:before-mount="initialActivityPending = true"
         @ready="initialActivityPending = false"
@@ -845,7 +885,7 @@ onBeforeUnmount(() => {
         @access-denied="handleAccessDenied"
       />
     </main>
-    <div v-else-if="isUser && (isCustomerFormRoute || currentRoute === 'orders/new')">
+    <div v-else-if="isUser && (isCustomerFormRoute || isOrderFormRoute)">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
@@ -853,12 +893,16 @@ onBeforeUnmount(() => {
         <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
         <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
       </main>
-      <OrderCreate v-else-if="currentRoute === 'orders/new'" :key="JSON.stringify([sessionVersion, orderCustomerId])"
-        :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
+      <!-- Keep the draft off the page until verified. A new identity or route destroys the cache. -->
+      <KeepAlive v-if="isOrderFormRoute && !loggingOut"
+        :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
+        <OrderCreate v-if="formSessionState === 'ready'"
+          :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
+      </KeepAlive>
       <CustomerForm
-        v-else-if="!isEditRoute || customerId !== null"
-        :key="`${sessionVersion}-${currentRoute}-${customerId}`"
-        :customer-id="isEditRoute ? customerId : null"
+        v-else-if="!loggingOut && formSessionState === 'ready' && (!isEditRoute || recordId !== null)"
+        :key="`${sessionVersion}-${currentRoute}-${recordId}`"
+        :customer-id="isEditRoute ? recordId : null"
         @access-denied="handleAccessDenied"
         @not-found="customerNotFound"
       />
@@ -943,8 +987,8 @@ onBeforeUnmount(() => {
         <p class="subtitle">Hệ thống quản lý khách hàng · Nhóm 19</p>
       </header>
 
-      <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
-        {{ bannerMessage }}
+      <p v-if="bannerText" :class="['banner', `banner--${bannerType}`]" role="alert">
+        {{ bannerText }}
       </p>
 
       <form class="login-form" novalidate @submit.prevent="handleLogin">

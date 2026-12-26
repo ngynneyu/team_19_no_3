@@ -119,6 +119,17 @@ foreach ([1 => 0, 2 => 50000, 3 => 200000, 4 => 0] as $status => $paid) {
 expectSame(999999999999, $validate(['quantity' => 1001, 'unit_price' => 999000999])['total_amount'], 'No12 đúng trần');
 expectInvalid('form', fn() => $validate(['quantity' => 1000, 'unit_price' => 1000000000]), 'No12 vượt trần');
 expectInvalid('form', fn() => $validate(['payment_status' => 2, 'paid_amount' => 200000]), 'No12 thu bằng tổng');
+foreach (['9223372036854775808', '-9223372036854775809'] as $amount) {
+    expectInvalid('paid_amount', fn() => $validate(['payment_status' => 2, 'paid_amount' => $amount]), "No12/13 tràn số $amount");
+}
+foreach ([(string) PHP_INT_MAX, (string) PHP_INT_MIN] as $amount) {
+    expectInvalid('form', fn() => $validate(['payment_status' => 2, 'paid_amount' => $amount]), "No12/13 trong miền int $amount");
+}
+expectSame(1, $validate(['payment_status' => 2, 'paid_amount' => str_repeat('0', 30) . '1'])['paid_amount'], 'No12/13 bỏ số 0 đầu');
+$name = 'A' . "\u{00A0}" . str_repeat('ế', 198);
+$note = str_repeat('ộ', 1000);
+$padded = $validate(['product_name' => "\u{00A0}$name\u{3000}", 'note' => "\t\u{00A0}$note\u{00A0} "]);
+expectSame([$name, $note], [$padded['product_name'], $padded['note']], 'No12/13 cắt khoảng trắng Unicode hai đầu, giữ khoảng trắng giữa');
 foreach (['customer_id' => 2, 'quantity' => true, 'unit_price' => '1.1', 'product_name' => ' ',
           'payment_status' => 5, 'order_date' => '2025-02-29', 'note' => str_repeat('ế', 1001)] as $key => $value) {
     expectInvalid($key, fn() => $validate([$key => $value]), "No12 từ chối $key");

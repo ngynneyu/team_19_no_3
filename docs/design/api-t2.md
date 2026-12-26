@@ -9,7 +9,7 @@ Các đường dẫn dưới đây tính từ địa chỉ gốc API, mặc đ�
 | Chức năng | Phương thức và endpoint | Quyền | Đầu vào | `data` khi HTTP 200 |
 | --- | --- | --- | --- | --- |
 | Đăng nhập No1 | `POST login.php` | Khách | JSON `{ identifier, password }`. Định danh là email hoặc login ID, tối thiểu 4 ký tự. Mật khẩu tối thiểu 6 ký tự. | Thông tin tài khoản cho Home và header, cùng cấu trúc với phiên hiện tại |
-| Phiên hiện tại No1 | `GET session.php` | Admin hoặc User có phiên hợp lệ | Cookie phiên | Admin có `role: "admin"`, `login_id`, `last_login`. User có `role: "user"`, `name`, `avatar_url` dạng chuỗi hoặc `null`, `last_login`. Giờ hiển thị theo dạng `Y-m-d H:i`. |
+| Phiên hiện tại No1 | `GET session.php` | Admin hoặc User có phiên hợp lệ | Cookie phiên | Admin có `role: "admin"`, `login_id`, `last_login`. User có `role: "user"`, `name`, `avatar_url` dạng chuỗi hoặc `null`, `last_login`, `session_marker`. Giờ hiển thị theo dạng `Y-m-d H:i`. |
 | Đăng xuất No1 | `POST logout.php` | Admin hoặc User có phiên hợp lệ | Cookie phiên. Gửi `X-CSRF-Token` nếu backend yêu cầu. | `null` sau khi PHP hủy phiên |
 | Danh sách và tìm khách No6 | `GET customers.php` | User đang hoạt động. Thiếu phiên hợp lệ hoặc sai vai trò trả 403. | `q` tùy chọn, tìm gần đúng theo mã, tên, email hoặc số điện thoại. Từ khóa trống lấy danh sách của user. | `{ items, total }`. Sắp ID giảm dần. Mỗi dòng có `id`, `code`, `name`, `customer_type`, `email`, `phone`. |
 | Danh sách và tìm đơn No11 | `GET orders.php` | User đang hoạt động. Thiếu phiên hợp lệ hoặc sai vai trò trả 403. | `customer` tùy chọn tìm mã hoặc tên khách. `product` tùy chọn tìm tên sản phẩm. Bỏ qua ô trống và kết hợp hai ô bằng AND. | `{ items, total }`. Sắp ngày đơn giảm dần rồi ID giảm dần. Mỗi dòng có `id`, `order_code`, `customer_code`, `customer_name`, `order_date`, `product_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `paid_amount`. |
@@ -26,7 +26,7 @@ PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên v
 
 | Tình huống | HTTP | Ví dụ phản hồi |
 | --- | --- | --- |
-| Đăng nhập hoặc đọc phiên User thành công | 200 | `{"success":true,"code":200,"message":"OK","data":{"role":"user","name":"User mẫu","avatar_url":null,"last_login":"2026-12-12 09:30"},"errors":{}}` |
+| Đăng nhập hoặc đọc phiên User thành công | 200 | `{"success":true,"code":200,"message":"OK","data":{"role":"user","name":"User mẫu","avatar_url":null,"last_login":"2026-12-12 09:30","session_marker":"0123456789abcdef0123456789abcdef"},"errors":{}}` |
 | Đăng xuất thành công | 200 | `{"success":true,"code":200,"message":"Đã đăng xuất.","data":null,"errors":{}}` |
 | Tìm khách có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":1,"code":"KH01","name":"Khách mẫu","customer_type":1,"email":null,"phone":null}],"total":1},"errors":{}}` |
 | Tìm đơn có kết quả | 200 | `{"success":true,"code":200,"message":"OK","data":{"items":[{"id":3,"order_code":"DH03","customer_code":"KH01","customer_name":"Khách mẫu","order_date":"2026-12-10","product_name":"Cà phê","quantity":2,"unit_price":"50000","total_amount":"100000","payment_status":1,"paid_amount":"0"}],"total":1},"errors":{}}` |
@@ -41,6 +41,8 @@ PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên v
 | Lỗi máy chủ | 500 | `{"success":false,"code":500,"message":"Máy chủ gặp lỗi.","data":null,"errors":{}}` |
 
 Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nhập, chưa kích hoạt hoặc bị khóa. PHP chỉ xét trạng thái User sau khi xác thực đúng mật khẩu, theo [đặc tả No1](../requirements/No3_quan_ly_khach_hang_crm.md#L201-L207). Sai mật khẩu luôn dùng thông báo chung. Đề xuất Hưng xác nhận HTTP 403 cho hai trạng thái tài khoản vì mật khẩu đã đúng nhưng tài khoản chưa được cấp phiên.
+
+`session_marker` là chuỗi công khai gồm 32 ký tự hex, ổn định trong phiên User và tạo mới sau mỗi lần đăng nhập. Vue so sánh mã này khi kiểm tra phiên để loại bỏ dữ liệu của phiên cũ kể cả khi hai tài khoản trùng thông tin hiển thị. Mã độc lập với cookie và CSRF. PHP chỉ xác thực và phân quyền theo phiên trên máy chủ.
 
 HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](../requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](../requirements/No3_quan_ly_khach_hang_crm.md#L1055).
 

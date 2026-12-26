@@ -44,6 +44,25 @@ const sql = (q) => run(bin + '/mysql.exe', [...cli, 'test35'], q)
 function pass(label) {
   console.log('PASS', ++checks, label)
 }
+
+// Simulate an HTML response from an intermediary, not a JSON error from PHP.
+async function htmlFailure(page, pattern, status, buttonName) {
+  const headers = { 'Access-Control-Allow-Origin': web.slice(0, -1), 'Access-Control-Allow-Credentials': 'true' }
+  const formUrl = page.url()
+  await page.route(pattern, r => r.fulfill({
+    status, headers, contentType: 'text/html', body: '<h1>Unavailable</h1>',
+  }), { times: 1 })
+  const [response] = await Promise.all([
+    page.waitForResponse(pattern),
+    page.getByRole('button', { name: buttonName, exact: true }).click(),
+  ])
+  assert.equal(response.status(), status)
+  await response.finished()
+  await page.locator('fieldset:enabled, main > section > button').first().waitFor()
+  assert.equal(page.url(), formUrl)
+  assert.equal(await page.locator('#identifier').count(), 0)
+}
+
 async function setup() {
   run(bin + '/mysql_install_db.exe', ['--datadir=' + data])
   const maria = start(
@@ -190,6 +209,7 @@ async function test() {
   await goto('orders')
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
   const today = sql('SELECT CURRENT_DATE')
+  await see('Thành tiền tối đa 999.999.999.999 đồng.')
   assert.equal(await value('order_date'), today)
   assert.equal(await get('#navigation a[aria-current="page"]').getAttribute('href'), '#orders')
   assert.equal(await get('.breadcrumb strong').innerText(), 'Đơn hàng')
@@ -199,7 +219,7 @@ async function test() {
   await button('Xác nhận')
   await see('Hãy chọn khách hàng.')
   await see('Hãy nhập tên sản phẩm.')
-  pass('No11 → No12 sidebar, breadcrumb, defaults, required errors')
+  pass('No11 → No12 sidebar, breadcrumb, defaults, required errors, total limit hint')
   await goto('orders/new?customer_id=25')
   await see('Khách hàng không hợp lệ.')
   assert.equal(await get('#customer_id').count(), 0)
@@ -554,8 +574,21 @@ async function test() {
   assert.equal(await value('customer_id'), String(lead))
   assert.equal(sql("SELECT COUNT(*) FROM orders WHERE product_name='Retry'"), '0')
   pass('invalid_csrf on validate, network failure, retry restores draft without writing')
+  for (const status of [403, 409, 422]) {
+    await htmlFailure(page, endpoint, status, 'Xác nhận')
+    await see('Không thể hoàn tất yêu cầu.')
+    assert.equal(await value('product_name'), 'Retry')
+    assert.equal(await value('customer_id'), String(lead))
+    assert.equal(sql("SELECT COUNT(*) FROM orders WHERE product_name='Retry' AND user_id=1"), '0')
+  }
   await button('Xác nhận')
   await see('Sửa lại')
+  for (const status of [403, 409, 422]) {
+    await htmlFailure(page, endpoint, status, 'Đăng ký')
+    await see('Không thể hoàn tất yêu cầu.')
+    assert.equal(await get('output#product_name').textContent(), 'Retry')
+    assert.equal(sql("SELECT COUNT(*) FROM orders WHERE product_name='Retry' AND user_id=1"), '0')
+  }
   await page.route(
     endpoint,
     async (r) => {
@@ -579,7 +612,7 @@ async function test() {
     sql("SELECT COUNT(*) FROM orders WHERE product_name='Retry' AND user_id=1 AND total_amount=0"),
     '1',
   )
-  pass('lost create response, Vue retry, SQL count 1')
+  pass('HTML 403/409/422 on validate and create, lost create response, Vue retry, SQL count 1')
   const tab = await ctx.newPage()
   await tab.goto(web)
   await tab.locator('header').first().waitFor({ timeout: 4500 })
@@ -621,5 +654,10 @@ async function test() {
   assert.ok(!(await get('body').innerText()).includes('Lead No35'))
   pass('loading, late A response after B login, empty B and reload')
   pass('375px, leading zeros, draft after 409')
+  if (process.env.NO37 === '1') {
+    await require(path.resolve('tests/no37.cjs'))({
+      browser, web, api, sql, http, login, user, password, pass, today, extra, htmlFailure,
+    })
+  }
   console.log(checks + '/' + checks + ' passed, Chromium ' + browser.version())
 }

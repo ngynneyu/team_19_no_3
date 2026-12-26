@@ -1,9 +1,14 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../services/api.js'
+import { orderErrorStatus } from '../services/order.js'
 import OrderForm from './OrderForm.vue'
 
-const props = defineProps({ customerId: String })
+const props = defineProps({ customerId: String, orderId: Number })
+// App remounts this form on route, ID or session change.
+const editing = props.orderId !== undefined
+const saveAction = editing ? 'update' : 'create'
+const saveLabel = editing ? 'Cập nhật' : 'Đăng ký'
 const emit = defineEmits(['access-denied'])
 const context = ref(null)
 const draft = ref({})
@@ -26,16 +31,19 @@ async function refreshForm() {
   pending.value = true
   message.value = ''
   try {
-    const { data } = await api.refreshOrderForm({ formId: context.value.form_id, signal })
+    const { data } = await api.refreshOrderForm({ orderId: props.orderId, formId: context.value.form_id, signal })
     if (signal.aborted) return
     context.value.csrf_token = data.csrf_token
     refreshing.value = false
     message.value = 'Đã giữ bản nháp. Vui lòng kiểm tra và gửi lại.'
   } catch (error) {
     if (signal.aborted) return
-    if (error.status === 403) {
-      emit('access-denied', error.message)
-    } else if (error.status === 409) {
+    const status = orderErrorStatus(error)
+    if (editing && status === 404) {
+      window.location.replace('#orders')
+    } else if (status === 403) {
+      emit('access-denied', error.message, error.errors?.reason)
+    } else if (status === 409) {
       context.value = null
       draft.value = {}
       preview.value = null
@@ -56,10 +64,20 @@ async function request(action) {
   message.value = ''
   try {
     if (action === 'open') {
-      const { data } = await api.openOrderForm({ customerId: props.customerId, signal })
+      const { data } = await api.openOrderForm({ orderId: props.orderId, customerId: props.customerId, signal })
       if (signal.aborted) return
       context.value = data
-      draft.value = {
+      const order = data.order
+      draft.value = editing ? {
+        customer_id: String(order.customer_id),
+        order_date: order.order_date,
+        product_name: order.product_name,
+        quantity: String(order.quantity),
+        unit_price: String(order.unit_price),
+        payment_status: String(order.payment_status),
+        paid_amount: Number(order.payment_status) === 2 ? String(order.paid_amount) : '',
+        note: order.note ?? '',
+      } : {
         customer_id: data.customer_id ?? '',
         order_date: data.today,
         payment_status: '1',
@@ -72,6 +90,7 @@ async function request(action) {
       return
     }
     const { data } = await api.submitOrderForm({
+      orderId: props.orderId,
       action,
       fields: draft.value,
       formId: context.value.form_id,
@@ -83,17 +102,20 @@ async function request(action) {
     else receipt.value = data
   } catch (error) {
     if (signal.aborted) return
-    if (error.status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
+    const status = orderErrorStatus(error)
+    if (editing && status === 404) {
+      window.location.replace('#orders')
+    } else if (status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()
-    } else if (error.status === 403) {
-      emit('access-denied', error.message)
-    } else if (error.status === 422 && error.errors?.customer_id && !context.value) {
+    } else if (status === 403) {
+      emit('access-denied', error.message, error.errors?.reason)
+    } else if (status === 422 && error.errors?.customer_id && !context.value) {
       errors.value = error.errors
       message.value = error.errors.customer_id
-    } else if (error.status === 422 && context.value) {
+    } else if (status === 422 && context.value) {
       errors.value = error.errors
       preview.value = null
-    } else if (error.status === 409) {
+    } else if (status === 409) {
       message.value = error.message
       preview.value = null
       if (error.errors?.reason !== 'confirmation_changed') context.value = null
@@ -112,7 +134,7 @@ onBeforeUnmount(() => controller.abort())
   <main>
     <a href="#orders">← Đơn hàng</a>
     <section>
-      <h1>Tạo đơn hàng</h1>
+      <h1>{{ editing ? 'Sửa đơn hàng' : 'Tạo đơn hàng' }} {{ context?.order?.order_code }}</h1>
       <ol>
         <li
           v-for="(name, i) in ['Nhập', 'Xác nhận', 'Hoàn tất']"
@@ -125,7 +147,7 @@ onBeforeUnmount(() => controller.abort())
       <p v-if="message" role="alert">{{ message }}</p>
       <template v-if="receipt">
         <p role="status">
-          Bạn đã đăng ký thành công đơn hàng. <strong>{{ receipt.order_code }}</strong>
+          {{ editing ? 'Bạn đã cập nhật thành công đơn hàng.' : 'Bạn đã đăng ký thành công đơn hàng.' }} <strong>{{ receipt.order_code }}</strong>
         </p>
         <a href="#home">Trở về trang chủ</a>
       </template>
@@ -141,7 +163,7 @@ onBeforeUnmount(() => controller.abort())
       <p v-else-if="!context.customers.length">
         Chưa có khách hàng. <a href="#customers/new">Thêm khách hàng</a>
       </p>
-      <form v-else novalidate @submit.prevent="request(preview ? 'create' : 'validate')">
+      <form v-else novalidate @submit.prevent="request(preview ? saveAction : 'validate')">
         <fieldset :disabled="pending">
           <OrderForm v-model="draft" :customers="context.customers" :preview="preview" :errors="errors" />
           <footer>
@@ -153,7 +175,7 @@ onBeforeUnmount(() => controller.abort())
             >
               Sửa lại
             </button>
-            <button type="submit">{{ pending ? 'Đang xử lý…' : preview ? 'Đăng ký' : 'Xác nhận' }}</button>
+            <button type="submit">{{ pending ? 'Đang xử lý…' : preview ? saveLabel : 'Xác nhận' }}</button>
           </footer>
         </fieldset>
       </form>

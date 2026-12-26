@@ -11,6 +11,10 @@ const { createApp: createHeadlessApp } = createRenderer({
     el.props[key] = nextValue
   },
   insert(child, parent, anchor) {
+    // Like DOM insertBefore, moving a cached Vue node detaches it from the previous parent.
+    const old = child.parentNode?.children
+    const from = old?.indexOf(child)
+    if (from >= 0) old.splice(from, 1)
     child.parentNode = parent
     const idx = anchor ? parent.children.indexOf(anchor) : -1
     if (idx >= 0) parent.children.splice(idx, 0, child)
@@ -193,6 +197,10 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     apiModule: { ...await import('../src/services/api.js'), api },
     activity: await import('../src/services/activity.js'),
     AppHeader: stub, CustomerList: stub, OrderList: stub,
+    OrderCreate: defineComponent({
+      props: { orderId: Number },
+      render() { return h('div', 'Order form ' + (this.orderId ?? 'new')) },
+    }),
     ActivityForm: defineComponent({
       emits: ['save'],
       setup(_, { emit }) {
@@ -219,6 +227,187 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
+
+for (const [screen, hash] of [['No12', '#orders/new'], ['No13', '#orders/edit?id=42']]) {
+  test(screen + ' 403 wrong_role trước thông báo Admin muộn vẫn giữ đăng nhập và nhận phiên User mới', async t => {
+    let session = userSession
+    const page = await mountNo9(t, { getSession: async () => session }, hash)
+    const editor = findNode(page.root, node => node.props?.onAccessDenied)
+    session = { data: { role: 'admin', login_id: 'admin' } }
+    editor.props.onAccessDenied('Chỉ dành cho User.', 'wrong_role')
+    await settleNo9()
+    assert.match(page.html(), /Email hoặc Login ID/)
+    const notify = async value => {
+      await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: value })
+      await settleNo9()
+    }
+    await notify('admin')
+    assert.match(page.html(), /Chỉ dành cho User/)
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Trang chủ Quản trị viên|Order form/)
+    session = { data: { role: 'user', name: 'User B' } }
+    await notify('user')
+    assert.match(page.html(), /Trang chủ Nhân viên/)
+  })
+}
+
+for (const mode of ['F5', 'focus', 'storage', 'Back']) {
+  test('No13 ' + mode + ' gặp Admin thì hiện đăng nhập cục bộ và giữ phiên tab kia', async t => {
+    const admin = { data: { role: 'admin', login_id: 'admin' } }
+    let session = mode === 'F5' ? admin : userSession
+    let logouts = 0
+    const page = await mountNo9(t, {
+      getSession: async () => {
+        if (!session) throw new ApiError('http', { status: 500, message: 'Unavailable' })
+        return session
+      },
+      logout: async () => { logouts++ },
+    }, '#orders/edit?id=42')
+    const notify = () => page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'admin' })
+    if (mode !== 'F5') assert.match(page.html(), /Order form 42/)
+    session = admin
+    if (mode === 'Back') {
+      session = null
+      page.events.focus()
+      await settleNo9()
+      assert.match(page.html(), /Chưa xác nhận được phiên/)
+      session = admin
+      page.win.location.hash = '#orders/edit?id=41'
+      await page.events.hashchange()
+    } else if (mode === 'focus') await page.events.focus()
+    else if (mode === 'storage') await notify()
+    await settleNo9()
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+    await notify()
+    await settleNo9()
+    assert.equal(logouts, 0)
+    assert.match(page.html(), /Email hoặc Login ID/)
+    assert.doesNotMatch(page.html(), /Order form|Trang chủ Quản trị viên/)
+  })
+}
+
+for (const [hash, expected] of [['#orders/new', 'new'], ['#orders/edit?id=42', '42']]) {
+  for (const phase of ['pending', 'failed']) {
+    test(hash + ' Back về danh sách khi kiểm tra phiên ' + phase + ' chờ xác minh mới', async t => {
+      const old = Promise.withResolvers()
+      const destination = Promise.withResolvers()
+      let session = { data: { role: 'user', name: 'A', session_marker: 'a' } }
+      const page = await mountNo9(t, { getSession: async () => session }, hash)
+      session = old.promise
+      page.events.focus()
+      if (phase === 'failed') old.reject(new ApiError('network', { message: 'Offline' }))
+      await settleNo9()
+      session = destination.promise
+      page.win.location.hash = '#orders'
+      const back = page.events.hashchange()
+      await nextTick()
+      const waiting = page.html()
+      old.resolve({ data: { role: 'user', name: 'A', session_marker: 'a' } })
+      destination.reject(new ApiError('http', { status: 500, message: 'Unavailable' }))
+      await back
+      await settleNo9()
+      assert.match(waiting, /Đang kiểm tra phiên/)
+      assert.match(page.html(), /Chưa thể kiểm tra phiên/)
+      assert.doesNotMatch(page.html(), /Order form|Email hoặc Login ID/)
+      session = { data: { role: 'user', name: 'B', session_marker: 'b' } }
+      const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+      await retry.props.onClick()
+      await settleNo9()
+      assert.equal(page.win.location.hash, '#orders')
+      page.win.location.hash = hash
+      await page.events.hashchange()
+      await settleNo9()
+      assert.match(page.html(), /Order form/)
+      assert.doesNotMatch(page.html(), /Thử lại/)
+    })
+  }
+
+  test(hash + ' cùng mã phiên giữ nháp khi tên và avatar thay đổi', async t => {
+    const profile = { role: 'user', name: 'An', avatar_url: null, session_marker: 'same' }
+    const page = await mountNo9(t, { getSession: async () => ({ data: { ...profile } }) }, hash)
+    const editor = () => findNode(page.root, node => node.text === 'Order form ' + expected)
+    const original = editor()
+    assert.ok(original)
+    profile.name = 'Bình'
+    page.events.focus()
+    await settleNo9()
+    assert.ok(editor() === original)
+    profile.avatar_url = '/web/avatar/new.png'
+    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'profile' })
+    await settleNo9()
+    assert.ok(editor() === original)
+  })
+
+  for (const failure of ['offline', '500']) {
+    test(hash + ' ẩn nháp khi kiểm tra phiên lỗi ' + failure + ' và chỉ khôi phục đúng phiên', async t => {
+      const pending = Promise.withResolvers()
+      const initial = { data: { role: 'user', name: 'An', session_marker: 'a' } }
+      let session = initial
+      const page = await mountNo9(t, { getSession: async () => session }, hash)
+      const editor = () => findNode(page.root, node => node.text === 'Order form ' + expected)
+      const original = editor()
+      assert.ok(original)
+      session = pending.promise
+      page.events.focus()
+      await nextTick()
+      assert.ok(!editor())
+      assert.match(page.html(), /Đang kiểm tra phiên/)
+      pending.reject(failure === '500'
+        ? new ApiError('http', { status: 500, message: 'Unavailable' })
+        : new ApiError('network', { message: 'Offline' }))
+      await settleNo9()
+      assert.ok(!editor())
+      assert.match(page.html(), /Chưa xác nhận được phiên/)
+      session = failure === '500' ? initial : { data: { ...initial.data, session_marker: 'b' } }
+      const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+      await retry.props.onClick()
+      await settleNo9()
+      assert.ok(editor())
+      assert.equal(editor() === original, failure === '500')
+    })
+  }
+
+  test(hash + ' chỉ mở lại form khi đổi phiên dù hai tài khoản trùng thông tin hiển thị', async t => {
+    const profile = { role: 'user', name: 'Nguyễn An', avatar_url: null, last_login: '2026-12-26 10:00' }
+    let marker = 'session-a'
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...profile, session_marker: marker } }),
+    }, hash)
+    const orderForm = () => findNode(page.root, node =>
+      node.type === 'div' && serializeNode(node).endsWith('>Order form ' + expected + '</div>'))
+    const original = orderForm()
+    assert.ok(original)
+    page.events.focus()
+    await settleNo9()
+    assert.equal(orderForm(), original)
+    marker = 'session-b'
+    page.events.focus()
+    await settleNo9()
+    assert.ok(orderForm())
+    assert.ok(orderForm() !== original)
+  })
+
+  test(hash + ' giữ URL và cho thử lại khi tải phiên gặp lỗi 500', async t => {
+    const { ApiError } = await import('../src/services/api.js')
+    let calls = 0
+    const page = await mountNo9(t, {
+      async getSession() {
+        if (++calls === 1) throw new ApiError('http', { status: 500, message: 'Unavailable' })
+        return userSession
+      },
+    }, hash)
+    assert.match(page.html(), /Chưa thể kiểm tra phiên đăng nhập/)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|Order form/)
+    const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+    await retry.props.onClick()
+    await settleNo9()
+    assert.equal(calls, 2)
+    assert.equal(page.win.location.hash, hash)
+    assert.ok(page.html().includes('Order form ' + expected))
+  })
+}
+
 const historyData = {
   customer_id: 1, code: 'KH00001', name: 'Khách A', items: [],
   server_time: '2026-01-01 10:00:00', csrf_token: 'test-only',
@@ -1614,7 +1803,7 @@ test('AppHeader.vue hiển thị ảnh thật từ backend 8000, reset lỗi khi
   }
 })
 
-for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new']) {
+for (const hash of ['#customers/new', '#customers/edit?id=1', '#orders/new', '#orders/edit?id=1']) {
 test(hash + ' đóng form khi đổi phiên A sang B sau lỗi 500', async () => {
   const vue = await import('vue')
   const apiModule = await import('../src/services/api.js')
@@ -2752,10 +2941,11 @@ test('No4 #activate không bị unmount khi api.login() đến muộn và kiểm
   assert.equal(ctx.appState.currentAccount.value?.role, 'user')
 })
 
-for (const route of ['orders/new', 'customers/new']) {
+for (const route of ['orders/new', 'orders/edit', 'customers/new']) {
+  const hash = route === 'orders/edit' ? '#orders/edit?id=42' : `#${route}`
   test(`No4 quay lại ${route} sau khi ngắt kiểm phiên vẫn mở được form`, async (t) => {
     const ctx = await setupNo4DeferredAuthHarness(t, {
-      initialHash: `#${route}`,
+      initialHash: hash,
       initialSessionMode: 'user',
       id: `no4-return-${route}`,
     })
@@ -2772,15 +2962,66 @@ for (const route of ['orders/new', 'customers/new']) {
     await pending
 
     ctx.setSessionMode('user')
-    ctx.win.location.hash = `#${route}`
+    ctx.win.location.hash = hash
     await ctx.listeners.hashchange()
     await ctx.flush()
     assert.equal(ctx.appState.currentAccount.value?.name, 'User A')
     assert.equal(ctx.appState.currentRoute.value, route)
+    if (route === 'orders/edit') assert.equal(ctx.appState.orderId.value, 42)
     assert.equal(ctx.appState.formSessionState.value, 'ready')
-    assert.match(serializeNode(ctx.rootEl), route === 'orders/new' ? /Order form/ : /Customer form/)
+    assert.match(serializeNode(ctx.rootEl), route.startsWith('orders/') ? /Order form/ : /Customer form/)
   })
 }
+
+test('No13 cập nhật tên trên thông báo đồng bộ khi đổi tên trong cùng phiên', async (t) => {
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: '#orders/edit?id=42',
+    initialSessionMode: 'user',
+    id: 'order-sync-banner-rename',
+  })
+  const account = { role: 'user', login_id: 'userb', name: 'User B', session_marker: 'session-b' }
+  ctx.setSessionMode(Promise.resolve({ data: account }))
+  await ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login-b' })
+  await ctx.flush()
+  assert.match(serializeNode(ctx.rootEl), /đồng bộ sang tài khoản User B/)
+
+  ctx.setSessionMode(Promise.resolve({ data: { ...account, name: 'Bình' } }))
+  await ctx.listeners.focus()
+  await ctx.flush()
+  const html = serializeNode(ctx.rootEl)
+  assert.match(html, /đồng bộ sang tài khoản Bình/)
+  assert.doesNotMatch(html, /User B/)
+  assert.match(html, /order-id="42">Order form/)
+})
+
+test('No4 quay lại orders/edit sau khi đổi phiên không hiện tên tài khoản cũ', async (t) => {
+  const hash = '#orders/edit?id=42'
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: hash,
+    initialSessionMode: 'user',
+    id: 'no4-return-order-sync-banner',
+  })
+  async function switchAccount(name) {
+    ctx.setSessionMode(Promise.resolve({ data: { role: 'user', name, session_marker: name } }))
+    await ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: name })
+    await ctx.flush()
+  }
+
+  await switchAccount('User B')
+  assert.match(serializeNode(ctx.rootEl), /đồng bộ sang tài khoản User B/)
+  ctx.win.location.hash = '#activate?token=tok_switch'
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  await switchAccount('User C')
+
+  ctx.win.location.hash = hash
+  await ctx.listeners.hashchange()
+  await ctx.flush()
+  assert.equal(ctx.appState.currentAccount.value?.name, 'User C')
+  assert.equal(ctx.appState.orderId.value, 42)
+  assert.match(serializeNode(ctx.rootEl), /Order form/)
+  assert.doesNotMatch(serializeNode(ctx.rootEl), /User B/)
+})
 
 for (const exit of ['goLogin', 'goRegister']) {
   test(`No4 ${exit}: đăng xuất ở tab khác khi rời #activate vô hiệu hóa phiên cũ`, async (t) => {

@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/services/api.js'
+import { orderErrorStatus } from '../src/services/order.js'
 
 function envelope(overrides = {}) {
   return { success: true, code: 200, message: 'OK', data: null, errors: {}, ...overrides }
@@ -10,6 +11,28 @@ function envelope(overrides = {}) {
 
 function respond(payload, status = 200) {
   return Response.json(envelope(payload), { status })
+}
+
+for (const status of [403, 404, 409, 422]) {
+  test(`No12/No13 chỉ xử lý HTTP ${status} khi đọc được lỗi JSON đúng mã`, async () => {
+    const failures = [
+      [new Response('<h1>Unavailable</h1>', { status }), 'invalid-response', null],
+      [new Response(new ReadableStream({
+        start(stream) { stream.error(new TypeError('Connection lost')) },
+      }), { status }), 'network', null],
+      [respond({ success: false, code: 500 }, status), 'http', null],
+      [respond({ success: false, code: status }, status), 'http', status],
+    ]
+    for (const [response, kind, expected] of failures) {
+      const api = createApiClient({ fetcher: () => response })
+      await assert.rejects(api.submitOrderForm({ action: 'validate', fields: {}, orderId: 1 }), error => {
+        assert.equal(error.kind, kind)
+        assert.equal(error.status, status)
+        assert.equal(orderErrorStatus(error), expected)
+        return true
+      })
+    }
+  })
 }
 
 test('No6 gửi đủ bộ lọc phân trang và chỉ gửi ID khách khi xóa', async () => {
