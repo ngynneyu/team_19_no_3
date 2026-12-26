@@ -6,10 +6,10 @@ PASS 5 validate 200 count=0 unchanged 1	NULL
 PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
 PASS 7 replay 201, count=1
 PASS 8 validate 200 count=1 unchanged 1	NULL
-PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-26 16:01:11
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-26 16:24:01
 PASS 10 replay 201, count=2
-PASS 11 validate 200 count=2 unchanged 2	2026-12-26 16:01:11
-PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-26 16:01:11
+PASS 11 validate 200 count=2 unchanged 2	2026-12-26 16:24:01
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2026-12-26 16:24:01
 PASS 13 replay 201, count=3
 PASS 14 Vue No11 3 rows DH000049..51
 PASS 15 customer_id="" 422 customer_id
@@ -71,11 +71,11 @@ PASS 70 invalid_csrf after lost receipt keeps confirmation and original form
 PASS 71 HTML 403/409/422 on validate and create, lost create response, Vue retry, SQL count 1
 PASS 72 loading, late A response after B login, empty B and reload
 PASS 73 375px, leading zeros, draft after 409
-PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-26 16:01:29 52	2026-12-26	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
+PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-26 16:24:18 52	2026-12-26	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
 PASS 75 A No11 → orders/edit?id=106 DB defaults
 PASS 76 B partial = total, clear hidden amount, upper limit
 PASS 77 A read-only preview, back, SQL unchanged
-PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-26 16:01:29 52	2026-12-25	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-26 16:01:31
+PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-26 16:24:18 52	2026-12-25	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-26 16:24:20
 PASS 79 A Home and No11 same code DH000056
 PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2026-12-26	<b>No37</b>	2	100000	200000	2	50000	NULL
 PASS 81 B validate/update 422 customer_id x2
@@ -91,10 +91,10 @@ PASS 90 B paid in full SQL 0
 PASS 91 B paid in full SQL 1000000000
 PASS 92 B paid in full SQL 999999999999
 PASS 93 B paid in full SQL 50000
-PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-26 16:01:31
-PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-26 16:01:31
+PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-26 16:24:20
+PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-26 16:24:20
 PASS 96 C forced conversion error 500 SQL unchanged 52	2026-12-26	<b>No37</b>	2	100000	200000	1	0	NULL target 1	NULL
-PASS 97 C target 53 converted 2	2026-12-26 16:01:36 old 2	2026-12-26 16:01:31
+PASS 97 C target 53 converted 2	2026-12-26 16:24:25 old 2	2026-12-26 16:24:20
 PASS 98 C deleted customer 422
 PASS 99 D same KH and DH000049 scoped GET/POST 404, wrong form 409 SQL unchanged
 PASS 100 D invalid_csrf 403
@@ -126,5 +126,7 @@ PASS 125 No13 same session keeps draft on profile change and offline retry
 PASS 126 No13 changed session offline/500 hides draft until retry, only B data, SQL unchanged
 PASS 127 No12 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
 PASS 128 No13 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
-128/128 passed, Chromium 151.0.7922.34
+PASS 129 No13 Back after 500 with Admin shows local login, Admin session retained, wrong_role 403
+PASS 130 No13 edit API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
+130/130 passed, Chromium 151.0.7922.34
 Removed private instance, sessions and test build
