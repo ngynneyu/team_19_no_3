@@ -12,6 +12,7 @@ module.exports = async function testEdit({
   pass,
   today,
   extra,
+  htmlFailure,
 }) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } })
   await login(ctx, user(1))
@@ -461,8 +462,6 @@ module.exports = async function testEdit({
     'Access-Control-Allow-Origin': web.slice(0, -1),
     'Access-Control-Allow-Credentials': 'true',
   }
-  const html404 = (r) =>
-    r.fulfill({ status: 404, headers, contentType: 'text/html', body: '<h1>Not found</h1>' })
   await go(editRoute)
   await see('Sửa đơn hàng DH000049')
   const originalName = await el('product_name').inputValue()
@@ -500,47 +499,53 @@ module.exports = async function testEdit({
   await el('payment_status').selectOption('2')
   await fill('paid_amount', 50000)
   await fill('note', 'Đợi xác nhận')
-  await page.route(editUrl, html404, { times: 1 })
-  await button('Xác nhận')
-  await see('Không thể hoàn tất yêu cầu.')
-  assert.equal(page.url(), web + '#' + editRoute)
-  assert.equal(await el('product_name').inputValue(), product)
-  assert.equal(await el('paid_amount').inputValue(), '50000')
-  assert.equal(both(), prior)
-  await shot('10-draft-retry')
-  pass('HTML 404 on validate retains order draft and leaves SQL unchanged')
+  const statuses = [404, 403, 409, 422]
+  for (const status of statuses) {
+    await htmlFailure(page, editUrl, status, 'Xác nhận')
+    await see('Không thể hoàn tất yêu cầu.')
+    assert.equal(page.url(), web + '#' + editRoute)
+    assert.equal(await el('product_name').inputValue(), product)
+    assert.equal(await el('paid_amount').inputValue(), '50000')
+    assert.equal(both(), prior)
+    if (status === 404) await shot('10-draft-retry')
+    if (status === 422) await shot('11-html-422')
+  }
+  pass('HTML 404/403/409/422 on validate retains order draft and leaves SQL unchanged')
 
-  await page.route(
-    editUrl,
-    (r) =>
-      r.continue({
-        headers: { ...r.request().headers(), 'x-csrf-token': 'stale' },
-      }),
-    { times: 1 },
-  )
-  await page.route(editUrl + '&form_id=*', html404, { times: 1 })
-  await button('Xác nhận')
-  await see('Chưa thể kiểm tra lại biểu mẫu.')
-  await button('Thử lại')
-  await see('Đã giữ bản nháp.')
-  assert.equal(await el('product_name').inputValue(), product)
-  assert.equal(both(), prior)
-  pass('HTML 404 on CSRF refresh → retry restores draft')
+  for (const status of statuses) {
+    await page.route(
+      editUrl,
+      (r) => r.continue({ headers: { ...r.request().headers(), 'x-csrf-token': 'stale' } }),
+      { times: 1 },
+    )
+    await htmlFailure(page, editUrl + '&form_id=*', status, 'Xác nhận')
+    await see('Chưa thể kiểm tra lại biểu mẫu.')
+    if (status === 403) await shot('12-html-403-refresh')
+    await button('Thử lại')
+    await see('Đã giữ bản nháp.')
+    assert.equal(await el('product_name').inputValue(), product)
+    assert.equal(await el('paid_amount').inputValue(), '50000')
+    assert.equal(both(), prior)
+  }
+  pass('HTML 404/403/409/422 on CSRF refresh → retry restores draft')
 
   await button('Xác nhận')
   await see('Sửa lại')
-  await page.route(editUrl, html404, { times: 1 })
-  await button('Cập nhật')
-  await see('Không thể hoàn tất yêu cầu.')
-  assert.equal(await el('product_name').textContent(), product)
-  assert.equal(both(), prior)
+  for (const status of statuses) {
+    await htmlFailure(page, editUrl, status, 'Cập nhật')
+    await see('Không thể hoàn tất yêu cầu.')
+    assert.equal(await el('product_name').textContent(), product)
+    assert.equal(await el('paid_amount').textContent(), '50.000')
+    assert.equal(both(), prior)
+    if (status === 409) await shot('13-html-409-preview')
+  }
   await button('Cập nhật')
   await see('Bạn đã cập nhật thành công đơn hàng.')
   assert.equal(
     sql('SELECT product_name,total_amount,paid_amount FROM orders WHERE user_id=1 AND id=' + twin),
     [product, 200000, 50000].join('\t'),
   )
-  pass('HTML 404 on update retains confirmation → retry writes the expected order')
+  pass('HTML 404/403/409/422 on update retains confirmation → retry writes the expected order')
 
   await page.reload({ waitUntil: 'domcontentloaded' })
   assert.equal(await el('product_name').inputValue(), product)

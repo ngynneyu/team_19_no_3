@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../services/api.js'
+import { orderErrorStatus } from '../services/order.js'
 import OrderForm from './OrderForm.vue'
 
 const props = defineProps({ customerId: String, orderId: Number })
@@ -20,11 +21,6 @@ const message = ref('')
 const controller = new AbortController()
 const { signal } = controller
 
-function isMissingOrder(error) {
-  // A proxy can also send a 404 page. Only the JSON API can confirm a missing order.
-  return editing && error.kind === 'http' && error.status === 404 && error.code === 404
-}
-
 function edit() {
   preview.value = null
   message.value = ''
@@ -42,11 +38,12 @@ async function refreshForm() {
     message.value = 'Đã giữ bản nháp. Vui lòng kiểm tra và gửi lại.'
   } catch (error) {
     if (signal.aborted) return
-    if (isMissingOrder(error)) {
+    const status = orderErrorStatus(error)
+    if (editing && status === 404) {
       window.location.hash = '#orders'
-    } else if (error.status === 403) {
+    } else if (status === 403) {
       emit('access-denied', error.message)
-    } else if (error.status === 409) {
+    } else if (status === 409) {
       context.value = null
       draft.value = {}
       preview.value = null
@@ -105,19 +102,20 @@ async function request(action) {
     else receipt.value = data
   } catch (error) {
     if (signal.aborted) return
-    if (isMissingOrder(error)) {
+    const status = orderErrorStatus(error)
+    if (editing && status === 404) {
       window.location.hash = '#orders'
-    } else if (error.status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
+    } else if (status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()
-    } else if (error.status === 403) {
+    } else if (status === 403) {
       emit('access-denied', error.message)
-    } else if (error.status === 422 && error.errors?.customer_id && !context.value) {
+    } else if (status === 422 && error.errors?.customer_id && !context.value) {
       errors.value = error.errors
       message.value = error.errors.customer_id
-    } else if (error.status === 422 && context.value) {
+    } else if (status === 422 && context.value) {
       errors.value = error.errors
       preview.value = null
-    } else if (error.status === 409) {
+    } else if (status === 409) {
       message.value = error.message
       preview.value = null
       if (error.errors?.reason !== 'confirmation_changed') context.value = null
