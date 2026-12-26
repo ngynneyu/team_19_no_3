@@ -20,6 +20,11 @@ const message = ref('')
 const controller = new AbortController()
 const { signal } = controller
 
+function isMissingOrder(error) {
+  // A proxy can also send a 404 page. Only the JSON API can confirm a missing order.
+  return editing && error.kind === 'http' && error.status === 404 && error.code === 404
+}
+
 function edit() {
   preview.value = null
   message.value = ''
@@ -37,7 +42,7 @@ async function refreshForm() {
     message.value = 'Đã giữ bản nháp. Vui lòng kiểm tra và gửi lại.'
   } catch (error) {
     if (signal.aborted) return
-    if (editing && error.status === 404) {
+    if (isMissingOrder(error)) {
       window.location.hash = '#orders'
     } else if (error.status === 403) {
       emit('access-denied', error.message)
@@ -100,7 +105,7 @@ async function request(action) {
     else receipt.value = data
   } catch (error) {
     if (signal.aborted) return
-    if (editing && error.status === 404) {
+    if (isMissingOrder(error)) {
       window.location.hash = '#orders'
     } else if (error.status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()

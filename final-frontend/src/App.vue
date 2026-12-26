@@ -46,6 +46,7 @@ const currentRoute = ref(initialRoute.route)
 const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
+const canRetrySession = computed(() => isEditRoute.value || currentRoute.value === 'customers' || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
@@ -340,7 +341,9 @@ async function updateRoute() {
     clearErrors()
   }
   // Back from the retry screen still needs a verified session at its destination.
-  if (activitySessionError.value) return fetchCurrentSession(true)
+  if (activitySessionError.value || (!currentAccount.value && formSessionState.value === 'failed')) {
+    return fetchCurrentSession(true)
+  }
   if (activityLoginReason && parsed.route === 'register' && !currentAccount.value) {
     return fetchCurrentSession()
   }
@@ -394,7 +397,7 @@ async function fetchCurrentSession(sessionChanged = false) {
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
-  if (isEditRoute.value || currentRoute.value === 'customers') {
+  if (canRetrySession.value || !currentAccount.value) {
     formSessionCheck += 1
     formSessionState.value = 'ready'
   }
@@ -435,7 +438,7 @@ async function fetchCurrentSession(sessionChanged = false) {
     } else if ((checkingActivity || isActivityRoute.value) && !logoutUnconfirmed) {
       activitySessionError.value = true
       bannerMessage.value = ''
-    } else if ((isEditRoute.value || currentRoute.value === 'customers') && !logoutUnconfirmed) {
+    } else if (canRetrySession.value && !logoutUnconfirmed) {
       formSessionState.value = 'failed'
     } else if (error instanceof ApiError) {
       bannerType.value = 'error'
@@ -601,7 +604,7 @@ async function onStorageSync(event) {
     await fetchCurrentSession(true)
     return
   }
-  if (checkingSession.value && isOrderFormRoute.value) {
+  if (isOrderFormRoute.value && (checkingSession.value || !currentAccount.value) && !loggingOut.value) {
     await fetchCurrentSession(true)
     return
   }
@@ -655,12 +658,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError || ((isEditRoute || currentRoute === 'customers') && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <div v-if="checkingSession || activitySessionError || (canRetrySession && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
         <p class="banner banner--error" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
-        <button type="button" class="btn-primary" @click="fetchCurrentSession(!isEditRoute)">Thử lại</button>
+        <button type="button" class="btn-primary" @click="fetchCurrentSession(!isEditRoute && !isOrderFormRoute)">Thử lại</button>
       </template>
     </section>
   </div>

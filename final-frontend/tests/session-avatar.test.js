@@ -191,6 +191,10 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     apiModule: { ...await import('../src/services/api.js'), api },
     activity: await import('../src/services/activity.js'),
     AppHeader: stub, CustomerList: stub, OrderList: stub,
+    OrderCreate: defineComponent({
+      props: { orderId: Number },
+      render() { return h('div', 'Order form ' + (this.orderId ?? 'new')) },
+    }),
     ActivityForm: defineComponent({
       emits: ['save'],
       setup(_, { emit }) {
@@ -217,6 +221,28 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
+
+for (const [hash, expected] of [['#orders/new', 'new'], ['#orders/edit?id=42', '42']]) {
+  test(hash + ' giữ URL và cho thử lại khi tải phiên gặp lỗi 500', async t => {
+    const { ApiError } = await import('../src/services/api.js')
+    let calls = 0
+    const page = await mountNo9(t, {
+      async getSession() {
+        if (++calls === 1) throw new ApiError('http', { status: 500, message: 'Unavailable' })
+        return userSession
+      },
+    }, hash)
+    assert.match(page.html(), /Chưa thể kiểm tra phiên đăng nhập/)
+    assert.doesNotMatch(page.html(), /Email hoặc Login ID|Order form/)
+    const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+    await retry.props.onClick()
+    await settleNo9()
+    assert.equal(calls, 2)
+    assert.equal(page.win.location.hash, hash)
+    assert.ok(page.html().includes('Order form ' + expected))
+  })
+}
+
 const historyData = {
   customer_id: 1, code: 'KH00001', name: 'Khách A', items: [],
   server_time: '2026-01-01 10:00:00', csrf_token: 'test-only',

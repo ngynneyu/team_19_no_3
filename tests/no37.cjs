@@ -16,18 +16,29 @@ module.exports = async function testEdit({
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } })
   await login(ctx, user(1))
   const page = await ctx.newPage()
+  if (process.env.NO37_SHOTS) {
+    // Headed Chromium on Windows can crop the scrollbar width from full-page PNGs.
+    const session = await ctx.newCDPSession(page)
+    await session.send('Emulation.setScrollbarsHidden', { hidden: true })
+  }
   page.setDefaultTimeout(6000)
   const el = (key) => page.locator('#' + key)
   const fill = (key, v) => el(key).fill(String(v))
   const button = (name) => page.getByRole('button', { name, exact: true }).click()
   const see = (text) => page.getByText(text).first().waitFor()
   const go = (hash) => page.goto(web + '#' + hash)
-  const shot = (name) =>
-    process.env.NO37_SHOTS &&
-    page.screenshot({
+  const shot = async (name) => {
+    if (!process.env.NO37_SHOTS) return
+    // Keep the sticky header above the form in full-page captures after scrolling.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    const png = await page.screenshot({
       path: process.env.NO37_SHOTS + '/' + name + '.png',
       fullPage: true,
+      scale: 'css',
     })
+    // Check the actual PNG width (IHDR), not just the DOM viewport.
+    assert.equal(png.readUInt32BE(16), page.viewportSize().width, name + ' cropped')
+  }
   await go('customers/new')
   await fill('customer-name', 'An Minh No37')
   await fill('customer-email', 'no37@example.test')
@@ -379,7 +390,6 @@ module.exports = async function testEdit({
   assert.equal(await el('product_name').inputValue(), base.product_name)
   await page.setViewportSize({ width: 375, height: 812 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-  await shot('07-mobile')
   await fill('product_name', 'Private draft')
   await go('orders/edit?id=' + twin)
   await see('Sửa đơn hàng DH000049')
@@ -442,4 +452,114 @@ module.exports = async function testEdit({
     assert.equal(result, ['200', action === 'create' ? 'NULL' : '1000', 'A  B'].join('\t'))
     pass(action + ' trim before validation, internal spaces preserved, SQL lengths and prefix ' + result)
   }
+
+  // Reload in a new document under user 1 after the cross-tab test.
+  await page.goto(web + 'test-id.txt')
+  const editRoute = 'orders/edit?id=' + twin
+  const editUrl = endpoint + twin
+  const headers = {
+    'Access-Control-Allow-Origin': web.slice(0, -1),
+    'Access-Control-Allow-Credentials': 'true',
+  }
+  const html404 = (r) =>
+    r.fulfill({ status: 404, headers, contentType: 'text/html', body: '<h1>Not found</h1>' })
+  await go(editRoute)
+  await see('Sửa đơn hàng DH000049')
+  const originalName = await el('product_name').inputValue()
+  for (const failure of ['offline', '500']) {
+    await page.route(
+      api + 'session.php',
+      (r) =>
+        failure === 'offline'
+          ? r.abort()
+          : r.fulfill({
+              status: 500,
+              headers,
+              json: { success: false, code: 500, message: 'Unavailable', data: null, errors: {} },
+            }),
+      { times: 1 },
+    )
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await see('Chưa thể kiểm tra phiên đăng nhập.')
+    assert.equal(await el('identifier').count(), 0)
+    assert.equal(await el('product_name').count(), 0)
+    assert.equal(page.url(), web + '#' + editRoute)
+    if (failure === '500') await shot('09-session-retry')
+    await button('Thử lại')
+    await see('Sửa đơn hàng DH000049')
+    assert.equal(await el('product_name').inputValue(), originalName)
+    pass('F5 session ' + failure + ' → retry opens original order without login')
+  }
+
+  const prior = both()
+  const product = 'Bảo trì mở rộng'
+  await el('customer_id').selectOption('1')
+  await fill('product_name', product)
+  await fill('quantity', 2)
+  await fill('unit_price', 100000)
+  await el('payment_status').selectOption('2')
+  await fill('paid_amount', 50000)
+  await fill('note', 'Đợi xác nhận')
+  await page.route(editUrl, html404, { times: 1 })
+  await button('Xác nhận')
+  await see('Không thể hoàn tất yêu cầu.')
+  assert.equal(page.url(), web + '#' + editRoute)
+  assert.equal(await el('product_name').inputValue(), product)
+  assert.equal(await el('paid_amount').inputValue(), '50000')
+  assert.equal(both(), prior)
+  await shot('10-draft-retry')
+  pass('HTML 404 on validate retains order draft and leaves SQL unchanged')
+
+  await page.route(
+    editUrl,
+    (r) =>
+      r.continue({
+        headers: { ...r.request().headers(), 'x-csrf-token': 'stale' },
+      }),
+    { times: 1 },
+  )
+  await page.route(editUrl + '&form_id=*', html404, { times: 1 })
+  await button('Xác nhận')
+  await see('Chưa thể kiểm tra lại biểu mẫu.')
+  await button('Thử lại')
+  await see('Đã giữ bản nháp.')
+  assert.equal(await el('product_name').inputValue(), product)
+  assert.equal(both(), prior)
+  pass('HTML 404 on CSRF refresh → retry restores draft')
+
+  await button('Xác nhận')
+  await see('Sửa lại')
+  await page.route(editUrl, html404, { times: 1 })
+  await button('Cập nhật')
+  await see('Không thể hoàn tất yêu cầu.')
+  assert.equal(await el('product_name').textContent(), product)
+  assert.equal(both(), prior)
+  await button('Cập nhật')
+  await see('Bạn đã cập nhật thành công đơn hàng.')
+  assert.equal(
+    sql('SELECT product_name,total_amount,paid_amount FROM orders WHERE user_id=1 AND id=' + twin),
+    [product, 200000, 50000].join('\t'),
+  )
+  pass('HTML 404 on update retains confirmation → retry writes the expected order')
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  assert.equal(await el('product_name').inputValue(), product)
+  assert.equal(await el('paid_amount').inputValue(), '50000')
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 360, 390, 430, 375]) {
+    await page.setViewportSize({ width, height: 812 })
+    const margins = await page
+      .locator('main section')
+      .filter({ has: page.locator('h1') })
+      .evaluate((card) => {
+        const rect = card.getBoundingClientRect()
+        return [rect.left, document.documentElement.clientWidth - rect.right]
+      })
+    assert.deepEqual(margins, [16, 16])
+  }
+  await shot('07-mobile')
+  pass('Mobile DH000049 from DB, 16px both sides at 320/360/390/430/375px')
+  await go(route)
+  await page.waitForURL('**/#orders')
+  pass('Real deleted order JSON 404 still redirects to No11')
 }
