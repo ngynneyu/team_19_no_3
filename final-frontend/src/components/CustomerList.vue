@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ApiError, api } from '../services/api.js'
+import { facebookLink } from '../services/customer.js'
 
 const emit = defineEmits(['access-denied'])
 const filters = reactive({ q: '', types: [], createdFrom: '', createdTo: '', needsCare: false })
@@ -88,10 +89,6 @@ function clearKeyword() {
 function changePage(nextPage, perPage = applied.value.perPage) {
   deleteMessage.value = ''
   loadCustomers({ ...applied.value, page: nextPage, perPage })
-}
-
-function facebookLink(value) {
-  return /^https:\/\/(facebook\.com|www\.facebook\.com|fb\.com)\//.test(value ?? '') ? value : null
 }
 
 async function removeCustomer(customer) {

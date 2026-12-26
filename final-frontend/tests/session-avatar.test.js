@@ -164,6 +164,9 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
     .replace(/^import\s+CustomerList\s+from\s+["\x27]\.\/components\/CustomerList\.vue["\x27]/gm, 'const CustomerList = __deps.CustomerList')
     .replace(/^import\s+CustomerActivities\s+from\s+["\x27]\.\/components\/CustomerActivities\.vue["\x27]/gm, 'const CustomerActivities = __deps.CustomerActivities')
+    .replace(/^import CustomerActivities from '\.\/CustomerActivities\.vue'/gm, 'const CustomerActivities = __deps.CustomerActivities')
+    .replace(/^import CustomerDetail from '\.\/components\/CustomerDetail\.vue'/gm, 'const CustomerDetail = __deps.CustomerDetail')
+    .replace(/^import \{ facebookLink \} from '\.\.\/services\/customer\.js'/gm, 'const { facebookLink } = __deps.customerModule')
     .replace(/^import\s+OrderCreate\s+from\s+["\x27]\.\/components\/OrderCreate\.vue["\x27]/gm, 'const OrderCreate = __deps.OrderCreate')
     .replace(/^import\s+CustomerForm\s+from\s+["\x27]\.\/components\/CustomerForm\.vue["\x27]/gm, 'const CustomerForm = __deps.CustomerForm')
     .replace(/^import\s+OrderList\s+from\s+["\x27]\.\/components\/OrderList\.vue["\x27]/gm, 'const OrderList = __deps.OrderList')
@@ -182,7 +185,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   )
 }
 
-async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub()) {
+async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub(), fullDetail = false) {
   const { doc, win } = browser
   const events = {}
   win.addEventListener = (name, handler) => { events[name] = handler }
@@ -212,6 +215,13 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
   )
   deps.CustomerActivities = await load('components/CustomerActivities')
+  deps.customerModule = await import('../src/services/customer.js')
+  deps.orderModule = await import('../src/services/order.js')
+  // Existing history-only cases exercise the #34 contract in isolation.
+  deps.CustomerDetail = fullDetail ? await load('components/CustomerDetail') : defineComponent({
+    props: { customerId: Number },
+    render() { return h(deps.CustomerActivities, { customer_id: this.customerId, ...this.$attrs }) },
+  })
   if (hash.startsWith('#customers/')) deps.CustomerForm = await load('components/CustomerForm')
   const app = createHeadlessApp(await load('App'))
   const root = makeRootContainer()
@@ -227,6 +237,108 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
+
+function detailFixture(id, name) {
+  return {
+    customer: { id, name, code: 'KH00001', customer_type: 1, created: '2026-01-01 10:00:00' },
+    totals: { order_count: 0, revenue: '0', paid: '0', outstanding: '0' },
+    orders: [],
+    today: '2026-12-26',
+  }
+}
+
+test('No9 chi tiết bỏ phản hồi khách cũ và lấy hai thẻ từ lịch sử đúng ID', async t => {
+  const first = Promise.withResolvers()
+  let firstSignal
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    getCustomerDetail: (id, { signal }) => {
+      if (id !== 1) return Promise.resolve({ data: detailFixture(id, 'Khách hiện tại') })
+      firstSignal = signal
+      return first.promise
+    },
+    request: async (_, { query }) => ({
+      data: {
+        customer_id: query.customer_id, items: [], csrf_token: 'test-only', server_time: '2026-12-26 10:00:00',
+        last_activity_at: '2026-12-25 09:00:00', next_contact_at: '2026-12-26 23:59:59',
+      },
+    }),
+  }, '#customer?id=1', undefined, true)
+  assert.match(page.html(), /Đang tải chi tiết khách hàng/)
+  page.win.location.hash = '#customer?id=2'
+  await page.events.hashchange()
+  await settleNo9()
+  first.resolve({ data: detailFixture(1, 'Khách cũ') })
+  await settleNo9()
+  assert.equal(firstSignal.aborted, true)
+  assert.doesNotMatch(page.html(), /Khách cũ/)
+  assert.match(page.html(), /Khách hiện tại/)
+  assert.match(page.html(), /#orders\/new\?customer_id=2/)
+  assert.match(page.html(), /class="due">2026-12-26 23:59:59/)
+  assert.match(page.html(), /Khách hàng chưa có đơn hàng/)
+})
+
+test('No9 chi tiết trả khách ngoài chủ về danh sách mà không mở lịch sử', async t => {
+  let historyReads = 0
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    getCustomerDetail: async () => { throw new ApiError('http', { status: 404, message: 'Không tìm thấy khách hàng.' }) },
+    request: async () => { historyReads++ },
+  }, '#customer?id=1', undefined, true)
+  assert.equal(page.win.location.hash, '#customers')
+  assert.match(page.html(), /Không tìm thấy khách hàng/)
+  assert.equal(historyReads, 0)
+})
+
+test('No9 thử lại khi API chi tiết thiếu ngày tạo', async t => {
+  const detail = detailFixture(1, 'Khách đã tải')
+  let reads = 0
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    getCustomerDetail: async () => ({
+      data: ++reads === 1 ? { ...detail, customer: { ...detail.customer, created: null } } : detail,
+    }),
+    request: async () => ({ data: historyData }),
+  }, '#customer?id=1', undefined, true)
+  assert.match(page.html(), /Chưa thể tải chi tiết khách hàng/)
+  findNode(page.root, node => node.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /Khách đã tải/)
+  assert.doesNotMatch(page.html(), /Chưa thể tải chi tiết khách hàng/)
+})
+
+test('No9 bỏ hai thẻ hẹn cũ khi mất phản hồi xóa và thử lại chỉ tải lịch sử', async t => {
+  const calls = []
+  const browser = createWindowStub()
+  browser.win.confirm = () => true
+  const page = await mountNo9(t, {
+    getSession: async () => userSession,
+    getCustomerDetail: async () => ({ data: detailFixture(1, 'Khách đang chăm sóc') }),
+    request: async (_, { method = 'GET' }) => {
+      calls.push(method)
+      if (calls.length === 1) {
+        return { data: { ...historyData,
+          items: [{ id: 5, activity_type: 1, activity_at: historyData.server_time }],
+          last_activity_at: historyData.server_time,
+          next_contact_at: '2026-01-02 10:00:00',
+        } }
+      }
+      if (method === 'DELETE' || calls.length === 3) throw new ApiError('network', { message: 'Offline' })
+      return { data: { ...historyData, last_activity_at: null, next_contact_at: null } }
+    },
+  }, '#customer?id=1', browser, true)
+  const click = label => findNode(page.root, node => node.type === 'button' && serializeNode(node).includes(label)).props.onClick()
+  assert.match(page.html(), /2026-01-02 10:00:00/)
+  click('Xóa')
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /2026-01-02 10:00:00/)
+  assert.match(page.html(), /Chưa cập nhật/)
+  click('Thử lại')
+  await settleNo9()
+  assert.deepEqual(calls, ['GET', 'DELETE', 'GET', 'GET'])
+  assert.match(page.html(), /Chưa chăm sóc/)
+  assert.doesNotMatch(page.html(), /2026-01-02 10:00:00|Chưa cập nhật/)
+})
 
 for (const [screen, hash] of [['No12', '#orders/new'], ['No13', '#orders/edit?id=42']]) {
   test(screen + ' 403 wrong_role trước thông báo Admin muộn vẫn giữ đăng nhập và nhận phiên User mới', async t => {
