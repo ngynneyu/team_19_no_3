@@ -191,6 +191,26 @@ export function createApiClient({
     searchOrders({ customer, product, signal } = {}) {
       return request('orders.php', { query: { customer, product }, signal })
     },
+    searchUsers({ q, status, resetRequested, page, perPage, signal } = {}) {
+      return request('users.php', {
+        query: {
+          q,
+          status: status === '' || status === undefined || status === null ? undefined : status,
+          reset_requested: resetRequested ? 1 : undefined,
+          page,
+          per_page: perPage,
+        },
+        signal,
+      })
+    },
+    mutateUser({ action, id }, { csrfToken, signal } = {}) {
+      return request('users.php', {
+        method: 'POST',
+        json: { action, id },
+        csrfToken,
+        signal,
+      })
+    },
   }
 }
 
