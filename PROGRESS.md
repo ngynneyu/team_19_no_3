@@ -99,7 +99,7 @@ Dự kiến vấn đáp **sáng 14/01/2027 tại phòng máy**. Mỗi người c
   - [ ] Admin chỉ reset khi còn yêu cầu. Tạo mật khẩu ngẫu nhiên 10 ký tự gồm chữ hoa, chữ thường và số. Gửi thư thật, lưu mật khẩu đã băm và xóa cờ khi thành công. Thử xử lý trùng và lỗi gửi để kiểm tra rollback.
 - [ ] [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) **A-BB-04 · No3 · Đăng ký** — Nhập → xác nhận → hoàn tất. Kiểm email, tên, mật khẩu 8–32 ký tự có chữ và số, xác nhận mật khẩu và avatar tùy chọn. Kiểm cả đuôi lẫn MIME của JPG/JPEG/PNG/GIF, tối đa 2 MB.
   - [ ] Email trùng phải báo lỗi, trừ tài khoản chưa kích hoạt quá một ngày được dọn cùng ảnh cũ để đăng ký lại. Gửi email kích hoạt thật. Nếu gửi lỗi, xóa bản ghi vừa tạo, ghi log và báo lỗi phù hợp.
-- [ ] [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) **A-BB-05 · No4 · Kích hoạt** — Dùng liên kết trong thư, kiểm hạn 24 giờ. Thành công thì đổi trạng thái, xóa token và hạn dùng. Thử token sai, đã dùng và hết hạn.
+- [x] [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) **A-BB-05 · No4 · Kích hoạt** — Dùng liên kết trong thư, kiểm hạn 24 giờ. Thành công thì đổi trạng thái, xóa token và hạn dùng. Thử token sai, đã dùng và hết hạn.
 
 ### T5 · Hồ sơ
 
@@ -242,7 +242,7 @@ Quan hệ “Blocked by” đã thiết lập trên GitHub. Có thể chuẩn b�
 | Issue · Mã | Công việc | Người nhận | Hạn | Phụ thuộc để nghiệm thu |
 |---|---|---|---|---|
 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) · CV-T4-01 | A-BB-04 No3 Đăng ký và mail thật | Hưng (A) | 24/12/2026 | [#6](https://github.com/ngynneyu/team_19_no_3/issues/6), [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) |
-| [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) · CV-T4-02 | A-BB-05 No4 Kích hoạt · Đã sửa theo review [PR #66](https://github.com/ngynneyu/team_19_no_3/pull/66), chờ re-review · minh chứng SMTP: [comment](https://github.com/ngynneyu/team_19_no_3/pull/66#issuecomment-8032109067) | Hưng (A) | 25/12/2026 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) |
+| [#29](https://github.com/ngynneyu/team_19_no_3/issues/29) · CV-T4-02 | A-BB-05 No4 Kích hoạt · **Hoàn thành** · [PR #66](https://github.com/ngynneyu/team_19_no_3/pull/66) · [merge 8fe2aec](https://github.com/ngynneyu/team_19_no_3/commit/8fe2aec7adfd050cd9883aa12d3d3203fdc6ab96) · [CI 5/5](https://github.com/ngynneyu/team_19_no_3/actions/runs/51933939939) · [SMTP thật 0a23810](https://github.com/ngynneyu/team_19_no_3/pull/66#issuecomment-8032109067) | Hưng (A) | 25/12/2026 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28) |
 | [#30](https://github.com/ngynneyu/team_19_no_3/issues/30) · CV-T4-03 | A-BB-02 No1 Quên mật khẩu | Hưng (A) | 26/12/2026 | [#6](https://github.com/ngynneyu/team_19_no_3/issues/6), [#7](https://github.com/ngynneyu/team_19_no_3/issues/7) |
 | [#31](https://github.com/ngynneyu/team_19_no_3/issues/31) · CV-T4-04 | A-BB-03 No2 Quản lý và reset | Hưng (A) | 30/12/2026 | [#28](https://github.com/ngynneyu/team_19_no_3/issues/28), [#29](https://github.com/ngynneyu/team_19_no_3/issues/29), [#30](https://github.com/ngynneyu/team_19_no_3/issues/30) |
 | [#32](https://github.com/ngynneyu/team_19_no_3/issues/32) · CV-T4-05 | B-BB-02 No7 Thêm khách | Vinh (B) | 23/12/2026 | [#8](https://github.com/ngynneyu/team_19_no_3/issues/8) |
