@@ -2971,6 +2971,27 @@ for (const route of ['orders/new', 'orders/edit', 'customers/new']) {
   })
 }
 
+test('No13 cập nhật tên trên thông báo đồng bộ khi đổi tên trong cùng phiên', async (t) => {
+  const ctx = await setupNo4DeferredAuthHarness(t, {
+    initialHash: '#orders/edit?id=42',
+    initialSessionMode: 'user',
+    id: 'order-sync-banner-rename',
+  })
+  const account = { role: 'user', login_id: 'userb', name: 'User B', session_marker: 'session-b' }
+  ctx.setSessionMode(Promise.resolve({ data: account }))
+  await ctx.listeners.storage({ key: 'crm_t2_session_sync_ts', newValue: 'login-b' })
+  await ctx.flush()
+  assert.match(serializeNode(ctx.rootEl), /đồng bộ sang tài khoản User B/)
+
+  ctx.setSessionMode(Promise.resolve({ data: { ...account, name: 'Bình' } }))
+  await ctx.listeners.focus()
+  await ctx.flush()
+  const html = serializeNode(ctx.rootEl)
+  assert.match(html, /đồng bộ sang tài khoản Bình/)
+  assert.doesNotMatch(html, /User B/)
+  assert.match(html, /order-id="42">Order form/)
+})
+
 test('No4 quay lại orders/edit sau khi đổi phiên không hiện tên tài khoản cũ', async (t) => {
   const hash = '#orders/edit?id=42'
   const ctx = await setupNo4DeferredAuthHarness(t, {

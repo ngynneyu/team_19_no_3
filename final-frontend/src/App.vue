@@ -36,6 +36,13 @@ const loggingOut = ref(false)
 const checkingSession = ref(true)
 const activitySessionError = ref(false)
 const currentAccount = ref(null)
+const SESSION_SYNC_BANNER = Symbol('session-sync')
+const bannerText = computed(() => {
+  if (bannerMessage.value !== SESSION_SYNC_BANNER) return bannerMessage.value
+  const account = currentAccount.value
+  return account ? `Phiên làm việc đã được đồng bộ sang tài khoản ${account.name || account.login_id}.` : ''
+})
+
 function orderSelection({ params }) {
   const ids = params.getAll('customer_id')
   return ids.length > 1 ? '' : ids[0]
@@ -186,7 +193,7 @@ async function syncActiveSession(forceAccountReset = false) {
       if (accountChanged) {
         sessionVersion.value += 1
         bannerType.value = 'info'
-        bannerMessage.value = `Phiên làm việc đã được đồng bộ sang tài khoản ${data.name || data.login_id}.`
+        bannerMessage.value = SESSION_SYNC_BANNER
 
         if (!canRoleAccessRoute(data.role, currentRoute.value)) {
           currentRoute.value = 'home'
@@ -849,12 +856,12 @@ onBeforeUnmount(() => {
       @logout="handleLogout"
     />
 
-    <div v-if="customerMissing && currentRoute === 'customers' && !bannerMessage" class="workspace-banner">
+    <div v-if="customerMissing && currentRoute === 'customers' && !bannerText" class="workspace-banner">
       <p class="banner banner--error" role="alert">Không tìm thấy khách hàng.</p>
     </div>
-    <div v-else-if="bannerMessage && !verifyingOrder" class="workspace-banner">
+    <div v-else-if="bannerText && !verifyingOrder" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
-        {{ bannerMessage }}
+        {{ bannerText }}
       </p>
     </div>
 
@@ -980,8 +987,8 @@ onBeforeUnmount(() => {
         <p class="subtitle">Hệ thống quản lý khách hàng · Nhóm 19</p>
       </header>
 
-      <p v-if="bannerMessage" :class="['banner', `banner--${bannerType}`]" role="alert">
-        {{ bannerMessage }}
+      <p v-if="bannerText" :class="['banner', `banner--${bannerType}`]" role="alert">
+        {{ bannerText }}
       </p>
 
       <form class="login-form" novalidate @submit.prevent="handleLogin">
