@@ -160,6 +160,7 @@ async function syncActiveSession(forceAccountReset = false) {
         forceAccountReset ||
         !prev ||
         prev.role !== data.role ||
+        prev.session_marker !== data.session_marker ||
         prev.name !== data.name ||
         prev.avatar_url !== data.avatar_url ||
         prev.last_login !== data.last_login

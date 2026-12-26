@@ -40,7 +40,7 @@ async function refreshForm() {
     if (signal.aborted) return
     const status = orderErrorStatus(error)
     if (editing && status === 404) {
-      window.location.hash = '#orders'
+      window.location.replace('#orders')
     } else if (status === 403) {
       emit('access-denied', error.message)
     } else if (status === 409) {
@@ -104,7 +104,7 @@ async function request(action) {
     if (signal.aborted) return
     const status = orderErrorStatus(error)
     if (editing && status === 404) {
-      window.location.hash = '#orders'
+      window.location.replace('#orders')
     } else if (status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()
     } else if (status === 403) {

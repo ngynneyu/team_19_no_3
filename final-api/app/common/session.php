@@ -125,8 +125,12 @@ function public_session_payload(array $sessionAccount): array
         ];
     }
 
+    // Public UI marker only. Login resets $_SESSION, including this marker.
+    // Generate lazily so existing signed-in users also get a stable value.
+    $_SESSION['session_marker'] ??= bin2hex(random_bytes(16));
     return [
         'role' => 'user',
+        'session_marker' => $_SESSION['session_marker'],
         'name' => (string) $sessionAccount['name'],
         'avatar_url' => $sessionAccount['avatar_url'] ?? null,
         'last_login' => (string) $sessionAccount['last_login'],

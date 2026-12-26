@@ -223,6 +223,26 @@ const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
 
 for (const [hash, expected] of [['#orders/new', 'new'], ['#orders/edit?id=42', '42']]) {
+  test(hash + ' chỉ mở lại form khi đổi phiên dù hai tài khoản trùng thông tin hiển thị', async t => {
+    const profile = { role: 'user', name: 'Nguyễn An', avatar_url: null, last_login: '2026-12-26 10:00' }
+    let marker = 'session-a'
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...profile, session_marker: marker } }),
+    }, hash)
+    const orderForm = () => findNode(page.root, node =>
+      node.type === 'div' && serializeNode(node).endsWith('>Order form ' + expected + '</div>'))
+    const original = orderForm()
+    assert.ok(original)
+    page.events.focus()
+    await settleNo9()
+    assert.equal(orderForm(), original)
+    marker = 'session-b'
+    page.events.focus()
+    await settleNo9()
+    assert.ok(orderForm())
+    assert.ok(orderForm() !== original)
+  })
+
   test(hash + ' giữ URL và cho thử lại khi tải phiên gặp lỗi 500', async t => {
     const { ApiError } = await import('../src/services/api.js')
     let calls = 0

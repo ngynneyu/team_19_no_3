@@ -567,4 +567,65 @@ module.exports = async function testEdit({
   await go(route)
   await page.waitForURL('**/#orders')
   pass('Real deleted order JSON 404 still redirects to No11')
+
+  await page.goBack()
+  assert.equal(page.url(), web + '#' + editRoute)
+  await see('Sửa đơn hàng DH000049')
+  pass('Back after missing order skips the deleted ID and returns to the previous order')
+
+  // Delete a disposable order between opening it and refreshing the CSRF token.
+  const refreshId = new URL(target).searchParams.get('id')
+  await go('orders/edit?id=' + refreshId)
+  await page.waitForFunction(() => document.querySelector('#product_name')?.value.startsWith('A  B'))
+  await page.route(target, r => r.continue({
+    headers: { ...r.request().headers(), 'x-csrf-token': 'stale' },
+  }), { times: 1 })
+  sql('DELETE FROM orders WHERE user_id=1 AND id=' + Number(refreshId))
+  const refreshMissing = page.waitForResponse(target + '&form_id=*')
+  await button('Xác nhận')
+  assert.equal((await refreshMissing).status(), 404)
+  await page.waitForURL('**/#orders')
+  await page.goBack()
+  assert.equal(page.url(), web + '#' + editRoute)
+  await see('Sửa đơn hàng DH000049')
+  pass('Back after CSRF refresh 404 skips the deleted ID')
+
+  // A direct API login shares cookies but generates no localStorage event.
+  await page.bringToFront()
+  sql("UPDATE users SET name='Review Test', avatar='' WHERE id IN (1,2)")
+  const signIn = async (n) => {
+    await http(ctx, api + 'logout.php', {})
+    const { data } = await login(ctx, user(n))
+    assert.match(data.session_marker, /^[a-f0-9]{32}$/)
+    assert.equal((await http(ctx, api + 'session.php')).data.session_marker, data.session_marker)
+    return data.session_marker
+  }
+  const focus = async () => {
+    const checked = page.waitForResponse(api + 'session.php')
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    assert.equal((await checked).status(), 200)
+  }
+  const markerA = await signIn(1)
+  await page.reload()
+  await fill('product_name', 'Draft A')
+  await focus()
+  assert.equal(await el('product_name').inputValue(), 'Draft A')
+  const markerB = await signIn(2)
+  assert.notEqual(markerB, markerA)
+  await focus()
+  await page.waitForURL('**/#orders')
+  await see('User B No37')
+  assert.equal(await page.locator('fieldset #product_name').count(), 0)
+  assert.ok(!(await page.locator('body').innerText()).includes('Draft A'))
+  pass('No13 focus without storage event keeps same-session draft and removes previous account form')
+
+  await go('orders/new')
+  await fill('product_name', 'Draft B')
+  assert.notEqual(await signIn(1), markerA)
+  const reopened = page.waitForResponse(api + 'order-create.php')
+  await focus()
+  assert.equal((await reopened).status(), 200)
+  await page.waitForFunction(() => document.querySelector('#product_name')?.value === '')
+  assert.equal(await el('customer_id').locator('option[value="1"]').count(), 1)
+  pass('No12 focus without storage event clears prior draft and reloads customers for current account')
 }
