@@ -146,7 +146,7 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
   - [x] Ngày 24/12/2026, bộ kiểm thử tự động trên `1cb4cb7` đạt [73/73 ca No12](docs/testing/issue-35-no12/review-61.txt), 191/191 test Vue và [CI 2/2](https://github.com/ngynneyu/team_19_no_3/actions/runs/51510737922). [Hưng đã review bản trước](https://github.com/ngynneyu/team_19_no_3/pull/61#pullrequestreview-6490538817). Đã cập nhật liên kết và xử lý khôi phục nháp khi token hết hiệu lực.
   - [x] [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61) đã ghép vào `main` tại `323dce4`.
 - [ ] [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) **C-BB-04 · No13 · Sửa đơn** — Giữ mã, kiểm lại chủ đơn và khách, tính lại thành tiền và đã thu. Thử chuyển đơn hủy sang đơn hợp lệ của Lead, đổi số lượng và chuyển trạng thái thanh toán.
-  - **CV-T4-11 · 26/12** — Thông báo đồng bộ cập nhật khi đổi tên cùng phiên và không giữ tên cũ khi quay lại từ trang kích hoạt. Kiểm thử đạt [52/52 ca No13 và 78/78 ca No12](docs/testing/issue-37-no13/activation-return.txt) trên [230782e](https://github.com/ngynneyu/team_19_no_3/commit/230782ea51412e36ffc2df70eaf6715117ee0672). [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review.
+  - **CV-T4-11 · 26/12** — Đã bổ sung mục 1, 3 và 5 theo review của Hưng về biên nhận khi gửi lại, kiểm tra đầu vào và đồng bộ Admin trên No12. Kiểm thử đạt [52/52 ca No13 và 79/79 ca No12](docs/testing/issue-37-no13/activation-return.txt) trên [e1ebe7c](https://github.com/ngynneyu/team_19_no_3/commit/e1ebe7cce9e473363b4fa860f67f5f4ebe45e789). [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review.
 
 Cả No12 và No13 đi qua nhập → xác nhận → hoàn tất. PHP kiểm tra lại khi lưu theo bảng dưới. Số tiền dùng đơn vị đồng.
 

@@ -27,11 +27,17 @@ Theo thứ tự checkbox [#37](https://github.com/ngynneyu/team_19_no_3/issues/3
 
 ## Kiểm thử lại sau #66 · 26/12/2026
 
+[Bản sửa e1ebe7c](https://github.com/ngynneyu/team_19_no_3/commit/e1ebe7cce9e473363b4fa860f67f5f4ebe45e789) · Đã xử lý [góp ý 1, 3 và 5 của Hưng](https://github.com/ngynneyu/team_19_no_3/pull/64#pullrequestreview-6513648908).
+
+- Mục 1, ca 109 · ID sai trả 404 kèm `no-store`. Sau khi lưu, chuyển đơn rồi xóa khách cũ hoặc xóa đơn. Gửi lại cùng biểu mẫu và dữ liệu trong phiên trả biên nhận 200, không ghi lại. Đổi số lượng, khách hoặc dùng biểu mẫu cho đơn khác trả 409. CSRF sai trả 403. Lần lưu đầu khi đơn đã mất vẫn trả 404.
+- Mục 3, ca 110–111 · No12 và No13 cắt khoảng trắng Unicode hai đầu, giữ khoảng trắng giữa, lưu đúng giới hạn 200 và 1.000 ký tự. Chuỗi số vượt miền số nguyên PHP trả 422 tại `errors.paid_amount`. Số nguyên hợp lệ nhưng ngoài khoảng thu một phần vẫn báo ở `errors.form`.
+- Mục 5, ca 130–131 · API sửa và tạo đơn trả 403 `wrong_role` trước thông báo Admin đến muộn. Tab hiện tại vẫn ở màn đăng nhập, phiên Admin ở tab khác còn hiệu lực và dữ liệu đơn không đổi.
+
 [Bản sửa 230782e](https://github.com/ngynneyu/team_19_no_3/commit/230782ea51412e36ffc2df70eaf6715117ee0672) lấy tên từ tài khoản hiện tại khi hiển thị thông báo đồng bộ. Mở đơn 42, đồng bộ sang User B, đổi tên thành Bình trong cùng phiên và quay lại tab. Trên 1988209, thông báo vẫn ghi User B. Sau khi sửa, thông báo ghi Bình và form vẫn mở đúng đơn. Hai ca đổi tên và avatar trên No12 và No13 xác nhận giữ nguyên bản nháp. Chạy riêng trong final-frontend bằng `node --test --test-name-pattern="No13 cập nhật tên trên" tests/session-avatar.test.js`.
 
 Bản sửa [a0c14e2](https://github.com/ngynneyu/team_19_no_3/commit/a0c14e26308f08448e8987692671129a3a04897a) xóa thông báo của phiên trước khi vào trang kích hoạt. Trong [test Vue](../../../final-frontend/tests/session-avatar.test.js), mở đơn 42, đồng bộ sang User B, mở trang kích hoạt, đổi sang User C ở tab khác rồi quay lại. Trên bd6c847, thông báo vẫn ghi User B. Sau khi sửa, phiên là User C, form mở đúng ID 42 và không còn tên User B. Chạy riêng trong thư mục final-frontend bằng `node --test --test-name-pattern="No4 quay lại orders/edit sau khi đổi" tests/session-avatar.test.js`.
 
-[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 130/130 ca Chromium trên MariaDB tạm, gồm No12 78/78 và No13 52/52. Cộng 237/237 test Node và 95/95 ca PHP, tổng đạt 462/462. Kiểm tra cú pháp 42/42 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
+[Log hồi quy, HTTP và SQL](activation-return.txt) ghi nhận 131/131 ca Chromium trên MariaDB tạm, gồm No12 79/79 và No13 52/52. Cộng 238/238 test Node và 101/101 ca PHP, tổng đạt 470/470. Kiểm tra cú pháp 42/42 tệp PHP, npm ci và build đều đạt. Ảnh và bảng chi tiết bên dưới thuộc lần chạy trước.
 
 ## Kết quả kiểm thử trước khi ghép #66 · 26/12/2026
 
