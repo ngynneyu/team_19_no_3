@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import CustomerList from './components/CustomerList.vue'
+import ActivateAccount from './components/ActivateAccount.vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import CustomerActivities from './components/CustomerActivities.vue'
 import CustomerForm from './components/CustomerForm.vue'
@@ -40,7 +41,15 @@ function orderSelection({ params }) {
   return ids.length > 1 ? '' : ids[0]
 }
 
+function activateToken({ route, params }) {
+  if (route !== 'activate') return null
+  if (!params.has('token')) return null
+  const tokens = params.getAll('token')
+  return tokens.length === 1 ? tokens[0] : ''
+}
+
 const initialRoute = parseHashRoute(window.location.hash)
+const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
@@ -100,6 +109,8 @@ let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
 let activityLoginReason = null
+let needsSessionCheckAfterActivate = false
+let sessionDirtyOnActivate = false
 
 function confirmSessionExpired() {
   // Keep the No9 registration check, but a login after a verified 401 is a new session.
@@ -130,6 +141,7 @@ function redirectIfActivityStarting(role) {
 }
 
 async function syncActiveSession(forceAccountReset = false) {
+  if (currentRoute.value === 'activate') return false
   if ((!currentAccount.value && !logoutUnconfirmed) || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
@@ -150,6 +162,7 @@ async function syncActiveSession(forceAccountReset = false) {
       }
 
       setLogoutPending(false)
+      if (currentRoute.value === 'activate') return false
       // A late check after No9 has shown login must not reopen the old workspace.
       if (!currentAccount.value || redirectIfActivityStarting(data.role)) return
       const prev = currentAccount.value
@@ -189,6 +202,16 @@ async function syncActiveSession(forceAccountReset = false) {
         return false
       }
       if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        if (currentRoute.value === 'activate') {
+          currentAccount.value = null
+          needsSessionCheckAfterActivate = true
+          sessionDirtyOnActivate = true
+          forgotSessionKey.value += 1
+          form.identifier = ''
+          form.password = ''
+          confirmSessionExpired()
+          return false
+        }
         redirectToLogin('Phiên đăng nhập đã thay đổi hoặc hết hạn ở tab khác. Vui lòng đăng nhập lại.', 'error')
         confirmSessionExpired()
       }
@@ -208,7 +231,7 @@ async function syncActiveSession(forceAccountReset = false) {
 
 async function navigateTo(route) {
   await syncActiveSession()
-  if (!currentAccount.value || loggingOut.value) return
+  if (currentRoute.value === 'activate' || !currentAccount.value || loggingOut.value) return
   if (!canRoleAccessRoute(currentAccount.value.role, route)) {
     await handleWrongRoleNavigation(route)
     return
@@ -241,6 +264,11 @@ const canViewCurrentRoute = computed(() => {
 function finishLogout() {
   loggingOut.value = false
   if (!currentAccount.value) return
+  if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
+    return
+  }
 
   // A lost response can leave No9 open in another tab. Only announce a confirmed expiry.
   if (checkingSession.value) {
@@ -250,18 +278,44 @@ function finishLogout() {
   }
 }
 
+function completeConfirmedLogout(message, type) {
+  notifyOtherTabsSessionChanged()
+  if (currentRoute.value === 'activate') {
+    invalidatePendingSessionChecks()
+    activityLoginReason = null
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
+    checkingSession.value = false
+    activitySessionError.value = false
+    initialActivityPending.value = false
+    customerMissing.value = false
+    currentAccount.value = null
+    sessionVersion.value += 1
+    forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
+    return
+  }
+  redirectToLogin(message, type)
+}
+
 async function handleWrongRoleNavigation(route) {
   const message = wrongRoleMessageFor(route)
   loggingOut.value = true
   setLogoutPending(true)
   try {
     await api.logout()
-    notifyOtherTabsSessionChanged()
-    redirectToLogin(message, 'error')
+    completeConfirmedLogout(message, 'error')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      notifyOtherTabsSessionChanged()
-      redirectToLogin(message, 'error')
+      completeConfirmedLogout(message, 'error')
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
       return
     }
     bannerType.value = 'error'
@@ -277,9 +331,29 @@ function openForgotPassword() {
   currentRoute.value = 'forgot-password'
 }
 
+function openRegisterFromActivate() {
+  const checkSession = needsSessionCheckAfterActivate || currentRoute.value === 'activate'
+  const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+  needsSessionCheckAfterActivate = false
+  sessionDirtyOnActivate = false
+  clearErrors()
+  window.location.hash = '#register'
+  currentRoute.value = 'register'
+  if (checkSession) {
+    fetchCurrentSession(sessionChanged)
+  }
+}
+
 function backToLogin() {
+  const checkSession = needsSessionCheckAfterActivate || currentRoute.value === 'activate'
+  const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+  needsSessionCheckAfterActivate = false
+  sessionDirtyOnActivate = false
   clearErrors()
   clearUrlHash()
+  if (checkSession) {
+    fetchCurrentSession(sessionChanged)
+  }
 }
 
 function enforceRouteAccess(route) {
@@ -326,6 +400,7 @@ function enforceRouteAccess(route) {
 async function updateRoute() {
   const prevRoute = currentRoute.value
   const parsed = parseHashRoute(window.location.hash)
+  activationToken.value = activateToken(parsed)
   orderCustomerId.value = orderSelection(parsed)
   const id = routeCustomerId(parsed)
   const changed = parsed.route !== currentRoute.value || id !== customerId.value
@@ -336,6 +411,22 @@ async function updateRoute() {
   if (changed) initialActivityPending.value = isActivityRoute.value
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
+  }
+  if (parsed.route === 'activate') {
+    needsSessionCheckAfterActivate = true
+    invalidatePendingSessionChecks()
+    // The interrupted form check must not mark a later visit as failed.
+    formSessionCheck += 1
+    formSessionState.value = 'ready'
+    checkingSession.value = false
+    activitySessionError.value = false
+    return
+  }
+  if (needsSessionCheckAfterActivate) {
+    const sessionChanged = sessionDirtyOnActivate || logoutUnconfirmed
+    needsSessionCheckAfterActivate = false
+    sessionDirtyOnActivate = false
+    return fetchCurrentSession(sessionChanged)
   }
   // Back from the retry screen still needs a verified session at its destination.
   if (activitySessionError.value) return fetchCurrentSession(true)
@@ -378,6 +469,7 @@ function openLoginFromRegister() {
 
 async function handleRegisterLoggedIn(message) {
   await fetchCurrentSession()
+  if (currentRoute.value === 'activate') return
   if (!currentAccount.value && message) {
     bannerType.value = 'error'
     bannerMessage.value = message
@@ -400,6 +492,7 @@ async function fetchCurrentSession(sessionChanged = false) {
   try {
     const { data } = await api.getSession({ signal: controller.signal })
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
+    if (currentRoute.value === 'activate') return
     activitySessionError.value = false
     setLogoutPending(false)
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
@@ -421,6 +514,18 @@ async function fetchCurrentSession(sessionChanged = false) {
     enforceRouteAccess(currentRoute.value)
   } catch (error) {
     if (epoch !== sessionEpoch || controller.signal.aborted || error?.name === 'AbortError') {
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      currentAccount.value = null
+      if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
+        needsSessionCheckAfterActivate = true
+        sessionDirtyOnActivate = true
+        forgotSessionKey.value += 1
+        form.identifier = ''
+        form.password = ''
+        confirmSessionExpired()
+      }
       return
     }
     currentAccount.value = null
@@ -459,6 +564,9 @@ async function handleLogin() {
       identifier: form.identifier,
       password: form.password,
     })
+    // Leaving #activate may have started a guest session check during login.
+    invalidatePendingSessionChecks()
+    checkingSession.value = false
     currentAccount.value = data
     activityLoginReason = null
     formSessionCheck += 1
@@ -466,10 +574,18 @@ async function handleLogin() {
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
     form.password = ''
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
+      return
+    }
     bannerType.value = 'success'
     bannerMessage.value = 'Đăng nhập thành công.'
     navigateTo('home')
   } catch (error) {
+    if (currentRoute.value === 'activate') {
+      return
+    }
     if (!(error instanceof ApiError)) {
       bannerType.value = 'error'
       bannerMessage.value = 'Đã xảy ra lỗi không xác định.'
@@ -499,12 +615,15 @@ async function handleLogout() {
   clearErrors()
   try {
     await api.logout()
-    notifyOtherTabsSessionChanged()
-    redirectToLogin('Đã đăng xuất.', 'info')
+    completeConfirmedLogout('Đã đăng xuất.', 'info')
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'http' && error.status === 401) {
-      notifyOtherTabsSessionChanged()
-      redirectToLogin(error.message || 'Đã đăng xuất.', 'info')
+      completeConfirmedLogout(error.message || 'Đã đăng xuất.', 'info')
+      return
+    }
+    if (currentRoute.value === 'activate') {
+      needsSessionCheckAfterActivate = true
+      sessionDirtyOnActivate = true
       return
     }
     bannerType.value = 'error'
@@ -517,6 +636,7 @@ async function handleLogout() {
 }
 
 function onVisibilityOrFocus() {
+  if (currentRoute.value === 'activate') return
   if (document.visibilityState === 'visible') {
     syncActiveSession()
   }
@@ -536,6 +656,7 @@ let guestSyncInFlight = null
 let guestSyncEpoch = -1
 
 async function syncGuestSession() {
+  if (currentRoute.value === 'activate') return
   if (currentAccount.value || loggingOut.value || checkingSession.value) return
   if (guestSyncInFlight && guestSyncEpoch === sessionEpoch) return guestSyncInFlight
 
@@ -551,6 +672,7 @@ async function syncGuestSession() {
         epoch !== sessionEpoch ||
         controller.signal.aborted ||
         loggingOut.value ||
+        currentRoute.value === 'activate' ||
         currentAccount.value ||
         !data
       ) {
@@ -595,11 +717,15 @@ async function syncGuestSession() {
 async function onStorageSync(event) {
   if (event.key !== TAB_SYNC_STORAGE_KEY || !event.newValue) return
   setLogoutPending(false)
-  if (currentRoute.value === 'customers' && !loggingOut.value) {
-    await fetchCurrentSession(true)
+  if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    sessionDirtyOnActivate = true
+    forgotSessionKey.value += 1
+    form.identifier = ''
+    form.password = ''
     return
   }
-  if (checkingSession.value && currentRoute.value === 'orders/new') {
+  if (currentRoute.value === 'customers' && !loggingOut.value) {
     await fetchCurrentSession(true)
     return
   }
@@ -626,6 +752,13 @@ async function onStorageSync(event) {
     if (currentRoute.value !== 'register' && !activityLoginReason) {
       clearErrors()
     }
+  }
+  // A tab change supersedes the pending session read, including on exit from #activate.
+  if (checkingSession.value && !loggingOut.value) {
+    await fetchCurrentSession(true)
+    return
+  }
+  if (!currentAccount.value) {
     await syncGuestSession()
     return
   }
@@ -641,6 +774,11 @@ onMounted(() => {
   window.addEventListener('focus', onVisibilityOrFocus)
   window.addEventListener('storage', onStorageSync)
   document.addEventListener('visibilitychange', onVisibilityOrFocus)
+  if (currentRoute.value === 'activate') {
+    needsSessionCheckAfterActivate = true
+    checkingSession.value = false
+    return
+  }
   fetchCurrentSession(logoutUnconfirmed)
 })
 
@@ -653,7 +791,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="checkingSession || activitySessionError || ((isEditRoute || currentRoute === 'customers') && !currentAccount && formSessionState === 'failed')" class="session-shell">
+  <ActivateAccount
+    v-if="currentRoute === 'activate'"
+    :key="`activate-${activationToken ?? 'missing'}`"
+    :token="activationToken"
+    @go-login="backToLogin"
+    @go-register="openRegisterFromActivate"
+  />
+  <div v-else-if="checkingSession || activitySessionError || ((isEditRoute || currentRoute === 'customers') && !currentAccount && formSessionState === 'failed')" class="session-shell">
     <section>
       <div v-if="checkingSession" class="session-box">Đang kiểm tra phiên đăng nhập...</div>
       <template v-else>
