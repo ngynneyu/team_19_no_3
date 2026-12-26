@@ -82,7 +82,7 @@ if [[ "$suite" == integration ]]; then
          CREATE TABLE crm_test_marker LIKE test_db_marker;
          INSERT INTO crm_test_marker SELECT * FROM test_db_marker"
   python3 tests/ci/mailpit.py
-  for suite_name in auth_session logout_home customer_edit forgot_password register; do
+  for suite_name in auth_session logout_home customer_edit forgot_password register activate; do
     file="$api/tests/${suite_name}_test.php"
     echo "Running ${file#"$api"/}"
     test -s "$file"
@@ -93,7 +93,7 @@ if [[ "$suite" == integration ]]; then
       customer_edit)
         grep -Fq 'No8 HTTP/SQL suite passed.' "$work/integration.txt"
         continue ;;
-      forgot_password|register)
+      forgot_password|register|activate)
         grep -Eq '^ALL PASSED: [1-9][0-9]* assertions on DB crm_ci' "$work/integration.txt"
         continue ;;
     esac
@@ -104,6 +104,25 @@ if [[ "$suite" == integration ]]; then
       }
     done
   done
+  echo "Checking real HTTP entry points for No4 activation"
+  bridge_headers="$work/activate_bridge.headers"
+  bridge_status=$(curl -sS --max-time 5 -D "$bridge_headers" -o /dev/null -w '%{http_code}' \
+    'http://127.0.0.1:8000/user/activate.php?token=SmokeTok_123')
+  [[ "$bridge_status" == 302 ]] || { echo "Expected bridge 302, got $bridge_status" >&2; exit 1; }
+  tr -d '\r' < "$bridge_headers" | grep -Fxi 'Location: http://localhost:5173/#activate?token=SmokeTok_123'
+  tr -d '\r' < "$bridge_headers" | grep -Fxi 'Cache-Control: no-store'
+  tr -d '\r' < "$bridge_headers" | grep -Fxi 'Referrer-Policy: no-referrer'
+  tr -d '\r' < "$bridge_headers" | grep -Fxi 'X-Content-Type-Options: nosniff'
+  post_bridge=$(curl -sS --max-time 5 -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/user/activate.php)
+  [[ "$post_bridge" == 405 ]] || { echo "Expected bridge POST 405, got $post_bridge" >&2; exit 1; }
+  missing_status=$(curl -sS --max-time 5 -o "$work/activate_422.json" -w '%{http_code}' http://127.0.0.1:8000/app/controller/activate.php)
+  [[ "$missing_status" == 422 ]] || { echo "Expected API missing token 422, got $missing_status" >&2; exit 1; }
+  php -r '
+    $body = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    if (($body["success"] ?? null) !== false || ($body["code"] ?? null) !== 422 || !is_string($body["errors"]["token"] ?? null)) {
+      throw new RuntimeException("Expected 422 JSON error for token.");
+    }
+  ' "$work/activate_422.json"
 else
   cd tests
   test -s t2/t2.spec.js
