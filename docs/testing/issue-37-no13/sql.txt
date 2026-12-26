@@ -4,7 +4,7 @@ Column                Before                  After
 id                    106                     106
 order_code            DH000056                DH000056
 user_id               1                       1
-created               2026-12-26 15:23:04     2026-12-26 15:23:04
+created               2026-12-26 15:32:14     2026-12-26 15:32:14
 customer_id           52                      52
 order_date            2026-12-26              2026-12-25
 quantity              2                       3
@@ -13,4 +13,4 @@ total_amount          200000                  360000
 payment_status        4                       3
 paid_amount           0                       360000
 customer_type         1                       2
-converted_at          NULL                    2026-12-26 15:23:06
+converted_at          NULL                    2026-12-26 15:32:16

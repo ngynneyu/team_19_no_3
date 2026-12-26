@@ -146,7 +146,7 @@ No7 và No8 đều có bước nhập, xác nhận và hoàn tất. Khi quay l�
   - [x] Ngày 24/12/2026, bộ kiểm thử tự động trên `1cb4cb7` đạt [73/73 ca No12](docs/testing/issue-35-no12/review-61.txt), 191/191 test Vue và [CI 2/2](https://github.com/ngynneyu/team_19_no_3/actions/runs/51510737922). [Hưng đã review bản trước](https://github.com/ngynneyu/team_19_no_3/pull/61#pullrequestreview-6490538817). Đã cập nhật liên kết và xử lý khôi phục nháp khi token hết hiệu lực.
   - [x] [PR #61](https://github.com/ngynneyu/team_19_no_3/pull/61) đã ghép vào `main` tại `323dce4`.
 - [ ] [#37](https://github.com/ngynneyu/team_19_no_3/issues/37) **C-BB-04 · No13 · Sửa đơn** — Giữ mã, kiểm lại chủ đơn và khách, tính lại thành tiền và đã thu. Thử chuyển đơn hủy sang đơn hợp lệ của Lead, đổi số lượng và chuyển trạng thái thanh toán.
-  - **CV-T4-11 · 26/12** — Đã triển khai, kiểm thử local đạt [44/44 ca No13 và 74/74 ca No12](docs/testing/issue-37-no13/README.md) trên [ee18d6f](https://github.com/ngynneyu/team_19_no_3/commit/ee18d6f73093077eb018b43bae6398fd59495817). [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review.
+  - **CV-T4-11 · 26/12** — Đã triển khai, kiểm thử local đạt [44/44 ca No13 và 74/74 ca No12](docs/testing/issue-37-no13/README.md) trên [9441190](https://github.com/ngynneyu/team_19_no_3/commit/9441190083c63a3c53f167535fb839962a0fa34f). [PR #64](https://github.com/ngynneyu/team_19_no_3/pull/64) chờ Hưng review.
 
 Cả No12 và No13 đi qua nhập → xác nhận → hoàn tất. PHP kiểm tra lại khi lưu theo bảng dưới. Số tiền dùng đơn vị đồng.
 
@@ -354,7 +354,7 @@ Các ca dưới đây là **kết quả mong đợi**. Xem [biên bản T2](docs
 
 - [ ] **KT-01 · T2 trở đi · Hưng** — Mở URL và gọi API khi chưa đăng nhập, dùng sai vai trò hoặc vừa logout. Từ T4, khóa user đang hoạt động ở phiên khác. Yêu cầu tiếp theo phải bị chặn.
 - [ ] **KT-02 · T2/T4/T5 · Cả nhóm** — Tạo hai user có khách cùng mã. Đăng nhập user thứ hai, thay ID trên URL và trong request xem/sửa/xóa khách, đơn và lịch sử chăm sóc của user thứ nhất. Thử cả API báo cáo. Kiểm tra dữ liệu trước và sau. Không được lộ hoặc thay đổi dữ liệu chéo.
-  - **No13 · 26/12** — [Ca 99–106, 112–118](docs/testing/issue-37-no13/http-sql.txt) đạt. Hai chủ trùng mã, sai chủ trả 404, sai phiên hoặc vai trò trả 403. F5 khi lỗi kiểm tra phiên cho thử lại. Lỗi HTML 404 giữ nháp.
+  - **No13 · 26/12** — [Ca 99–106, 112–118](docs/testing/issue-37-no13/http-sql.txt) đạt. Hai chủ trùng mã, sai chủ trả 404, sai phiên hoặc vai trò trả 403. F5 khi lỗi kiểm tra phiên cho thử lại. HTML 403/404/409/422 giữ nháp và cho thử lại.
 - [ ] **KT-03 · T4 · Hưng** — Kiểm tra link hết hạn, link đã dùng, yêu cầu reset lặp và lỗi gửi thư. Nếu gửi thư kích hoạt thất bại, hệ thống phải dọn bản ghi mới. Reset gửi lỗi phải giữ mật khẩu cũ và cờ yêu cầu.
 - [ ] **KT-04 · T4 · Vinh** — Nhập cùng số điện thoại ở hai định dạng. Trong cùng user phải phát hiện trùng, khác user được phép. Thử xóa user có khách, khách có đơn hủy và khách chỉ có lịch sử chăm sóc.
 - [ ] **KT-05 · T4 · Vinh và Uyên** — Tạo đồng thời hai khách hoặc hai đơn cho cùng user. Kiểm mã không trùng. Thử thay thành tiền trên request, thanh toán một phần bằng 0 hoặc bằng tổng, đơn hủy và chuyển Lead.
