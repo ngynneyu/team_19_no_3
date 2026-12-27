@@ -62,17 +62,21 @@ const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
 const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
+const isOrderRoute = computed(() => currentRoute.value === 'orders' || isOrderFormRoute.value)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
-const canRetrySession = computed(() => isEditRoute.value || ['customers', 'users'].includes(currentRoute.value) || isOrderFormRoute.value)
+const isListRoute = computed(() => ['customers', 'orders', 'users'].includes(currentRoute.value))
+const canRetrySession = computed(() => isEditRoute.value || isListRoute.value || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
 const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
+const orderResyncPending = ref(false)
+const orderRetryVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
-const canPreserveSession = computed(() => isOrderFormRoute.value || (currentRoute.value === 'users' && isAdmin.value))
+const canPreserveSession = computed(() => isOrderRoute.value || (currentRoute.value === 'users' && isAdmin.value))
 const verifyingWorkspace = computed(() => canPreserveSession.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
@@ -148,7 +152,7 @@ function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
     (checkingActivitySession || localLoginReason)
-  if (!isOrderFormRoute.value && !starting && !leftDuringCheck) return false
+  if (!isOrderRoute.value && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
   handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true
@@ -268,6 +272,7 @@ function redirectToLogin(message, type = 'error') {
   formSessionState.value = 'ready'
   checkingSession.value = false
   currentAccount.value = null
+  form.identifier = ''
   form.password = ''
   clearUrlHash()
   bannerType.value = type
@@ -430,7 +435,10 @@ async function updateRoute() {
   currentRoute.value = parsed.route
   recordId.value = id
   customerMissing.value = false
-  if (changed) initialActivityPending.value = isActivityRoute.value
+  if (changed) {
+    initialActivityPending.value = isActivityRoute.value
+    orderResyncPending.value = false
+  }
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
   }
@@ -471,6 +479,11 @@ async function updateRoute() {
     return fetchCurrentSession(true)
   }
   if (!checkingSession.value) {
+    // A different tab may have changed the cookie without a storage or focus event.
+    // Verify before mounting the list, unless a session check already covers this navigation.
+    if (prevRoute !== 'orders' && parsed.route === 'orders' && currentAccount.value && !loggingOut.value) {
+      return fetchCurrentSession(true)
+    }
     await syncActiveSession()
     if (!checkingSession.value) enforceRouteAccess(currentRoute.value)
   }
@@ -484,9 +497,28 @@ function customerNotFound() {
   bannerMessage.value = ''
 }
 
+function pauseOrderSession() {
+  invalidatePendingSessionChecks()
+  formSessionCheck += 1
+  orderResyncPending.value = false
+  formSessionState.value = 'failed'
+}
+
+function showOrderSessionRetry() {
+  currentAccount.value = null
+  pauseOrderSession()
+}
+
+function handleOrderSessionChange() {
+  // Checking the session remounts OrderList, so the retry limit must live here.
+  if (orderResyncPending.value) return showOrderSessionRetry()
+  orderResyncPending.value = true
+  return fetchCurrentSession(true)
+}
+
 function handleAccessDenied(message, reason) {
   // A role check or the order API can reject Admin before the storage event arrives.
-  if (isOrderFormRoute.value && reason === 'wrong_role') localLoginReason = 'local'
+  if (isOrderRoute.value && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -608,6 +640,7 @@ async function handleLogin() {
     formSessionState.value = 'ready'
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
+    form.identifier = ''
     form.password = ''
     if (currentRoute.value === 'activate') {
       needsSessionCheckAfterActivate = true
@@ -678,6 +711,12 @@ function onVisibilityOrFocus() {
     return recheckFormSession()
   }
   return syncActiveSession()
+}
+
+function retryWorkspaceSession() {
+  // Only an explicit retry should replay a failed list read after verification.
+  if (currentRoute.value === 'orders') orderRetryVersion.value += 1
+  return recheckFormSession()
 }
 
 async function recheckFormSession() {
@@ -764,7 +803,7 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
-  if (!loggingOut.value && (currentRoute.value === 'customers' || currentRoute.value === 'users' ||
+  if (!loggingOut.value && (isListRoute.value ||
     (!currentAccount.value && formSessionState.value === 'failed'))) {
     await fetchCurrentSession(true)
     return
@@ -902,18 +941,28 @@ onBeforeUnmount(() => {
     <main v-else-if="isUser && currentRoute === 'customer' && loggingOut" class="workspace-main">
       <p role="status">Đang đăng xuất…</p>
     </main>
-    <div v-else-if="isUser && (isCustomerFormRoute || isOrderFormRoute)">
+    <div v-else-if="isUser && (isCustomerFormRoute || isOrderRoute)">
       <main v-if="formSessionState === 'checking' || loggingOut" class="workspace-main">
         <p role="status">Đang kiểm tra phiên đăng nhập...</p>
       </main>
       <main v-else-if="formSessionState === 'failed'" class="workspace-main">
-        <p role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
-        <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
+        <p v-if="currentRoute === 'orders'" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
+        <p v-else role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
+        <button type="button" class="btn-secondary" @click="retryWorkspaceSession">Thử lại</button>
       </main>
-      <!-- Keep the draft off the page until verified. A new identity or route destroys the cache. -->
-      <KeepAlive v-if="isOrderFormRoute && !loggingOut"
+      <!-- Keep orders and drafts off the page until verified. A new identity or route destroys the cache. -->
+      <KeepAlive v-if="isOrderRoute && !loggingOut"
         :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
-        <OrderCreate v-if="formSessionState === 'ready'"
+        <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
+          :session-marker="currentAccount.session_marker"
+          :retry-version="orderRetryVersion"
+          @session-changed="handleOrderSessionChange"
+          @session-confirmed="orderResyncPending = false"
+          @invalid-session="showOrderSessionRetry"
+          @session-unavailable="pauseOrderSession"
+          @recheck-session="recheckFormSession"
+          @access-denied="handleAccessDenied" />
+        <OrderCreate v-else-if="formSessionState === 'ready'"
           :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />
       </KeepAlive>
       <CustomerForm
@@ -924,12 +973,6 @@ onBeforeUnmount(() => {
         @not-found="customerNotFound"
       />
     </div>
-
-    <OrderList
-      v-else-if="isUser && currentRoute === 'orders'"
-      :key="`orders-${sessionVersion}`"
-      @access-denied="handleAccessDenied"
-    />
 
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel panel-body">

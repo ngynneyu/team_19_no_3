@@ -12,29 +12,91 @@ class OrderModel
         return '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
     }
 
-    public function searchForUser(int $userId, string $customer, string $product): array
+    private function conditions(int $userId, array $filters): array
     {
-        $sql = 'SELECT o.id, o.order_code, o.customer_id, c.code AS customer_code, c.name AS customer_name,
-                       o.order_date, o.product_name, o.quantity, o.unit_price,
-                       o.total_amount, o.payment_status, o.paid_amount
-                FROM orders o
+        $sql = ' FROM orders o
                 JOIN customers c ON c.id = o.customer_id AND c.user_id = o.user_id
-                WHERE o.user_id = :user_id';
-        $params = ['user_id' => $userId];
+                WHERE o.user_id = :uid';
+        $params = ['uid' => $userId];
 
-        if ($customer !== '') {
+        if ($filters['customer'] !== '') {
             $sql .= " AND (c.code LIKE :code ESCAPE '!' OR c.name LIKE :name ESCAPE '!')";
-            $pattern = self::pattern($customer);
+            $pattern = self::pattern($filters['customer']);
             $params += ['code' => $pattern, 'name' => $pattern];
         }
-        if ($product !== '') {
+        if ($filters['product'] !== '') {
             $sql .= " AND o.product_name LIKE :product ESCAPE '!'";
-            $params['product'] = self::pattern($product);
+            $params['product'] = self::pattern($filters['product']);
         }
+        if ($filters['payment_status']) {
+            $slots = [];
+            foreach ($filters['payment_status'] as $i => $status) {
+                $slots[] = ":status$i";
+                $params["status$i"] = (int) $status;
+            }
+            $sql .= ' AND o.payment_status IN (' . implode(', ', $slots) . ')';
+        }
+        foreach (['order_date_from' => '>=', 'order_date_to' => '<='] as $field => $operator) {
+            if (isset($filters[$field])) {
+                $sql .= " AND o.order_date $operator :$field";
+                $params[$field] = $filters[$field];
+            }
+        }
+        return [$sql, $params];
+    }
 
-        $statement = $this->db->prepare($sql . ' ORDER BY o.order_date DESC, o.id DESC');
-        $statement->execute($params);
-        return $statement->fetchAll();
+    public function searchForUser(int $userId, array $filters): array
+    {
+        [$from, $params] = $this->conditions($userId, $filters);
+        $size = $filters['per_page'];
+        // Both reads must see the same orders, even if the last row is deleted concurrently.
+        $this->db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $this->db->beginTransaction();
+        try {
+            $summary = $this->db->prepare("SELECT total, revenue, paid, revenue - paid AS outstanding
+                FROM (SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN o.payment_status <> 4 THEN o.total_amount ELSE 0 END), 0) AS revenue,
+                    COALESCE(SUM(o.paid_amount), 0) AS paid
+                    $from) AS matched");
+            $summary->execute($params);
+            $row = $summary->fetch();
+            $total = (int) $row['total'];
+            $page = min($filters['page'], max(1, intdiv($total + $size - 1, $size)));
+
+            $query = $this->db->prepare("SELECT o.id, o.order_code, o.customer_id, c.code AS customer_code,
+                c.name AS customer_name, o.order_date, o.product_name, o.quantity, o.unit_price,
+                o.total_amount, o.payment_status, o.paid_amount
+                $from ORDER BY o.order_date DESC, o.id DESC LIMIT :size OFFSET :offset");
+            foreach ($params as $key => $value) {
+                $query->bindValue(":$key", $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            }
+            $query->bindValue(':size', $size, PDO::PARAM_INT);
+            $query->bindValue(':offset', ($page - 1) * $size, PDO::PARAM_INT);
+            $query->execute();
+            $items = $query->fetchAll();
+            $this->db->commit();
+            return [
+                'items' => $items, 'total' => $total, 'page' => $page, 'per_page' => $size,
+                'totals' => [
+                    'revenue' => (string) $row['revenue'], 'paid' => (string) $row['paid'],
+                    'outstanding' => (string) $row['outstanding'],
+                ],
+            ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function delete(int $userId, int $id): void
+    {
+        $query = $this->db->prepare('DELETE FROM orders WHERE id = :id AND user_id = :uid');
+        $query->execute(['id' => $id, 'uid' => $userId]);
+        if ($query->rowCount() !== 1) {
+            throw new ApiException(404, 'Không tìm thấy đơn hàng.');
+        }
     }
 
     public function customersForUser(int $userId): array

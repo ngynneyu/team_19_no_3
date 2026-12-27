@@ -5,6 +5,7 @@ require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../common/session.php';
 require_once __DIR__ . '/common.php';
+require_once __DIR__ . '/delete-input.php';
 require_once __DIR__ . '/../model/customer.php';
 
 function customer_list_filters(array $query): array
@@ -76,11 +77,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     require_csrf_token();
     $input = read_json_body();
-    $id = $input['id'] ?? null;
-    if ((!is_int($id) && !is_string($id)) || !preg_match('/\A[1-9][0-9]{0,9}\z/', (string) $id)
-        || (int) $id > 2147483647) {
-        throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu.', ['id' => 'ID khách hàng không hợp lệ.']);
-    }
-    $customers->delete($userId, (int) $id);
+    $id = require_delete_id($input['id'] ?? null, 'ID khách hàng không hợp lệ.');
+    $customers->delete($userId, $id);
     json_response(true, 'Đã xóa khách hàng.');
 }

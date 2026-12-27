@@ -717,7 +717,8 @@ module.exports = async function testEdit({
     if (screen === 'No13') {
       await page.waitForURL('**/#orders')
       await see('User B No37')
-      assert.equal(await page.locator('fieldset').count(), 0)
+      assert.equal(await page.locator('fieldset:not(.search-form fieldset), #product_name').count(), 0)
+      assert.equal(await page.getByRole('group', { name: 'Trạng thái thanh toán' }).count(), 1)
     } else {
       assert.equal(await el('product_name').inputValue(), '')
       assert.equal(await el('customer_id').locator('option[value="1"]').count(), 0)
@@ -732,7 +733,8 @@ module.exports = async function testEdit({
     await signIn(1)
     await page.goto(web + 'test-id.txt')
     await go('orders')
-    await page.locator('a[href="#' + editRoute + '"]').waitFor()
+    await page.locator('.row-title a[href="#' + editRoute + '"]').waitFor()
+    await page.locator('.row-actions a[href="#' + editRoute + '"]').waitFor()
     await go(hash)
     await fill('product_name', 'Draft before Back')
     await signIn(2)
@@ -758,7 +760,7 @@ module.exports = async function testEdit({
     await page.getByRole('button', { name: 'Tài khoản của Review Test', exact: true }).waitFor()
     await see('User B No37')
     assert.equal(await page.locator('a[href="#' + editRoute + '"]').count(), 0)
-    await page.locator('a[href="#orders/edit?id=' + foreign + '"]').click()
+    await page.locator('.row-title a[href="#orders/edit?id=' + foreign + '"]').click()
     assert.equal(await el('product_name').inputValue(), 'User B No37')
     assert.equal(await page.getByRole('button', { name: 'Thử lại' }).count(), 0)
     assert.equal(both(), unchanged)

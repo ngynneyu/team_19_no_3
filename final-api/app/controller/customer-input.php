@@ -14,7 +14,9 @@ function customer_input(array $body, bool $requireCode = false): array
             $errors[$field] = 'Giá trị không hợp lệ.';
             continue;
         }
-        $value = preg_replace('/^\s+|\s+$/u', '', $value);
+        // Match the BOM trimmed by JavaScript when No11 displays customer names.
+        $edges = $field === 'name' ? '/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u' : '/^\s+|\s+$/u';
+        $value = preg_replace($edges, '', $value);
         if ($limit !== null && mb_strlen($value, 'UTF-8') > $limit) {
             $errors[$field] = "Không nhập quá $limit ký tự.";
             continue;

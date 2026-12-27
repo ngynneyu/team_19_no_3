@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../final-api/app/common/api.php';
 require_once __DIR__ . '/../../final-api/app/controller/common.php';
 require_once __DIR__ . '/../../final-api/app/controller/customer-input.php';
 require_once __DIR__ . '/../../final-api/app/controller/customers.php';
+require_once __DIR__ . '/../../final-api/app/controller/orders.php';
 
 function expectSame(mixed $expected, mixed $actual, string $label): void
 {
@@ -37,6 +38,28 @@ function expectInvalid(string $field, callable $request, string $label): void
 
 expectSame(['keyword' => '', 'types' => [], 'needs_care' => false, 'page' => 1, 'per_page' => 10],
     customer_list_filters([]), 'No6 mặc định 10 dòng và đầy đủ phân loại');
+$filters = order_list_filters(['customer' => "\u{3000}KH0\u{00A0}", 'product' => "\u{2003}",
+    'payment_status' => ['1', '1', '2'], 'order_date_from' => '2028-02-29', 'order_date_to' => '2028-02-29']);
+expectSame(['KH0', '', ['1', '2'], 1, 10], [$filters['customer'], $filters['product'],
+    $filters['payment_status'], $filters['page'], $filters['per_page']], 'No11 trim, bỏ trùng, ngày nhuận và mặc định');
+foreach ([
+    'customer' => [[], "\xff", str_repeat('ế', 101)], 'product' => [false, ['a']],
+    'payment_status' => ['1', ['1', '2', '5'], [['2']], ['a' => '1'], [''], ['01']],
+    'order_date_from' => ['2026-02-29', '2026-1-01', []], 'order_date_to' => ['2026-05-32'],
+    'page' => ['0', '1000001', '2.0', [], true], 'per_page' => ['5', '15', ['20']],
+] as $key => $values) {
+    foreach ($values as $i => $bad) {
+        expectInvalid($key, fn() => order_list_filters([$key => $bad]), "No11 chặn $key #$i");
+    }
+}
+expectInvalid('order_date_to', fn() => order_list_filters(['order_date_from' => '2026-02-01',
+    'order_date_to' => '2026-01-31']), 'No11 chặn khoảng ngày đảo');
+expectSame(1000000, order_list_filters(['page' => '1000000', 'per_page' => '20'])['page'], 'No11 biên trang');
+foreach ([0, -1, true, 1.5, [], null, '01', '2147483648', '5e2', '+1', '1 ', "1\n"] as $i => $bad) {
+    expectInvalid('id', fn() => require_delete_id($bad, 'ID không hợp lệ.'), "No6/11 chặn ID xóa #$i");
+}
+expectSame(1, require_delete_id(1, 'ID không hợp lệ.'), 'No6/11 nhận ID xóa dạng số nguyên');
+expectSame(2147483647, require_delete_id('2147483647', 'ID không hợp lệ.'), 'No6/11 biên ID xóa');
 expectSame(['created_from' => '2024-02-29', 'created_to' => '2024-02-29',
     'keyword' => 'Nguyễn', 'types' => ['1', '2'], 'needs_care' => true, 'page' => 2, 'per_page' => 20],
     customer_list_filters(['q' => ' Nguyễn ', 'types' => ['1', '2'], 'created_from' => '2024-02-29',
@@ -77,6 +100,11 @@ expectInvalid('q', fn() => search_keyword(['q' => str_repeat('ế', 101)]), 'T�
 expectInvalid('q', fn() => search_keyword(['q' => "\xFF"]), 'Từ chối UTF-8 không hợp lệ');
 
 $customer = ['name' => ' Khách mẫu ', 'customer_type' => 1, 'email' => ' TEST@EXAMPLE.TEST ', 'phone' => '0901.234-567'];
+expectInvalid('name', fn() => customer_input(['name' => "\u{FEFF}"] + $customer), 'No7 từ chối tên chỉ có BOM');
+expectInvalid('name', fn() => customer_input(['code' => 'KH01', 'name' => " \u{FEFF}\u{00A0}"] + $customer, true),
+    'No8 từ chối tên chỉ có BOM xen khoảng trắng');
+expectSame('Nguyễn  An', customer_input(['name' => "\u{FEFF} Nguyễn  An \u{FEFF}"] + $customer)['name'],
+    'No7 bỏ BOM ở hai đầu, giữ khoảng trắng bên trong tên');
 $normalized = customer_input($customer);
 expectSame(['Khách mẫu', 'test@example.test', '0901234567', null, null, null],
     array_map(fn($field) => $normalized[$field], ['name', 'email', 'phone', 'code', 'facebook_url', 'note']),
@@ -128,6 +156,11 @@ foreach ([(string) PHP_INT_MAX, (string) PHP_INT_MIN] as $amount) {
 expectSame(1, $validate(['payment_status' => 2, 'paid_amount' => str_repeat('0', 30) . '1'])['paid_amount'], 'No12/13 bỏ số 0 đầu');
 $name = 'A' . "\u{00A0}" . str_repeat('ế', 198);
 $note = str_repeat('ộ', 1000);
+foreach (["\u{FEFF}", "\u{FEFF}\t\u{FEFF}", "\u{00A0}\u{FEFF}\0\u{3000}"] as $i => $blank) {
+    expectInvalid('product_name', fn() => $validate(['product_name' => $blank]), "No12/13 từ chối tên chỉ có BOM và khoảng trắng #$i");
+}
+expectSame($name, $validate(['product_name' => "\u{FEFF}\t$name\u{3000}\u{FEFF}"])['product_name'],
+    'No12/13 bỏ BOM trước khi kiểm giới hạn 200 ký tự và giữ khoảng trắng bên trong');
 $padded = $validate(['product_name' => "\u{00A0}$name\u{3000}", 'note' => "\t\u{00A0}$note\u{00A0} "]);
 expectSame([$name, $note], [$padded['product_name'], $padded['note']], 'No12/13 cắt khoảng trắng Unicode hai đầu, giữ khoảng trắng giữa');
 foreach (['customer_id' => 2, 'quantity' => true, 'unit_price' => '1.1', 'product_name' => ' ',

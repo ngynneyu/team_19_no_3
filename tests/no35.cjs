@@ -9,10 +9,13 @@ const { setTimeout: wait } = require('node:timers/promises')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'no35-'))
 const data = path.join(tmp, 'data')
 const bin = process.env.MARIADB_BIN || 'D:/xampp/mysql/bin'
-const host = process.env.NO35_IPV4 === '1' ? '127.0.0.1' : 'localhost'
+const no39 = process.env.NO39 === '1'
+const withT2 = no39 && process.env.NO39_T2 === '1'
+const host = no39 || process.env.NO35_IPV4 === '1' ? '127.0.0.1' : 'localhost'
 const bind = host === 'localhost' ? '[::1]' : host
 const web = 'http://' + host + ':5173/'
-const api = 'http://' + host + ':18351/app/controller/'
+const ports = [withT2 ? 8000 : 18351, 18352]
+const api = 'http://' + host + ':' + ports[0] + '/app/controller/'
 const workers = []
 let browser,
   checks = 0
@@ -97,9 +100,11 @@ async function setup() {
     path.join(root, 'marker.php'),
     `<?php require __DIR__.'/app/common/db.php'; if(!is_dir(session_save_path())) exit(json_encode([session_save_path()])); echo json_encode(db()->query('SELECT @@datadir, DATABASE()')->fetch(PDO::FETCH_NUM));`,
   )
-  for (const port of [18351, 18352])
+  for (const port of ports)
     start(
       'php',
+      // The temporary db.php switches databases immediately after the first marker check.
+      '-d', 'opcache.enable=0',
       '-d',
       'session.save_path="' + tmp.replaceAll('\\', '/') + '"',
       '-S',
@@ -109,7 +114,7 @@ async function setup() {
     )
   await wait(500)
   async function verify(name) {
-    for (const port of [18351, 18352]) {
+    for (const port of ports) {
       const marker = await (await fetch('http://' + bind + ':' + port + '/marker.php')).json()
       assert.equal(path.resolve(marker[0]), data)
       assert.equal(marker[1], name)
@@ -121,12 +126,26 @@ async function setup() {
   assert.equal(path.resolve(sql('SELECT @@datadir')), data)
   await verify('test35')
   pass('CLI + both PHP workers match random datadir and test35, ' + sql('SELECT VERSION()'))
-  for (const file of ['01_admins_users', '02_customers', '03_orders_activities'])
-    sql(fs.readFileSync('database/' + file + '.sql', 'utf8'))
-  sql(
+  assert.equal(sql('SHOW TABLES'), '')
+  assert.equal(sql('SELECT @@foreign_key_checks'), '1')
+  for (const [file, expected] of [
+    ['01_admins_users'], ['02_customers'], ['tests/02_customers.test', '3\t2\t1\t3\t0'],
+    ['03_orders_activities'], ['tests/03_orders_activities.test', 'PASS\t6\t1\t5\t1\t15'],
+    ['tests/04_integration.test', 'PASS\t12\t5\t14\t8'],
+  ]) {
+    const rows = sql(fs.readFileSync('database/' + file + '.sql', 'utf8'))
+    if (expected) assert.ok(rows.split('\n').includes(expected), file)
+    console.log('SQL OK', file, expected || '')
+  }
+  if (!no39) sql(
     "INSERT INTO users (email,password,name,avatar,status,activation_token) SELECT 'empty@example.test',password,'Empty','',1,'empty' FROM users WHERE id=1",
   )
   process.env.VITE_API_BASE_URL = api
+  if (withT2) {
+    execFileSync('pwsh', ['-NoProfile', '-Command', 'npm --prefix tests run test:t2; exit $LASTEXITCODE'],
+      { stdio: 'inherit', windowsHide: true })
+    await verify('test35')
+  }
   execFileSync(
     process.execPath,
     ['node_modules/vite/bin/vite.js', 'build', '--outDir', path.join(tmp, 'vue')],
@@ -134,7 +153,8 @@ async function setup() {
   )
   fs.writeFileSync(path.join(tmp, 'vue', 'test-id.txt'), path.basename(tmp))
   const vue = start('php', '-S', bind + ':5173', '-t', path.join(tmp, 'vue'))
-  browser = await chromium.launch({ headless: false, args: host === 'localhost' ? ['--host-resolver-rules=MAP localhost [::1]'] : [] })
+  browser = await chromium.launch({ headless: false, executablePath: process.env.PW_EXECUTABLE_PATH,
+    args: host === 'localhost' ? ['--host-resolver-rules=MAP localhost [::1]'] : [] })
   assert.equal(vue.exitCode, null)
 }
 async function cleanup() {
@@ -189,6 +209,11 @@ async function test() {
   const ctx = page.context()
   await page.goto(web + 'test-id.txt')
   assert.equal(await get('body').innerText(), path.basename(tmp))
+  if (no39) {
+    await require(path.resolve('tests/no39.cjs'))({ browser, page, web, api, sql, pass, login, user, password })
+    console.log(checks + '/' + checks + ' passed, Chromium ' + browser.version())
+    return
+  }
   await goto('home')
   await fill('identifier', user(1))
   await fill('password', password)
