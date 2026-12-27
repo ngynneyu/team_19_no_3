@@ -50,7 +50,9 @@ Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nh�
 
 Với No11, GET trả HTTP 403 và JSON đúng cấu trúc sẽ đưa về đăng nhập kể cả khi `code` khác 403. HTML 403 hoặc lỗi mạng cho phép thử lại. Nếu không lấy được mã từ `GET csrf.php` hoặc DELETE trả `invalid_csrf`, Vue ẩn bảng và kiểm tra phiên. Vue không gửi DELETE nếu mã thiếu, rỗng hoặc chỉ gồm khoảng trắng. Chỉ khôi phục bộ lọc và yêu cầu xác nhận lại khi vẫn là phiên cũ. Đổi phiên thì tải trang 1 với bộ lọc trống. Không tự gửi lại DELETE.
 
-Nếu đọc danh sách thất bại, Vue ẩn thông tin tài khoản, bộ lọc và thông báo xóa trong lúc xác minh lại phiên. Nếu mất kết nối khi kiểm tra phiên sau GET, bấm “Thử lại” sẽ kiểm tra phiên trước khi tải lại trang với bộ lọc đã áp dụng. Khi đổi phiên, Vue bỏ truy vấn và thông báo cũ, tải trang 1 với bộ lọc trống.
+Nếu đọc danh sách thất bại, Vue ẩn thông tin tài khoản, bộ lọc và thông báo xóa trong lúc xác minh lại phiên. Nếu mất kết nối khi kiểm tra phiên sau GET, Vue giữ truy vấn cho tới khi xác minh được phiên. Nếu cả GET danh sách và lần kiểm tra phiên sau đó cùng mất kết nối, chỉ cần bấm “Thử lại” một lần khi có mạng. Vue xác minh phiên trước. Nếu vẫn cùng phiên, Vue tải lại đúng trang một lần với bộ lọc đã áp dụng, kể cả khi có bộ lọc nháp. Nếu phiên đổi, Vue bỏ truy vấn và thông báo cũ rồi mở trang 1 với bộ lọc trống. Không tự lặp GET khi lỗi tiếp diễn và không gửi lại DELETE.
+
+Vue xóa email hoặc Login ID và mật khẩu sau khi đăng nhập thành công và khi chuyển về màn hình đăng nhập do hết phiên hoặc sai vai trò. Nếu No11 phát hiện phiên Admin khi quay lại tab, chỉ tab đó trở về màn hình đăng nhập. Phiên Admin trên máy chủ vẫn còn.
 
 HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](../requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](../requirements/No3_quan_ly_khach_hang_crm.md#L1055).
 

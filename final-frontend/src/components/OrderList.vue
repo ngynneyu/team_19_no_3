@@ -3,7 +3,10 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref }
 import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
 import { api } from '../services/api.js'
 
-const props = defineProps({ sessionMarker: { type: String, required: true } })
+const props = defineProps({
+  sessionMarker: { type: String, required: true },
+  retryVersion: { type: Number, default: 0 },
+})
 const emit = defineEmits(['access-denied', 'session-changed', 'session-confirmed', 'invalid-session', 'session-unavailable', 'recheck-session'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
 const draft = ref(blank())
@@ -22,6 +25,7 @@ let activeDelete
 let sessionCheck
 let resumeSession
 let reloadOnResume = false
+let lastRetryVersion = props.retryVersion
 
 function denied(error, method) {
   const reason = error.errors?.reason
@@ -213,7 +217,10 @@ onActivated(() => {
   if (!sessionCheck) return
   sessionCheck = null
   resumeSession()
-  if (reloadOnResume) {
+  // KeepAlive only resumes the same login. Consume each click once, even if GET fails again.
+  const retryFailedRead = loadError.value && props.retryVersion !== lastRetryVersion
+  lastRetryVersion = props.retryVersion
+  if (reloadOnResume || retryFailedRead) {
     reloadOnResume = false
     load()
   }

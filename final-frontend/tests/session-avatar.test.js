@@ -2700,6 +2700,102 @@ test('No11 kiểm phiên sau GET bị ngắt, thử lại cùng phiên giữ tra
   assert.match(page.html(), /DH20/)
 })
 
+for (const trigger of ['focus', 'storage', 'expired']) {
+  test('No11 xóa email và mật khẩu khi quay lại đăng nhập qua ' + trigger, async t => {
+    let session = null
+    let submitted
+    let logouts = 0
+    const page = await mountNo9(t, {
+      getSession() {
+        if (!session) throw new ApiError('http', { status: 401, code: 401 })
+        return session
+      },
+      login(credentials) {
+        submitted = credentials
+        session = orderSession('a')
+        return session
+      },
+      searchOrders: () => no11Page(),
+      logout() { logouts++ },
+    }, '#home', createWindowStub(), false, true)
+    const field = id => findNode(page.root, n => n.props?.id === id)
+    const credentials = { identifier: 'user-a@example.test', password: 'test-only' }
+    for (const [key, value] of Object.entries(credentials)) {
+      field(key).value = value
+      field(key).props['onUpdate:modelValue'](value)
+    }
+    await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    assert.deepEqual(submitted, credentials)
+    page.win.location.hash = '#orders'
+    await page.events.hashchange()
+    await settleNo9()
+    assert.match(page.html(), /DH10/)
+    session = trigger === 'expired' ? null : { data: { role: 'admin', login_id: 'admin' } }
+    if (trigger === 'storage') await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'new' })
+    else await page.events.focus()
+    await settleNo9()
+    assert.match(page.html(), /login-form/)
+    assert.doesNotMatch(page.html(), /DH10|order-totals/)
+    assert.equal(field('identifier').value, '')
+    assert.equal(field('password').value, '')
+    assert.equal(logouts, 0)
+  })
+}
+
+for (const mode of ['same', 'changed', 'still-offline', 'list-fails-again']) {
+  test('No11 mất cả GET đơn và kiểm phiên, bấm Thử lại một lần: ' + mode, async t => {
+    let owner = 'a'
+    let offline = false
+    let failList = false
+    const queries = []
+    const page = await mountNo9(t, {
+      getSession() {
+        if (offline) throw new ApiError('network', {})
+        return orderSession(owner)
+      },
+      searchOrders({ page, product }) {
+        queries.push([page, product])
+        if (queries.length > 5) throw new ApiError('http', { status: 403, code: 403 })
+        if (offline || failList) throw new ApiError('network', {})
+        const result = no11Page(page, owner)
+        if (owner === 'b') result.data.items[0].order_code = 'DON-B'
+        return result
+      },
+    }, '#orders', createWindowStub(), false, true)
+    const button = text => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(text))
+    const input = findNode(page.root, n => n.props?.placeholder === 'Tên sản phẩm')
+    input.value = 'Trà'
+    input.props['onUpdate:modelValue'](input.value)
+    await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+    offline = true
+    await button('Sau').props.onClick()
+    await settleNo9()
+    assert.match(page.html(), /Chưa thể kiểm tra phiên/)
+    assert.doesNotMatch(page.html(), /DH10|search-form|order-totals/)
+    assert.deepEqual(queries, [[1, ''], [1, 'Trà'], [2, 'Trà']])
+    if (mode === 'still-offline') {
+      await button('Thử lại').props.onClick()
+      await settleNo9()
+      assert.equal(queries.length, 3)
+      assert.doesNotMatch(page.html(), /search-form|order-totals/)
+    }
+    offline = false
+    if (mode === 'changed') owner = 'b'
+    failList = mode === 'list-fails-again'
+    await button('Thử lại').props.onClick()
+    await settleNo9()
+    assert.equal(queries.length, 4)
+    if (mode === 'changed') {
+      assert.deepEqual(queries.at(-1), [1, ''])
+      assert.match(page.html(), /DON-B/)
+    } else {
+      assert.deepEqual(queries.at(-1), [2, 'Trà'])
+      assert.match(page.html(), failList ? /Không tải được danh sách/ : /DH20/)
+    }
+  })
+}
+
 async function mountNo11(t, api) {
   const component = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {

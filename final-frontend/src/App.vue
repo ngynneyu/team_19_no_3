@@ -73,6 +73,7 @@ const recordId = ref(routeCustomerId(initialRoute))
 const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
 const orderResyncPending = ref(false)
+const orderRetryVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
 const canPreserveSession = computed(() => isOrderRoute.value || (currentRoute.value === 'users' && isAdmin.value))
@@ -271,6 +272,7 @@ function redirectToLogin(message, type = 'error') {
   formSessionState.value = 'ready'
   checkingSession.value = false
   currentAccount.value = null
+  form.identifier = ''
   form.password = ''
   clearUrlHash()
   bannerType.value = type
@@ -638,6 +640,7 @@ async function handleLogin() {
     formSessionState.value = 'ready'
     sessionVersion.value += 1
     notifyOtherTabsSessionChanged()
+    form.identifier = ''
     form.password = ''
     if (currentRoute.value === 'activate') {
       needsSessionCheckAfterActivate = true
@@ -708,6 +711,12 @@ function onVisibilityOrFocus() {
     return recheckFormSession()
   }
   return syncActiveSession()
+}
+
+function retryWorkspaceSession() {
+  // Only an explicit retry should replay a failed list read after verification.
+  if (currentRoute.value === 'orders') orderRetryVersion.value += 1
+  return recheckFormSession()
 }
 
 async function recheckFormSession() {
@@ -939,13 +948,14 @@ onBeforeUnmount(() => {
       <main v-else-if="formSessionState === 'failed'" class="workspace-main">
         <p v-if="currentRoute === 'orders'" role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
         <p v-else role="alert">Chưa xác nhận được phiên đăng nhập để mở biểu mẫu.</p>
-        <button type="button" class="btn-secondary" @click="recheckFormSession">Thử lại</button>
+        <button type="button" class="btn-secondary" @click="retryWorkspaceSession">Thử lại</button>
       </main>
       <!-- Keep orders and drafts off the page until verified. A new identity or route destroys the cache. -->
       <KeepAlive v-if="isOrderRoute && !loggingOut"
         :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
           :session-marker="currentAccount.session_marker"
+          :retry-version="orderRetryVersion"
           @session-changed="handleOrderSessionChange"
           @session-confirmed="orderResyncPending = false"
           @invalid-session="showOrderSessionRetry"
