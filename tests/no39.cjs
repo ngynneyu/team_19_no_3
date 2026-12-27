@@ -644,4 +644,27 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await expect(rows.first().locator('.row-title a')).toHaveAttribute('href', '#orders/edit?id=96')
   assert.deepEqual(errors, [])
   pass('Hai chủ cùng tên, không có storage, focus mất mạng → thử lại theo session_marker → B')
+  // Switch the cookie through the API so no storage event tells the page.
+  await page.goto(web + '#home')
+  const openOrders = page.locator('.menu-card[href="#orders"]')
+  await expect(openOrders).toBeVisible()
+  await logout(ctx)
+  await login(ctx, user(1))
+  let orderRequests = 0
+  const countOrders = req => { if (req.url().startsWith(orders)) orderRequests++ }
+  page.on('request', countOrders)
+  try {
+    await page.route(api + 'session.php', r => r.abort(), { times: 1 })
+    await openOrders.click()
+    await expect(button('Thử lại')).toBeVisible()
+    await expect(page.locator('header, .order-totals, table, .search-form')).toHaveCount(0)
+    assert.equal(orderRequests, 0)
+    await view(() => button('Thử lại').click(), 1, '1', seed)
+    assert.equal(orderRequests, 1)
+    await expect(rows.first().locator('.row-title a')).toHaveAttribute('href', '#orders/edit?id=48')
+  } finally {
+    page.off('request', countOrders)
+  }
+  assert.deepEqual(errors, [])
+  pass('Home B → đổi cookie A, lỗi kiểm phiên khi mở No11 → không gọi orders.php tới khi thử lại')
 }

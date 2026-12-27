@@ -470,6 +470,11 @@ async function updateRoute() {
     return fetchCurrentSession(true)
   }
   if (!checkingSession.value) {
+    // A different tab may have changed the cookie without a storage or focus event.
+    // Verify before mounting the list, unless a session check already covers this navigation.
+    if (prevRoute !== 'orders' && parsed.route === 'orders' && currentAccount.value && !loggingOut.value) {
+      return fetchCurrentSession(true)
+    }
     await syncActiveSession()
     if (!checkingSession.value) enforceRouteAccess(currentRoute.value)
   }

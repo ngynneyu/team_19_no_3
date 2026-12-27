@@ -22,9 +22,11 @@ let sessionCheck
 let resumeSession
 let reloadOnResume = false
 
-function denied(error) {
+function denied(error, method) {
   const reason = error.errors?.reason
-  if (orderErrorStatus(error) !== 403 || !['session_required', 'wrong_role'].includes(reason)) return false
+  if (orderErrorStatus(error) !== 403) return false
+  // A write can also fail with invalid_csrf, which does not end the session.
+  if (method === 'DELETE' && !['session_required', 'wrong_role'].includes(reason)) return false
   result.value = null
   emit('access-denied', reason === 'wrong_role'
     ? 'Vui lòng đăng nhập bằng tài khoản User.' : 'Vui lòng đăng nhập lại.', reason)
@@ -47,7 +49,7 @@ async function load(query = applied.value) {
     applied.value = { ...query, page: data.page }
     result.value = data
   } catch (error) {
-    if (request.signal.aborted || denied(error)) return
+    if (request.signal.aborted || denied(error, 'GET')) return
     if (orderErrorStatus(error) === 422) {
       fieldErrors.value = error.errors
       loadError.value = 'Vui lòng kiểm tra bộ lọc.'
@@ -107,7 +109,7 @@ async function remove(order) {
     notice.value = `Đã xóa đơn hàng ${order.order_code}.`
   } catch (error) {
     while (sessionCheck && !request.signal.aborted) await sessionCheck
-    if (request.signal.aborted || denied(error)) return
+    if (request.signal.aborted || denied(error, 'DELETE')) return
     const status = orderErrorStatus(error)
     if (status === 403 && error.errors.reason === 'invalid_csrf') {
       notice.value = 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'

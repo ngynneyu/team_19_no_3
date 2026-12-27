@@ -2180,6 +2180,54 @@ function no11Page(page = 1) {
     totals: { revenue: '1100000', paid: '0', outstanding: '1100000' } } }
 }
 
+for (const source of ['#home', '#customers']) {
+  test('No11 chờ xác minh khi vào từ ' + source + ', mất mạng chỉ tải đơn sau khi thử lại', async t => {
+    const pending = Promise.withResolvers()
+    let checks = 0
+    let reads = 0
+    const page = await mountNo9(t, {
+      getSession() {
+        if (++checks === 1) return orderSession('a')
+        if (checks === 2) return pending.promise
+        return orderSession('b')
+      },
+      searchOrders() {
+        reads++
+        return no11Page()
+      },
+    }, source, createWindowStub(), false, true)
+    page.win.location.hash = '#orders'
+    const entering = page.events.hashchange()
+    await settleNo9()
+    assert.equal(reads, 0)
+    assert.match(page.html(), /Đang kiểm tra phiên/)
+    assert.doesNotMatch(page.html(), /app-workspace|order-totals|Xóa/)
+    pending.reject(new ApiError('network', { message: 'Offline' }))
+    await entering
+    await settleNo9()
+    assert.equal(reads, 0)
+    assert.doesNotMatch(page.html(), /app-workspace|order-totals|Xóa/)
+    const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
+    await retry.props.onClick()
+    await settleNo9()
+    assert.equal(checks, 3)
+    assert.equal(reads, 1)
+    assert.match(page.html(), /DH10/)
+  })
+}
+
+for (const errors of [{}, { reason: 'unknown' }]) {
+  test('No11 GET 403 về đăng nhập khi reason ' + (errors.reason ?? 'bị thiếu'), async t => {
+    const page = await mountNo9(t, {
+      getSession: () => orderSession('a'),
+      searchOrders() { throw new ApiError('http', { status: 403, code: 403, errors }) },
+    }, '#orders', createWindowStub(), false, true)
+    assert.match(page.html(), /class="login-form"/)
+    assert.match(page.html(), /Vui lòng đăng nhập lại/)
+    assert.doesNotMatch(page.html(), /Thử lại|order-totals|app-workspace/)
+  })
+}
+
 test('No11 F5 với Admin chỉ hiện đăng nhập cục bộ, không gọi logout', async t => {
   let logouts = 0
   const page = await mountNo9(t, {
