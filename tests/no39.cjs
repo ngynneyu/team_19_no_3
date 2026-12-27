@@ -817,4 +817,60 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   assert.deepEqual(reference(2).totals, seed)
   assert.deepEqual(errors, [])
   pass('B → A, mất mạng khi lấy CSRF và kiểm phiên → ẩn bảng, thử lại đúng A, 0 DELETE')
+
+  const tea = "LOCATE('Trà',o.product_name)"
+  await product.fill('Trà')
+  await search(1, tea)
+  await page.route(api + 'session.php', route => route.abort(), { times: 1 })
+  const [second] = await Promise.all([
+    page.waitForResponse(r => r.url().startsWith(orders)),
+    button('Sau').click(),
+  ])
+  compare((await second.json()).data, 1, tea, undefined, 2, 10)
+  await expect(button('Thử lại')).toBeVisible()
+  await expect(page.locator('header, table, .search-form, .order-totals')).toHaveCount(0)
+  const retried = await view(() => button('Thử lại').click(), 1, tea, undefined, 2)
+  assert.equal(retried.total, 12)
+  await expect(product).toHaveValue('Trà')
+  pass('Mất kết nối khi kiểm phiên sau GET → cùng phiên giữ lọc Trà, trang 2, 12 đơn')
+
+  const beforeBlank = calls.deletes
+  await page.route(api + 'csrf.php', r => r.fulfill({ headers, json: {
+    success: true, code: 200, message: 'OK', errors: {}, data: { csrf_token: '  \t ' },
+  } }), { times: 1 })
+  await confirm(rows.first(), true)
+  await expect(page.getByText(/Chưa thể xóa đơn hàng/)).toBeVisible()
+  await expect(product).toHaveValue('Trà')
+  assert.equal(calls.deletes, beforeBlank)
+  assert.deepEqual(reference(1).totals, seed)
+  pass('CSRF chỉ có khoảng trắng → 0 DELETE, giữ đúng bộ lọc')
+
+  await reset(1, '1', seed)
+  await customer.fill('KH00001')
+  await search(1, "c.code='KH00001'")
+  const removedCode = await rows.first().locator('.row-title a').innerText()
+  await once(async route => {
+    try {
+      assert.equal(route.request().method(), 'DELETE')
+      const receipt = await route.fetch({ timeout: 6000 })
+      assert.equal(receipt.status(), 200)
+      await logout(ctx)
+      await login(ctx, user(2))
+      await once(r => r.abort())
+      await route.fulfill({ response: receipt })
+    } catch (error) {
+      errors.push(error.message)
+      await route.abort().catch(() => {})
+    }
+  })
+  await confirm(rows.first(), true)
+  await checkOwner(2)
+  await expect(customer).toHaveValue('')
+  await expect(page.locator('.notice')).toHaveCount(0)
+  await expect(page.getByText(removedCode, { exact: false })).toHaveCount(0)
+  assert.equal(calls.deletes, beforeBlank + 1)
+  assert.equal(reference(1).totals[0], 47)
+  assert.deepEqual(reference(2).totals, seed)
+  assert.deepEqual(errors, [])
+  pass('Đổi A sang B sau DELETE 200 rồi ngắt GET → ẩn biên nhận và lọc A, 1 DELETE, SQL 47/48')
 }

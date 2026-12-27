@@ -4,7 +4,7 @@ import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPag
 import { api } from '../services/api.js'
 
 const props = defineProps({ sessionMarker: { type: String, required: true } })
-const emit = defineEmits(['access-denied', 'session-changed', 'session-confirmed', 'invalid-session', 'recheck-session'])
+const emit = defineEmits(['access-denied', 'session-changed', 'session-confirmed', 'invalid-session', 'session-unavailable', 'recheck-session'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
 const draft = ref(blank())
 const applied = ref({ ...blank(), page: 1, per_page: 10 })
@@ -41,6 +41,13 @@ function validMarker(value) {
   return typeof value === 'string' && /^[0-9a-f]{32}$/i.test(value)
 }
 
+// Keep the query off screen until App verifies the same session. A new login
+// destroys this instance instead of replaying the previous user's filters.
+function pauseUntilVerified() {
+  reloadOnResume = true
+  emit('session-unavailable')
+}
+
 // The response and the header may both belong to a login that ended in flight.
 async function confirmOrderSession(signal) {
   let account
@@ -52,7 +59,7 @@ async function confirmOrderSession(signal) {
     if (error.kind === 'http' && error.status === 401) {
       emit('access-denied', 'Vui lòng đăng nhập lại.', 'session_required')
     } else {
-      emit('invalid-session')
+      pauseUntilVerified()
     }
     return false
   }
@@ -60,7 +67,7 @@ async function confirmOrderSession(signal) {
   if (account?.role === 'admin') {
     emit('access-denied', 'Vui lòng đăng nhập bằng tài khoản User.', 'wrong_role')
   } else if (account?.role !== 'user' || !validMarker(account.session_marker)) {
-    emit('invalid-session')
+    pauseUntilVerified()
   } else if (account.session_marker !== props.sessionMarker) {
     emit('session-changed')
   } else {
@@ -86,7 +93,7 @@ async function load(query = applied.value) {
     const { data } = await api.searchOrders({ ...query, signal: request.signal })
     if (request.signal.aborted) return
     // A cookie switch can happen without focus or storage events.
-    if (!validMarker(data?.session_marker)) throw new Error('Invalid session marker')
+    if (!validMarker(data?.session_marker)) return pauseUntilVerified()
     if (data.session_marker !== props.sessionMarker) {
       emit('session-changed')
       return
@@ -104,6 +111,8 @@ async function load(query = applied.value) {
     } else {
       loadError.value = 'Không tải được danh sách đơn hàng.'
     }
+    // Failed responses have no trusted marker. Hide the form and any receipt until verified.
+    emit('recheck-session')
   } finally {
     if (activeRead === request) {
       activeRead = undefined
@@ -148,7 +157,7 @@ async function remove(order) {
     // session can reactivate it. Another login destroys it and aborts the action.
     while (sessionCheck && !signal.aborted) await sessionCheck
     if (signal.aborted) return
-    if (typeof data?.csrf_token !== 'string' || !data.csrf_token) throw new Error('Missing CSRF token')
+    if (typeof data?.csrf_token !== 'string' || !data.csrf_token.trim()) throw new Error('Missing CSRF token')
     sent = true
     const response = await api.deleteOrder(order.id, {
       csrfToken: data.csrf_token, signal, sessionMarker: props.sessionMarker,
@@ -266,7 +275,7 @@ onBeforeUnmount(() => {
         </div>
       </form>
 
-      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+      <p v-if="notice && !loading" class="notice" role="status">{{ notice }}</p>
       <p v-if="loading" class="feedback" role="status">Đang tải đơn hàng…</p>
       <div v-else-if="loadError" class="feedback" role="alert">
         <p>{{ fieldErrors.page || fieldErrors.per_page || loadError }}</p>

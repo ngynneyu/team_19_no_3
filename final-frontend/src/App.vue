@@ -495,11 +495,16 @@ function customerNotFound() {
   bannerMessage.value = ''
 }
 
-function showOrderSessionRetry() {
+function pauseOrderSession() {
   invalidatePendingSessionChecks()
+  formSessionCheck += 1
   orderResyncPending.value = false
-  currentAccount.value = null
   formSessionState.value = 'failed'
+}
+
+function showOrderSessionRetry() {
+  currentAccount.value = null
+  pauseOrderSession()
 }
 
 function handleOrderSessionChange() {
@@ -944,6 +949,7 @@ onBeforeUnmount(() => {
           @session-changed="handleOrderSessionChange"
           @session-confirmed="orderResyncPending = false"
           @invalid-session="showOrderSessionRetry"
+          @session-unavailable="pauseOrderSession"
           @recheck-session="recheckFormSession"
           @access-denied="handleAccessDenied" />
         <OrderCreate v-else-if="formSessionState === 'ready'"
