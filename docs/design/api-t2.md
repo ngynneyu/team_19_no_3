@@ -46,6 +46,8 @@ Form No1 hiển thị `error.message` tại chỗ cho sai thông tin đăng nh�
 
 `session_marker` là chuỗi công khai gồm 32 ký tự hex, ổn định trong phiên Admin hoặc User và tạo mới sau mỗi lần đăng nhập. Vue so sánh mã này khi kiểm tra phiên để loại bỏ dữ liệu của phiên cũ kể cả khi hai tài khoản trùng thông tin hiển thị. Mã độc lập với cookie và CSRF. PHP chỉ xác thực và phân quyền theo phiên trên máy chủ.
 
+Ở No11, Vue kiểm tra định dạng `session_marker` của cả `GET session.php` và `GET orders.php`. Nếu mã thiếu hoặc sai định dạng, Vue ẩn danh sách và cho phép thử lại thủ công. Nếu hai mã hợp lệ nhưng khác nhau, Vue bỏ kết quả, tự xác minh lại phiên một lần rồi tải trang 1. Nếu vẫn lệch, Vue ẩn cả thông tin tài khoản và danh sách, hiện “Thử lại” và dừng tự động gọi API.
+
 Với No11, GET trả HTTP 403 và JSON đúng cấu trúc sẽ đưa về đăng nhập kể cả khi `code` khác 403. HTML 403 hoặc lỗi mạng cho phép thử lại. Nếu DELETE trả `invalid_csrf`, Vue ẩn bảng và kiểm tra phiên. Chỉ khôi phục bộ lọc và yêu cầu xác nhận lại khi vẫn là phiên cũ. Đổi phiên thì tải trang 1 với bộ lọc trống. Không tự gửi lại DELETE.
 
 HTTP 401 từ `GET session.php` đưa về màn hình đăng nhập. Với No6 và No11, cả hai trường hợp thiếu phiên hợp lệ và sai vai trò đều trả HTTP 403 và đưa về màn hình đăng nhập, theo [đặc tả No6](../requirements/No3_quan_ly_khach_hang_crm.md#L600) và [đặc tả No11](../requirements/No3_quan_ly_khach_hang_crm.md#L1055).
