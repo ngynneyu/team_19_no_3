@@ -320,3 +320,28 @@ function send_activation_email(
 
     return send_mail($to, $subject, $textBody, $htmlBody, $configOverride);
 }
+
+function send_password_reset_email(
+    string $to,
+    string $name,
+    string $newPassword,
+    ?array $configOverride = null
+): bool {
+    $subject = '[Quản lý khách hàng (CRM)] Mật khẩu mới của bạn';
+
+    $textBody = "Xin chào {$name},\n"
+        . "Theo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.\n"
+        . "Mật khẩu mới: {$newPassword}\n"
+        . "Hãy đăng nhập và đổi mật khẩu ngay tại màn hình Hồ sơ.\n"
+        . "Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.";
+
+    $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safePassword = htmlspecialchars($newPassword, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $htmlBody = "<p>Xin chào {$safeName},</p>"
+        . '<p>Theo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.</p>'
+        . "<p><strong>Mật khẩu mới:</strong> <code>{$safePassword}</code></p>"
+        . '<p>Hãy đăng nhập và đổi mật khẩu ngay tại màn hình <strong>Hồ sơ</strong>.</p>'
+        . '<p>Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.</p>';
+
+    return send_mail($to, $subject, $textBody, $htmlBody, $configOverride);
+}
