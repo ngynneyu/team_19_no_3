@@ -13,7 +13,7 @@ class AuthModel
     public function findUserByEmail(string $email): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, email, password, name, avatar, status, last_login FROM users WHERE email = :email LIMIT 1'
+            'SELECT id, email, password, name, avatar, status, session_version, last_login FROM users WHERE email = :email LIMIT 1'
         );
         $stmt->execute(['email' => $email]);
         $row = $stmt->fetch();

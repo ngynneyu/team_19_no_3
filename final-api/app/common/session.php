@@ -86,6 +86,7 @@ function login_user_session(array $user, string $lastLoginFormatted): array
         'avatar_url' => format_user_avatar_url($user['avatar'] ?? null),
         'last_login' => $lastLoginFormatted,
         'role' => 'user',
+        'session_version' => (int) ($user['session_version'] ?? 0),
     ];
     $_SESSION['user'] = $payload;
 
@@ -117,17 +118,17 @@ function login_admin_session(array $admin, string $lastLoginFormatted): array
  */
 function public_session_payload(array $sessionAccount): array
 {
+    // Independent of the cookie and CSRF token. Login resets this marker for both roles.
+    $_SESSION['session_marker'] ??= bin2hex(random_bytes(16));
     if (($sessionAccount['role'] ?? '') === 'admin') {
         return [
             'role' => 'admin',
+            'session_marker' => $_SESSION['session_marker'],
             'login_id' => (string) $sessionAccount['login_id'],
             'last_login' => (string) $sessionAccount['last_login'],
         ];
     }
 
-    // Public UI marker only. Login resets $_SESSION, including this marker.
-    // Generate lazily so existing signed-in users also get a stable value.
-    $_SESSION['session_marker'] ??= bin2hex(random_bytes(16));
     return [
         'role' => 'user',
         'session_marker' => $_SESSION['session_marker'],
@@ -154,11 +155,12 @@ function current_auth(?PDO $pdo = null): ?array
         }
 
         $connection = $pdo ?? db();
-        $stmt = $connection->prepare('SELECT id, email, name, avatar, status FROM users WHERE id = :id LIMIT 1');
+        $stmt = $connection->prepare('SELECT id, email, name, avatar, status, session_version FROM users WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $userId]);
         $freshUser = $stmt->fetch();
 
-        if ($freshUser === false || (int) $freshUser['status'] !== 1) {
+        if ($freshUser === false || (int) $freshUser['status'] !== 1
+            || (int) $freshUser['session_version'] !== (int) ($userSession['session_version'] ?? 0)) {
             destroy_app_session();
             return null;
         }

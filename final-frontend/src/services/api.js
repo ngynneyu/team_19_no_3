@@ -199,6 +199,26 @@ export function createApiClient({
     deleteOrder(id, { csrfToken, signal } = {}) {
       return request('orders.php', { method: 'DELETE', json: { id }, csrfToken, signal })
     },
+    searchUsers({ q, status, resetRequested, page, perPage, signal } = {}) {
+      return request('users.php', {
+        query: {
+          q,
+          status: status === '' || status === undefined || status === null ? undefined : status,
+          reset_requested: resetRequested ? 1 : undefined,
+          page,
+          per_page: perPage,
+        },
+        signal,
+      })
+    },
+    mutateUser({ action, id }, { csrfToken, signal } = {}) {
+      return request('users.php', {
+        method: 'POST',
+        json: { action, id },
+        csrfToken,
+        signal,
+      })
+    },
   }
 }
 

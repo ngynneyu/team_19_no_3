@@ -21,7 +21,7 @@ CREATE TABLE `admins` (
   UNIQUE KEY `uk_admins_login_id` (`login_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Bảng users (13 cột theo đúng đặc tả No3_quan_ly_khach_hang_crm.md & docs/design/database.md)
+-- 2. Bảng users (13 cột nghiệp vụ và phiên bản thu hồi phiên)
 CREATE TABLE `users` (
   `id` INT(10) NOT NULL AUTO_INCREMENT,
   `email` VARCHAR(100) NOT NULL,
@@ -29,6 +29,7 @@ CREATE TABLE `users` (
   `name` VARCHAR(50) NOT NULL,
   `avatar` VARCHAR(250) NOT NULL COMMENT 'Tên tệp ảnh trong web/avatar; rỗng = ảnh mặc định',
   `status` INT(1) NOT NULL DEFAULT 0 COMMENT '0: Chưa kích hoạt; 1: Hoạt động; 2: Bị khóa',
+  `session_version` INT UNSIGNED NOT NULL DEFAULT 0,
   `activation_token` VARCHAR(64) DEFAULT '' COMMENT 'Hạn link kích hoạt = thời điểm đăng ký + 24 giờ',
   `token_expired` DATETIME DEFAULT NULL COMMENT 'Hạn link kích hoạt = thời điểm đăng ký + 24 giờ',
   `last_login` DATETIME DEFAULT NULL COMMENT 'Lần đăng nhập gần nhất',
