@@ -2173,13 +2173,13 @@ test('App.vue bỏ qua phản hồi GET session.php cũ trả 200 sau khi bấm 
   }
 })
 
-function no11Page(page = 1) {
+function no11Page(page = 1, marker = 'a') {
   const items = Array.from({ length: page === 1 ? 10 : 1 }, (_, i) => ({
     id: 11 - (page - 1) * 10 - i, order_code: 'DH' + page + i, customer_id: 88, customer_code: 'KH00100',
     customer_name: 'Khách thử', product_name: 'Cà phê', order_date: '2026-02-28', payment_status: 1,
     quantity: 1, unit_price: '100000', total_amount: '100000', paid_amount: '0',
   }))
-  return { data: { page, per_page: 10, total: 11, items,
+  return { data: { session_marker: marker.repeat(32), page, per_page: 10, total: 11, items,
     totals: { revenue: '1100000', paid: '0', outstanding: '1100000' } } }
 }
 
@@ -2196,7 +2196,7 @@ for (const source of ['#home', '#customers']) {
       },
       searchOrders() {
         reads++
-        return no11Page()
+        return no11Page(1, 'b')
       },
     }, source, createWindowStub(), false, true)
     page.win.location.hash = '#orders'
@@ -2243,6 +2243,48 @@ test('No11 F5 với Admin chỉ hiện đăng nhập cục bộ, không gọi lo
 
 const orderSession = marker => ({ data: { role: 'user', name: 'User', session_marker: marker.repeat(32) } })
 
+for (const action of ['Tìm kiếm', 'Sau', 'Xóa']) {
+  test('No11 đổi phiên ngay trong danh sách khi bấm ' + action, async t => {
+    const pending = Promise.withResolvers()
+    const queries = []
+    let checks = 0
+    let deletes = 0
+    const page = await mountNo9(t, {
+      getSession: () => ++checks === 1 ? orderSession('a') : pending.promise,
+      searchOrders(query) {
+        queries.push(query)
+        const result = no11Page(query.page, queries.length === 1 ? 'a' : 'b')
+        if (queries.length > 1) result.data.items[0].order_code = 'DON-B'
+        return result
+      },
+      getCsrfToken: async () => ({ data: { csrf_token: 'new-token' } }),
+      async deleteOrder(id, { sessionMarker }) {
+        deletes++
+        assert.equal(sessionMarker, 'a'.repeat(32))
+        throw new ApiError('http', { status: 409, code: 409, errors: { reason: 'session_changed' } })
+      },
+    }, '#orders', createWindowStub(), false, true)
+    page.win.confirm = () => true
+    const input = findNode(page.root, n => n.props?.placeholder === 'Tên sản phẩm')
+    input.value = 'lọc của A'
+    input.props['onUpdate:modelValue'](input.value)
+    if (action === 'Tìm kiếm') {
+      await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+    } else {
+      await findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(action)).props.onClick()
+    }
+    await settleNo9()
+    assert.equal(checks, 2)
+    assert.doesNotMatch(page.html(), /DH10|DON-B|app-workspace|order-totals/)
+    pending.resolve(orderSession('b'))
+    await settleNo9()
+    assert.match(page.html(), /DON-B/)
+    assert.equal(queries.at(-1).page, 1)
+    assert.equal(queries.at(-1).product, '')
+    assert.equal(deletes, action === 'Xóa' ? 1 : 0)
+  })
+}
+
 for (const changed of [false, true]) {
   test('No11 bỏ 403 cũ đến trước kết quả kiểm phiên ' + (changed ? 'mới' : 'hiện tại'), async t => {
     const old = Promise.withResolvers()
@@ -2257,7 +2299,7 @@ for (const changed of [false, true]) {
         return check.promise
       },
       searchOrders: ({ signal }) => {
-        if (++reads > 1) return no11Page()
+        if (++reads > 1) return no11Page(1, changed ? 'b' : 'a')
         previous = signal
         return old.promise
       },
@@ -2285,7 +2327,7 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
     let deletes = 0
     const page = await mountNo9(t, {
       getSession: () => ++checks === 2 ? check.promise : orderSession('a'),
-      searchOrders: () => no11Page(),
+      searchOrders: () => no11Page(1, checks > 1 && mode === 'changed' ? 'b' : 'a'),
       getCsrfToken: () => csrf.promise,
       deleteOrder: async id => {
         assert.equal(id, 11)
@@ -2322,7 +2364,7 @@ async function mountNo11(t, api) {
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {
       vue: await import('vue'), apiModule: { api }, orderModule: await import('../src/services/order.js'),
     })
-  const app = createHeadlessApp(component)
+  const app = createHeadlessApp(component, { sessionMarker: 'a'.repeat(32) })
   const root = makeRootContainer()
   const { doc, win } = createWindowStub()
   globalThis.document = doc
@@ -2451,7 +2493,7 @@ test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại
   let expired = false
   const api = {
     async getSession() {
-      return { data: { role: 'user', name: 'User 1' } }
+      return orderSession('a')
     },
     async searchOrders() {
       if (expired) {
@@ -2459,7 +2501,7 @@ test('No11 trong Home User xóa danh sách và về đăng nhập khi tìm lại
           status: 403, code: 403, errors: { reason: 'session_required' },
         })
       }
-      return { data: { items: [order], total: 1, page: 1, per_page: 10,
+      return { data: { session_marker: 'a'.repeat(32), items: [order], total: 1, page: 1, per_page: 10,
         totals: { revenue: '240000', paid: '90000', outstanding: '150000' } } }
     },
   }

@@ -3,7 +3,8 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref }
 import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
 import { api } from '../services/api.js'
 
-const emit = defineEmits(['access-denied'])
+const props = defineProps({ sessionMarker: { type: String, required: true } })
+const emit = defineEmits(['access-denied', 'session-changed'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
 const draft = ref(blank())
 const applied = ref({ ...blank(), page: 1, per_page: 10 })
@@ -45,6 +46,12 @@ async function load(query = applied.value) {
   try {
     const { data } = await api.searchOrders({ ...query, signal: request.signal })
     if (request.signal.aborted) return
+    // A cookie switch can happen without focus or storage events.
+    if (!props.sessionMarker || !data?.session_marker) throw new Error('Missing session marker')
+    if (data.session_marker !== props.sessionMarker) {
+      emit('session-changed')
+      return
+    }
     if (!validOrderPage(data, query)) throw new Error('Invalid order list')
     applied.value = { ...query, page: data.page }
     result.value = data
@@ -102,7 +109,9 @@ async function remove(order) {
     if (signal.aborted) return
     if (typeof data?.csrf_token !== 'string' || !data.csrf_token) throw new Error('Missing CSRF token')
     sent = true
-    const response = await api.deleteOrder(order.id, { csrfToken: data.csrf_token, signal })
+    const response = await api.deleteOrder(order.id, {
+      csrfToken: data.csrf_token, signal, sessionMarker: props.sessionMarker,
+    })
     while (sessionCheck && !signal.aborted) await sessionCheck
     if (signal.aborted) return
     if (response.code !== 200 || response.status !== 200 || response.data !== null) throw new Error('Invalid receipt')
@@ -111,6 +120,11 @@ async function remove(order) {
     while (sessionCheck && !request.signal.aborted) await sessionCheck
     if (request.signal.aborted || denied(error, 'DELETE')) return
     const status = orderErrorStatus(error)
+    if (status === 409 && error.errors?.reason === 'session_changed') {
+      result.value = null
+      emit('session-changed')
+      return
+    }
     if (status === 403 && error.errors.reason === 'invalid_csrf') {
       notice.value = 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'
       return

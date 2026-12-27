@@ -143,11 +143,11 @@ test('No11 gửi mảng trạng thái, hai ngày, phân trang và chỉ xóa the
   } })
   await client.searchOrders({ payment_status: [1, 2], order_date_from: '2026-02-01', order_date_to: '2026-02-28',
     page: 2, per_page: 20, signal, user_id: 9 })
-  await client.deleteOrder(12, { signal, csrfToken: 'test', user_id: 9 })
+  await client.deleteOrder(12, { signal, csrfToken: 'test', sessionMarker: 'original', user_id: 9 })
   assert.deepEqual(calls, [
     ['GET', [['payment_status[]', '1'], ['payment_status[]', '2'], ['order_date_from', '2026-02-01'],
       ['order_date_to', '2026-02-28'], ['page', '2'], ['per_page', '20']], undefined, null],
-    ['DELETE', [], '{"id":12}', 'test'],
+    ['DELETE', [], '{"id":12,"session_marker":"original"}', 'test'],
   ])
 })
 

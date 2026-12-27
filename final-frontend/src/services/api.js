@@ -196,8 +196,8 @@ export function createApiClient({
         query: { customer, product, payment_status, order_date_from, order_date_to, page, per_page }, signal,
       })
     },
-    deleteOrder(id, { csrfToken, signal } = {}) {
-      return request('orders.php', { method: 'DELETE', json: { id }, csrfToken, signal })
+    deleteOrder(id, { csrfToken, signal, sessionMarker } = {}) {
+      return request('orders.php', { method: 'DELETE', json: { id, session_marker: sessionMarker }, csrfToken, signal })
     },
     searchUsers({ q, status, resetRequested, page, perPage, signal } = {}) {
       return request('users.php', {

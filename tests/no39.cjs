@@ -365,7 +365,8 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
       view(() => confirm(row, true), owner, where, expected, pageNo),
     ])
     assert.equal(response.status(), status)
-    assert.deepEqual(response.request().postDataJSON(), { id })
+    const marker = (await request(ctx, 'session.php')).data.session_marker
+    assert.deepEqual(response.request().postDataJSON(), { id, session_marker: marker })
     assert.ok(response.request().headers()['x-csrf-token'])
     assert.equal(sql('SELECT COUNT(*) FROM orders WHERE id=' + id), '0')
     return d
@@ -667,4 +668,47 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   }
   assert.deepEqual(errors, [])
   pass('Home B → đổi cookie A, lỗi kiểm phiên khi mở No11 → không gọi orders.php tới khi thử lại')
+  // Stay on the list: switching the cookie through the API fires neither storage nor focus.
+  sql("UPDATE users SET name=CONCAT('No11 User ',id) WHERE id IN (1,2)")
+  await logout(ctx)
+  await login(ctx, user(1))
+  await go(1, seed)
+  const account = page.locator('button[aria-label^="Tài khoản của"]')
+  const checkOwner = async n => {
+    await expect(account).toHaveAttribute('aria-label', 'Tài khoản của No11 User ' + n)
+    await expect(rows.first().locator('.row-title a')).toHaveAttribute('href', '#orders/edit?id=' + (48 * n))
+    await expect(product).toHaveValue('')
+    assert.deepEqual(reference(n).totals, seed)
+  }
+  await checkOwner(1)
+  for (const [action, newOwner] of [['Tìm kiếm', 2], ['Sau', 1], ['Xóa', 2]]) {
+    const previous = (await request(ctx, 'session.php')).data.session_marker
+    await product.fill('Trà')
+    await logout(ctx)
+    await login(ctx, user(newOwner))
+    const current = (await request(ctx, 'session.php')).data.session_marker
+    assert.notEqual(previous, current)
+    const deleting = action === 'Xóa'
+    const freshPage = r => r.url().startsWith(orders) && r.request().method() === 'GET' &&
+      !new URL(r.url()).searchParams.get('product') && new URL(r.url()).searchParams.get('page') === '1'
+    const [fresh, first] = await Promise.all([
+      page.waitForResponse(freshPage),
+      page.waitForResponse(r => r.url().startsWith(orders) && r.request().method() === (deleting ? 'DELETE' : 'GET')),
+      deleting ? confirm(rows.first(), true) : button(action).click(),
+    ])
+    if (deleting) {
+      assert.equal(first.status(), 409)
+      assert.equal((await first.json()).errors.reason, 'session_changed')
+      assert.equal(first.request().postDataJSON().session_marker, previous)
+    } else {
+      assert.equal((await first.json()).data.session_marker, current)
+    }
+    const { data } = await fresh.json()
+    assert.equal(data.session_marker, current)
+    compare(data, newOwner, '1', seed, 1, 10)
+    await checkOwner(newOwner)
+    assert.deepEqual(reference(3 - newOwner).totals, seed)
+    pass(action + ' sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn')
+  }
+  assert.deepEqual(errors, [])
 }

@@ -922,6 +922,8 @@ onBeforeUnmount(() => {
       <KeepAlive v-if="isOrderRoute && !loggingOut"
         :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
+          :session-marker="currentAccount.session_marker"
+          @session-changed="fetchCurrentSession(true)"
           @access-denied="handleAccessDenied" />
         <OrderCreate v-else-if="formSessionState === 'ready'"
           :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />

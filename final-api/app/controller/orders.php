@@ -79,11 +79,18 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     $orders = new OrderModel($pdo);
 
     if ($method === 'GET') {
-        json_response(true, 'OK', $orders->searchForUser($userId, order_list_filters($_GET)));
+        $page = $orders->searchForUser($userId, order_list_filters($_GET));
+        $page['session_marker'] = public_session_payload($account)['session_marker'];
+        json_response(true, 'OK', $page);
     }
 
     require_csrf_token();
     $body = read_json_body();
+    // The list can outlive a login. The marker is a precondition, never an owner ID.
+    if (array_key_exists('session_marker', $body)
+        && $body['session_marker'] !== public_session_payload($account)['session_marker']) {
+        throw new ApiException(409, 'Phiên đăng nhập đã thay đổi.', ['reason' => 'session_changed']);
+    }
     $orders->delete($userId, order_delete_id($body['id'] ?? null));
     json_response(true, 'Đã xóa đơn hàng.');
 }
