@@ -2213,7 +2213,7 @@ for (const source of ['#home', '#customers']) {
     const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
     await retry.props.onClick()
     await settleNo9()
-    assert.equal(checks, 3)
+    assert.equal(checks, 4)
     assert.equal(reads, 1)
     assert.match(page.html(), /DH10/)
   })
@@ -2250,7 +2250,7 @@ for (const action of ['Tìm kiếm', 'Sau', 'Xóa']) {
     let checks = 0
     let deletes = 0
     const page = await mountNo9(t, {
-      getSession: () => ++checks === 1 ? orderSession('a') : pending.promise,
+      getSession: () => ++checks <= 2 ? orderSession('a') : pending.promise,
       searchOrders(query) {
         queries.push(query)
         const result = no11Page(query.page, queries.length === 1 ? 'a' : 'b')
@@ -2274,7 +2274,7 @@ for (const action of ['Tìm kiếm', 'Sau', 'Xóa']) {
       await findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(action)).props.onClick()
     }
     await settleNo9()
-    assert.equal(checks, 2)
+    assert.equal(checks, 3)
     assert.doesNotMatch(page.html(), /DH10|DON-B|app-workspace|order-totals/)
     pending.resolve(orderSession('b'))
     await settleNo9()
@@ -2326,8 +2326,8 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
     let checks = 0
     let deletes = 0
     const page = await mountNo9(t, {
-      getSession: () => ++checks === 2 ? check.promise : orderSession('a'),
-      searchOrders: () => no11Page(1, checks > 1 && mode === 'changed' ? 'b' : 'a'),
+      getSession: () => ++checks === 3 ? check.promise : orderSession(checks > 3 && mode === 'changed' ? 'b' : 'a'),
+      searchOrders: () => no11Page(1, checks > 2 && mode === 'changed' ? 'b' : 'a'),
       getCsrfToken: () => csrf.promise,
       deleteOrder: async id => {
         assert.equal(id, 11)
@@ -2378,11 +2378,11 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
     let deletes = 0
     const queries = []
     const page = await mountNo9(t, {
-      getSession: () => ++checks === 1 ? orderSession('a') : checks === 2 ? check.promise : orderSession('b'),
+      getSession: () => ++checks <= 3 ? orderSession('a') : checks === 4 ? check.promise : orderSession('b'),
       searchOrders(query) {
         queries.push(query)
-        const result = no11Page(query.page, checks === 1 ? 'a' : 'b')
-        if (checks > 1) result.data.items[0].order_code = 'DON-B'
+        const result = no11Page(query.page, checks <= 3 ? 'a' : 'b')
+        if (checks > 3) result.data.items[0].order_code = 'DON-B'
         return result
       },
       getCsrfToken: () => csrf.promise,
@@ -2402,7 +2402,7 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
     csrf.resolve({ data: { csrf_token: 'old' } })
     await deleting
     await settleNo9()
-    assert.equal(checks, 2)
+    assert.equal(checks, 4)
     assert.match(page.html(), /Đang kiểm tra phiên/)
     assert.doesNotMatch(page.html(), /DH10|order-totals|search-form|Mã xác thực/)
     if (mode === 'offline') check.reject(new ApiError('network', { message: 'offline' }))
@@ -2450,7 +2450,7 @@ for (const [label, marker] of [
     const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
     await retry.props.onClick()
     await settleNo9()
-    assert.deepEqual([checks, reads], [1, 2])
+    assert.deepEqual([checks, reads], [2, 2])
     assert.match(page.html(), /DH10/)
   })
 }
@@ -2484,7 +2484,7 @@ test('No11 dừng sau một lần đồng bộ khi marker liên tục lệch, th
   owner = 'c'
   await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
   await settleNo9()
-  assert.deepEqual([checks, reads], [beforeSwitch + 1, 5])
+  assert.deepEqual([checks, reads], [beforeSwitch + 2, 5])
   assert.match(page.html(), /DH10/)
 })
 
@@ -2502,10 +2502,127 @@ test('No11 không hiển thị đơn khi cả hai API trả cùng marker sai đ�
   assert.match(page.html(), /DH10/)
 })
 
+// Hold a completed A response across a silent cookie change, without storage/focus.
+for (const mode of ['changed', 'offline', 'expired', 'admin', 'malformed']) {
+  test('No11 xác minh lại sau GET trang 2 đến muộn: ' + mode, async t => {
+    const delayed = Promise.withResolvers()
+    const verify = Promise.withResolvers()
+    let owner = 'a'
+    const pages = []
+    const page = await mountNo9(t, {
+      getSession: () => owner === 'pending' ? verify.promise : orderSession(owner),
+      searchOrders(query) {
+        pages.push(query.page)
+        if (query.page === 2) return delayed.promise
+        const result = no11Page(1, owner)
+        if (owner === 'b') result.data.items[0].order_code = 'DON-B'
+        return result
+      },
+    }, '#orders', createWindowStub(), false, true)
+    const button = text => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(text))
+    const action = button('Sau').props.onClick()
+    owner = 'pending'
+    delayed.resolve(no11Page(2, 'a'))
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /DH20|order-totals|Xóa/)
+    owner = 'b'
+    if (mode === 'offline') verify.reject(new ApiError('network', { message: 'offline' }))
+    else if (mode === 'expired') verify.reject(new ApiError('http', { status: 401, code: 401 }))
+    else if (mode === 'admin') verify.resolve({ data: { role: 'admin', session_marker: 'b'.repeat(32) } })
+    else verify.resolve(orderSession(mode === 'malformed' ? 'z' : owner))
+    await action
+    await settleNo9()
+    if (mode === 'expired' || mode === 'admin') {
+      assert.match(page.html(), /login-form/)
+      assert.doesNotMatch(page.html(), /order-totals|Xóa/)
+      assert.deepEqual(pages, [1, 2])
+      return
+    }
+    if (mode !== 'changed') {
+      assert.doesNotMatch(page.html(), /app-workspace|order-totals|Xóa/)
+      await button('Thử lại').props.onClick()
+      await settleNo9()
+    }
+    assert.match(page.html(), /DON-B/)
+    assert.doesNotMatch(page.html(), /DH20/)
+    assert.deepEqual(pages, [1, 2, 1])
+  })
+}
+
+for (const mode of ['changed', 'offline', 'same', 'invalid-token']) {
+  test('No11 ẩn bảng khi không lấy được CSRF trước DELETE: ' + mode, async t => {
+    const verify = Promise.withResolvers()
+    let owner = 'a'
+    let deletes = 0
+    const page = await mountNo9(t, {
+      getSession: () => owner === 'pending' ? verify.promise : orderSession(owner),
+      searchOrders() {
+        const result = no11Page(1, owner)
+        if (owner === 'b') result.data.items[0].order_code = 'DON-B'
+        return result
+      },
+      getCsrfToken() {
+        if (mode === 'invalid-token') return { data: {} }
+        throw new ApiError('network', { message: 'offline' })
+      },
+      deleteOrder() { deletes++ },
+    }, '#orders', createWindowStub(), false, true)
+    page.win.confirm = () => true
+    const button = text => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(text))
+    owner = 'pending'
+    await button('Xóa').props.onClick()
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /DH10|order-totals|search-form|Xóa/)
+    owner = mode === 'same' ? 'a' : 'b'
+    if (mode === 'offline') {
+      verify.reject(new ApiError('network', { message: 'offline' }))
+      await settleNo9()
+      assert.doesNotMatch(page.html(), /DH10|order-totals|search-form/)
+      await button('Thử lại').props.onClick()
+    } else verify.resolve(orderSession(owner))
+    await settleNo9()
+    assert.equal(deletes, 0)
+    if (mode === 'same') {
+      assert.match(page.html(), /DH10/)
+      assert.match(page.html(), /Chưa thể xóa/)
+    } else {
+      assert.match(page.html(), /DON-B/)
+      assert.doesNotMatch(page.html(), /DH10|Chưa thể xóa/)
+    }
+  })
+}
+
+test('No11 bỏ xác minh 401 đến muộn khi tìm kiếm mới đã hoàn tất', async t => {
+  const previous = Promise.withResolvers()
+  let pending = false
+  let staleSignal
+  const page = await mountNo9(t, {
+    getSession({ signal }) {
+      if (!pending) return orderSession('a')
+      staleSignal = signal
+      return previous.promise
+    },
+    searchOrders: ({ page }) => no11Page(page),
+  }, '#orders', createWindowStub(), false, true)
+  pending = true
+  const next = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Sau'))
+  const old = next.props.onClick()
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /DH20|order-totals/)
+  pending = false
+  await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+  assert.equal(staleSignal.aborted, true)
+  previous.reject(new ApiError('http', { status: 401, code: 401 }))
+  await old
+  await settleNo9()
+  assert.match(page.html(), /DH10/)
+  assert.doesNotMatch(page.html(), /DH20|login-form/)
+})
+
 async function mountNo11(t, api) {
   const component = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {
-      vue: await import('vue'), apiModule: { api }, orderModule: await import('../src/services/order.js'),
+      vue: await import('vue'), apiModule: { api: { getSession: () => orderSession('a'), ...api } }, orderModule: await import('../src/services/order.js'),
     })
   const app = createHeadlessApp(component, { sessionMarker: 'a'.repeat(32) })
   const root = makeRootContainer()

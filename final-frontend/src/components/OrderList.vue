@@ -41,6 +41,34 @@ function validMarker(value) {
   return typeof value === 'string' && /^[0-9a-f]{32}$/i.test(value)
 }
 
+// The response and the header may both belong to a login that ended in flight.
+async function confirmOrderSession(signal) {
+  let account
+  try {
+    const response = await api.getSession({ signal })
+    account = response.data
+  } catch (error) {
+    if (signal.aborted) return false
+    if (error.kind === 'http' && error.status === 401) {
+      emit('access-denied', 'Vui lòng đăng nhập lại.', 'session_required')
+    } else {
+      emit('invalid-session')
+    }
+    return false
+  }
+  if (signal.aborted) return false
+  if (account?.role === 'admin') {
+    emit('access-denied', 'Vui lòng đăng nhập bằng tài khoản User.', 'wrong_role')
+  } else if (account?.role !== 'user' || !validMarker(account.session_marker)) {
+    emit('invalid-session')
+  } else if (account.session_marker !== props.sessionMarker) {
+    emit('session-changed')
+  } else {
+    return true
+  }
+  return false
+}
+
 async function load(query = applied.value) {
   if (!validMarker(props.sessionMarker)) {
     emit('invalid-session')
@@ -64,6 +92,7 @@ async function load(query = applied.value) {
       return
     }
     if (!validOrderPage(data, query)) throw new Error('Invalid order list')
+    if (!await confirmOrderSession(request.signal) || request.signal.aborted) return
     applied.value = { ...query, page: data.page }
     result.value = data
     emit('session-confirmed')
@@ -137,14 +166,15 @@ async function remove(order) {
       emit('session-changed')
       return
     }
-    if (status === 403 && error.errors.reason === 'invalid_csrf') {
+    if (!sent || (status === 403 && error.errors?.reason === 'invalid_csrf')) {
       // The cookie may have changed while the CSRF response was in flight.
       // KeepAlive restores this list only if the original session is confirmed.
-      notice.value = 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'
+      notice.value = sent ? 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'
+        : 'Chưa thể xóa đơn hàng. Vui lòng thử lại.'
       emit('recheck-session')
       return
     }
-    if (!sent || status === 422) {
+    if (status === 422) {
       notice.value = error.errors?.id || 'Chưa thể xóa đơn hàng. Vui lòng thử lại.'
       return
     }

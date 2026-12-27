@@ -778,4 +778,43 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
     pass('Marker ' + label + ' → dừng sau ' + expectedReads + ' GET, thử lại thủ công đúng chủ')
   }
   assert.deepEqual(errors, [])
+
+  // The server read A's page before the cookie switched. The header also still says A.
+  const beforeLateRead = calls.deletes
+  await once(async route => {
+    try {
+      const late = await route.fetch({ timeout: 6000 })
+      compare((await late.json()).data, 1, '1', seed, 2, 10)
+      await logout(ctx)
+      await login(ctx, user(2))
+      await route.fulfill({ response: late })
+    } catch (error) {
+      errors.push(error.message)
+      await route.abort().catch(() => {})
+    }
+  })
+  await button('Sau').click()
+  await checkOwner(2)
+  await expect(page.locator('a[href="#orders/edit?id=38"]')).toHaveCount(0)
+  await expect(page.getByText('Trang 1 / 5')).toBeVisible()
+  assert.equal(calls.deletes, beforeLateRead)
+  assert.deepEqual(errors, [])
+  pass('Giữ GET trang 2 của A, đổi cookie B qua API rồi thả → trang 1 của B')
+
+  // Lose both the CSRF request and the first session check. Retry must never send DELETE.
+  await logout(ctx)
+  await login(ctx, user(1))
+  const beforeToken = calls.csrf
+  await page.route(api + 'csrf.php', route => route.abort(), { times: 1 })
+  await page.route(api + 'session.php', route => route.abort(), { times: 1 })
+  await confirm(rows.first(), true)
+  await expect(button('Thử lại')).toBeVisible()
+  await expect(page.locator('header, table, .search-form, .order-totals')).toHaveCount(0)
+  await view(() => button('Thử lại').click(), 1, '1', seed)
+  await checkOwner(1)
+  assert.equal(calls.csrf, beforeToken + 1)
+  assert.equal(calls.deletes, beforeLateRead)
+  assert.deepEqual(reference(2).totals, seed)
+  assert.deepEqual(errors, [])
+  pass('B → A, mất mạng khi lấy CSRF và kiểm phiên → ẩn bảng, thử lại đúng A, 0 DELETE')
 }
