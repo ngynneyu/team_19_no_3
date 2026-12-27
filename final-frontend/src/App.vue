@@ -148,7 +148,7 @@ function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
     (checkingActivitySession || localLoginReason)
-  if (!isOrderFormRoute.value && !starting && !leftDuringCheck) return false
+  if (!isOrderRoute.value && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
   handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true

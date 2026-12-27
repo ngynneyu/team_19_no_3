@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
 import { api } from '../services/api.js'
 
@@ -18,6 +18,9 @@ const money = new Intl.NumberFormat('vi-VN')
 const format = value => money.format(BigInt(value)) + ' đ'
 let activeRead
 let activeDelete
+let sessionCheck
+let resumeSession
+let reloadOnResume = false
 
 function denied(error) {
   const reason = error.errors?.reason
@@ -91,14 +94,19 @@ async function remove(order) {
   try {
     const { signal } = request
     const { data } = await api.getCsrfToken({ signal })
+    // KeepAlive hides this list during the session check. Only the same user
+    // session can reactivate it. Another login destroys it and aborts the action.
+    while (sessionCheck && !signal.aborted) await sessionCheck
     if (signal.aborted) return
     if (typeof data?.csrf_token !== 'string' || !data.csrf_token) throw new Error('Missing CSRF token')
     sent = true
     const response = await api.deleteOrder(order.id, { csrfToken: data.csrf_token, signal })
+    while (sessionCheck && !signal.aborted) await sessionCheck
     if (signal.aborted) return
     if (response.code !== 200 || response.status !== 200 || response.data !== null) throw new Error('Invalid receipt')
     notice.value = `Đã xóa đơn hàng ${order.order_code}.`
   } catch (error) {
+    while (sessionCheck && !request.signal.aborted) await sessionCheck
     if (request.signal.aborted || denied(error)) return
     const status = orderErrorStatus(error)
     if (status === 403 && error.errors.reason === 'invalid_csrf') {
@@ -122,7 +130,27 @@ async function remove(order) {
 }
 
 onMounted(() => load())
+
+onDeactivated(() => {
+  sessionCheck = new Promise(resolve => { resumeSession = resolve })
+  if (activeRead) {
+    reloadOnResume = true
+    activeRead.abort()
+  }
+})
+
+onActivated(() => {
+  if (!sessionCheck) return
+  sessionCheck = null
+  resumeSession()
+  if (reloadOnResume) {
+    reloadOnResume = false
+    load()
+  }
+})
+
 onBeforeUnmount(() => {
+  resumeSession?.()
   activeRead?.abort()
   activeDelete?.abort()
   activeRead = activeDelete = undefined

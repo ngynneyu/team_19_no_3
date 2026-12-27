@@ -3,6 +3,21 @@ const assert = require('node:assert/strict')
 const { expect } = require('@playwright/test')
 const { randomBytes } = require('node:crypto')
 
+// Playwright's default timeout does not cover our own response barriers.
+async function waitForBarrier(promise, label, timeout = 6000) {
+  let timer
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Timeout: ' + label)), timeout)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 module.exports = async function testOrders({ browser, page, web, api, sql, pass, login, user, password }) {
   const orders = api + 'orders.php'
   const ctx = page.context()
@@ -62,9 +77,10 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   }
 
   async function view(action, owner, where = '1', expected, pageNo = 1, limit = 10) {
-    const pending = page.waitForResponse(r => r.url().startsWith(orders) && r.request().method() === 'GET')
-    await action()
-    const response = await pending
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().startsWith(orders) && r.request().method() === 'GET'),
+      action(),
+    ])
     assert.equal(response.status(), 200)
     const { data } = await response.json()
     compare(data, owner, where, expected, pageNo, limit)
@@ -331,20 +347,23 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   async function confirm(row, accept) {
     const code = await row.locator('.row-title').innerText()
     const name = await row.locator('[data-label="Khách hàng"]').innerText()
-    const dialog = page.waitForEvent('dialog')
-    const clicked = row.getByRole('button', { name: 'Xóa' }).click()
-    const box = await dialog
-    const prompt = box.message()
-    if (accept) await box.accept()
-    else await box.dismiss()
-    await clicked
+    const [prompt] = await Promise.all([
+      page.waitForEvent('dialog').then(async box => {
+        const message = box.message()
+        if (accept) await box.accept()
+        else await box.dismiss()
+        return message
+      }),
+      row.getByRole('button', { name: 'Xóa' }).click(),
+    ])
     assert.equal(prompt, 'Bạn có chắc chắn muốn xóa đơn hàng ' + code + ' – ' + name + '?')
   }
   async function remove(row, owner, expected, pageNo = 1, status = 200, where = '1') {
     const id = Number((await row.locator('.row-title a').getAttribute('href')).split('=')[1])
-    const pending = page.waitForResponse(r => r.url() === orders && r.request().method() === 'DELETE')
-    const d = await view(() => confirm(row, true), owner, where, expected, pageNo)
-    const response = await pending
+    const [response, d] = await Promise.all([
+      page.waitForResponse(r => r.url() === orders && r.request().method() === 'DELETE'),
+      view(() => confirm(row, true), owner, where, expected, pageNo),
+    ])
     assert.equal(response.status(), status)
     assert.deepEqual(response.request().postDataJSON(), { id })
     assert.ok(response.request().headers()['x-csrf-token'])
@@ -541,18 +560,26 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   const captured = Promise.withResolvers()
   const released = Promise.withResolvers()
   await once(async route => {
-    const response = await route.fetch()
-    captured.resolve()
-    await held.promise
-    await route.fulfill({ response }).catch(() => {})
-    released.resolve()
+    try {
+      const response = await route.fetch({ timeout: 6000 })
+      captured.resolve()
+      await held.promise
+      // Switching sessions may have already aborted the old GET.
+      await route.fulfill({ response }).catch(() => {})
+    } catch (error) {
+      captured.resolve(error)
+      await route.abort().catch(() => {})
+    } finally {
+      released.resolve()
+    }
   })
   try {
     await customer.fill('KH00001')
     await product.fill('Trà')
     await button('Tìm kiếm').click()
     await expect(page.getByText('Đang tải đơn hàng…')).toBeVisible()
-    await captured.promise
+    const failure = await waitForBarrier(captured.promise, 'capture GET A')
+    if (failure) throw failure
     await logout(ctx)
     await tab.goto(web)
     await tab.fill('#identifier', user(2))
@@ -561,7 +588,7 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   } finally {
     held.resolve()
   }
-  await released.promise
+  await waitForBarrier(released.promise, 'release GET A')
   await expect(rows.first().locator('.row-title a')).toHaveAttribute('href', '#orders/edit?id=96')
   await expect(customer).toHaveValue('')
   await expect(page.getByText('Đang tải đơn hàng…')).toHaveCount(0)
@@ -585,9 +612,11 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await go(1, seed)
   await logout(ctx)
   await login(ctx, 'admin001')
-  const response = page.waitForResponse(orders)
-  await confirm(rows.first(), true)
-  assert.equal((await (await response).json()).errors.reason, 'wrong_role')
+  const [response] = await Promise.all([
+    page.waitForResponse(orders),
+    confirm(rows.first(), true),
+  ])
+  assert.equal((await response.json()).errors.reason, 'wrong_role')
   await expect(page.locator('#identifier')).toBeVisible()
   await expect(page.locator('table, .order-totals')).toHaveCount(0)
   assert.equal((await request(ctx, 'session.php')).data.role, 'admin')
@@ -595,6 +624,12 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   assert.deepEqual(reference(2).totals, seed)
   pass('DELETE thật 403 wrong_role, Admin giữ phiên, U1/2 giữ tiền')
 
+  await page.goto('about:blank')
+  await page.goto(web + '#orders')
+  await expect(page.locator('#identifier')).toBeVisible()
+  await expect(page.locator('table, .order-totals')).toHaveCount(0)
+  assert.equal((await request(ctx, 'session.php')).data.role, 'admin')
+  pass('Admin F5 #orders về đăng nhập cục bộ và giữ nguyên phiên máy chủ')
   await logout(ctx)
   sql("UPDATE users SET name='Cùng tên',avatar='' WHERE id IN (1,2)")
   await login(ctx, user(1))

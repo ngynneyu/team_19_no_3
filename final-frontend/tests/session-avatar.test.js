@@ -185,7 +185,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   )
 }
 
-async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub(), fullDetail = false) {
+async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub(), fullDetail = false, fullOrders = false) {
   const { doc, win } = browser
   const events = {}
   win.addEventListener = (name, handler) => { events[name] = handler }
@@ -222,6 +222,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     props: { customerId: Number },
     render() { return h(deps.CustomerActivities, { customer_id: this.customerId, ...this.$attrs }) },
   })
+  if (fullOrders) deps.OrderList = await load('components/OrderList')
   if (hash.startsWith('#customers/')) deps.CustomerForm = await load('components/CustomerForm')
   const app = createHeadlessApp(await load('App'))
   const root = makeRootContainer()
@@ -2177,6 +2178,92 @@ function no11Page(page = 1) {
   }))
   return { data: { page, per_page: 10, total: 11, items,
     totals: { revenue: '1100000', paid: '0', outstanding: '1100000' } } }
+}
+
+test('No11 F5 với Admin chỉ hiện đăng nhập cục bộ, không gọi logout', async t => {
+  let logouts = 0
+  const page = await mountNo9(t, {
+    getSession: async () => ({ data: { role: 'admin', login_id: 'admin' } }),
+    logout: async () => { logouts++ },
+  }, '#orders')
+  assert.match(page.html(), /class="login-form"/)
+  assert.equal(logouts, 0)
+})
+
+const orderSession = marker => ({ data: { role: 'user', name: 'User', session_marker: marker.repeat(32) } })
+
+for (const changed of [false, true]) {
+  test('No11 bỏ 403 cũ đến trước kết quả kiểm phiên ' + (changed ? 'mới' : 'hiện tại'), async t => {
+    const old = Promise.withResolvers()
+    const check = Promise.withResolvers()
+    let reads = 0
+    let checking
+    let previous
+    const page = await mountNo9(t, {
+      getSession: ({ signal }) => {
+        if (!reads) return orderSession('a')
+        checking = signal
+        return check.promise
+      },
+      searchOrders: ({ signal }) => {
+        if (++reads > 1) return no11Page()
+        previous = signal
+        return old.promise
+      },
+    }, '#orders', createWindowStub(), false, true)
+    const pending = page.events.focus()
+    await settleNo9()
+    old.reject(new ApiError('http', { status: 403, code: 403, errors: { reason: 'session_required' } }))
+    await settleNo9()
+    assert.equal(checking.aborted, false)
+    assert.equal(previous.aborted, true)
+    assert.doesNotMatch(page.html(), /login-form|order-totals/)
+    check.resolve(orderSession(changed ? 'b' : 'a'))
+    await pending
+    await settleNo9()
+    assert.equal(reads, 2)
+    assert.match(page.html(), /DH10/)
+  })
+}
+
+for (const mode of ['same', 'changed', 'offline', 'expired']) {
+  test('No11 xác minh phiên trước DELETE khi CSRF đến muộn: ' + mode, async t => {
+    const check = Promise.withResolvers()
+    const csrf = Promise.withResolvers()
+    let checks = 0
+    let deletes = 0
+    const page = await mountNo9(t, {
+      getSession: () => ++checks === 2 ? check.promise : orderSession('a'),
+      searchOrders: () => no11Page(),
+      getCsrfToken: () => csrf.promise,
+      deleteOrder: async id => {
+        assert.equal(id, 11)
+        deletes++
+        return { code: 200, status: 200, data: null }
+      },
+    }, '#orders', createWindowStub(), false, true)
+    page.win.confirm = () => true
+    const button = text => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(text))
+    const action = button('Xóa').props.onClick()
+    const verifying = page.events.visibilitychange()
+    await settleNo9()
+    csrf.resolve({ data: { csrf_token: 'test' } })
+    await settleNo9()
+    assert.equal(deletes, 0)
+    if (mode === 'offline') check.reject(new ApiError('network', { message: 'Offline' }))
+    else if (mode === 'expired') check.reject(new ApiError('http', { status: 401, message: 'Hết phiên' }))
+    else check.resolve(orderSession(mode === 'same' ? 'a' : 'b'))
+    await verifying
+    await settleNo9()
+    if (mode === 'offline') {
+      assert.equal(deletes, 0)
+      await button('Thử lại').props.onClick()
+    }
+    await action
+    await settleNo9()
+    assert.equal(deletes, ['same', 'offline'].includes(mode) ? 1 : 0)
+    if (mode === 'expired') assert.match(page.html(), /login-form/)
+  })
 }
 
 async function mountNo11(t, api) {
