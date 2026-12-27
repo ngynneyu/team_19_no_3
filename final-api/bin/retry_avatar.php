@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/../app/common/db.php';
 require_once __DIR__ . '/../app/common/upload.php';
+require_once __DIR__ . '/../app/model/admin_user.php';
 
 $ref = $argv[1] ?? '';
 if (!preg_match('/^[a-f0-9]{64}$/D', $ref)) {
@@ -17,9 +18,7 @@ foreach (new DirectoryIterator(avatar_storage_dir()) as $file) {
     if (!is_safe_avatar_filename($name) || hash('sha256', $name) !== $ref) {
         continue;
     }
-    $check = db()->prepare('SELECT 1 FROM users WHERE avatar = ? LIMIT 1');
-    $check->execute([$name]);
-    if ($check->fetchColumn() || $file->isLink()) {
+    if ($file->isLink() || (new AdminUserModel(db()))->isAvatarReferenced($name)) {
         throw new RuntimeException('Refusing to remove a referenced avatar or symbolic link.');
     }
     exit(delete_avatar_file($name) ? 0 : 1);

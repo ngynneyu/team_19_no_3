@@ -65,6 +65,7 @@ for value in "'port' => 13306" "'name' => 'crm_ci'" "'username' => 'crm_ci'" "'p
 done
 
 export SMTP_HOST=127.0.0.1 SMTP_PORT=1025 MAILPIT_URL=http://127.0.0.1:8025
+export SMTP_ENCRYPTION=none MAIL_FROM_ADDRESS=ci@example.test
 unset CRM_TEST_BASE_URL CRM_TEST_DB_MARKER CRM_RUN_DB_TESTS
 php -S 127.0.0.1:8000 -t "$api" >"$work/server.log" 2>&1 &
 pid=$!

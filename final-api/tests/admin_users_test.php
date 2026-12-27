@@ -468,6 +468,22 @@ try {
             same($expected, (int) $pdo->query("SELECT status FROM users WHERE id=$activeId")->fetchColumn(), "SQL after $action");
         }
         same(401, request('GET', 'session.php', $user)[0], 'Idle User must log in again');
+        $deleteId = $seedUser('httpdelete', 'HTTP Delete', 1, 0, '2026-12-22 11:00:00');
+        $delete = ['action' => 'delete', 'id' => $deleteId];
+        same(403, request('POST', $endpoint, $admin, $delete)[0], 'HTTP delete requires CSRF');
+        $protected = ['action' => 'delete', 'id' => $hasCustId];
+        [$status, $error] = request('POST', $endpoint, $admin, $protected, $csrf);
+        same(409, $status, 'HTTP delete blocked by customer');
+        same(ADMIN_USER_HAS_CUSTOMERS_MESSAGE, $error['message'], 'HTTP delete explains customer constraint');
+        same(1, (int) $pdo->query("SELECT COUNT(*) FROM customers WHERE user_id=$hasCustId")->fetchColumn(), 'Customer retained');
+        [$status, $deleted] = request('POST', $endpoint, $admin, $delete, $csrf);
+        same(200, $status, 'HTTP delete empty user');
+        same($deleteId, $deleted['data']['id'], 'HTTP delete returns the correct ID');
+        same(0, (int) $pdo->query("SELECT COUNT(*) FROM users WHERE id=$deleteId")->fetchColumn(), 'HTTP delete committed');
+        same(404, request('POST', $endpoint, $admin, $delete, $csrf)[0], 'HTTP repeated delete returns 404');
+
+        $unrequested = ['action' => 'reset_password', 'id' => $activeId];
+        same(409, request('POST', $endpoint, $admin, $unrequested, $csrf)[0], 'HTTP reset requires a pending request');
         same(200, request('POST', 'logout.php', $admin)[0], 'Admin logout');
         same(403, request('GET', $endpoint, $admin)[0], 'GET after logout forbidden');
         same(403, request('POST', $endpoint, $admin, $lock, $csrf)[0], 'POST after logout forbidden');
@@ -478,6 +494,11 @@ try {
     same(true, is_file($avatarDir . '/' . $withCustomerAvatar), 'Avatar preserved when delete blocked by customer');
     $stillExists = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE id = {$hasCustId}")->fetchColumn();
     same(1, $stillExists, 'User row preserved when delete blocked by customer');
+
+    $sharedId = $seedUser('shared', 'Shared Avatar', 1, 0, '2026-12-22 11:00:00', $emptyUserAvatar);
+    $ctrl->deleteUser($sharedId);
+    same(true, is_file($avatarDir . '/' . $emptyUserAvatar), 'First deletion preserves shared avatar');
+    same($emptyUserAvatar, $pdo->query("SELECT avatar FROM users WHERE id=$emptyDelId")->fetchColumn(), 'Other avatar reference intact');
 
     $ctrl->deleteUser($emptyDelId);
     $deletedCheck = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE id = {$emptyDelId}")->fetchColumn();
@@ -518,8 +539,21 @@ try {
     $issuedPassword = '';
     if ($mailpitUrl !== '') {
         $targetEmail = "{$runTag}.reset@example.test";
-        $smtpCtrl = new AdminUsersController($model, 'send_test_reset');
-        $resetRes = $smtpCtrl->resetPassword($resetId);
+        if ($http) {
+            same(200, $login($admin, $runTag, $oldPasswordPlain), 'Admin login for HTTP reset');
+            $csrf = request('GET', 'csrf.php', $admin)[1]['data']['csrf_token'];
+            $reset = ['action' => 'reset_password', 'id' => $resetId];
+            same(403, request('POST', $endpoint, $admin, $reset, 'wrong')[0], 'HTTP reset rejects bad CSRF');
+            [$status, $response] = request('POST', $endpoint, $admin, $reset, $csrf);
+            same(200, $status, 'HTTP reset delivered via SMTP');
+            same("Đã gửi mật khẩu mới tới {$targetEmail}.", $response['message'], 'HTTP reset confirmation');
+            $resetRes = $response['data'];
+            same($resetId, $resetRes['id'], 'HTTP reset returns the correct ID');
+            same(409, request('POST', $endpoint, $admin, $reset, $csrf)[0], 'HTTP repeated reset rejected');
+        } else {
+            $smtpCtrl = new AdminUsersController($model, 'send_test_reset');
+            $resetRes = $smtpCtrl->resetPassword($resetId);
+        }
         same(0, $resetRes['reset_requested'], 'Retry reset via Mailpit clears flag to 0');
 
         $matched = null;
@@ -550,6 +584,9 @@ try {
             }
         }
         $issuedPassword = $match[1];
+        if ($http) {
+            ok(!str_contains(json_encode($response), $issuedPassword), 'HTTP response omits temporary password');
+        }
     } else {
         $stubCtrl = new AdminUsersController($model, static function (string $to, string $name, string $pw) use (&$issuedPassword): bool {
             $issuedPassword = $pw;
@@ -608,7 +645,6 @@ try {
         same(1, $count, 'Mailpit received one message from concurrent reset workers');
     }
 
-    echo "ALL PASSED: {$assertions} assertions on DB {$dbName}\n";
 } finally {
     if ($adminId !== null) {
         $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$adminId]);
@@ -622,14 +658,22 @@ try {
         $pdo->prepare("DELETE FROM users WHERE id IN ({$ph})")->execute($createdUserIds);
     }
     if (is_dir($tmpRoot)) {
+        $cleanupFailed = false;
         $it = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($tmpRoot, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::CHILD_FIRST
         );
         foreach ($it as $entry) {
-            if ($entry->isDir()) @rmdir($entry->getPathname());
-            else @unlink($entry->getPathname());
+            $path = $entry->getPathname();
+            $removed = $entry->isDir() && !$entry->isLink() ? rmdir($path) : unlink($path);
+            if (!$removed) {
+                $cleanupFailed = true;
+            }
         }
-        @rmdir($tmpRoot);
+        if (!rmdir($tmpRoot) || $cleanupFailed) {
+            throw new RuntimeException("Fixture cleanup failed for run $runTag");
+        }
     }
 }
+
+echo "ALL PASSED: {$assertions} assertions on DB {$dbName}\n";

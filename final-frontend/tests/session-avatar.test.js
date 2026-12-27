@@ -3388,3 +3388,38 @@ test('No2 F5 mất mạng cho thử lại và hủy GET cũ khi Admin đổi san
   assert.equal(calls, 3)
   assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user/)
 })
+
+for (const event of ['focus', 'visibilitychange']) {
+  test('No2 ' + event + ' không có storage ẩn dữ liệu cũ và cho thử lại khi mất mạng', async t => {
+    const session = Promise.withResolvers()
+    const list = Promise.withResolvers()
+    const admin = { data: { role: 'admin', login_id: 'test' } }
+    const row = { id: 1, name: 'OldAdminRow', email: 'old@example.test', status: 1, reset_requested: 0, created: '2026' }
+    const data = { items: [row], total: 1, page: 1, per_page: 10 }
+    let calls = 0
+    let listSignal
+    const page = await mountNo9(t, {
+      getSession: () => [admin, session.promise, userSession][calls++],
+      searchUsers: ({ signal }) => {
+        listSignal = signal
+        return event === 'focus' ? list.promise : { data }
+      },
+    }, '#users')
+    if (event === 'visibilitychange') assert.match(page.html(), /OldAdminRow/)
+    const checking = page.events[event]()
+    await settleNo9()
+    if (event === 'focus') assert.equal(listSignal.aborted, true)
+    list.resolve({ data })
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user/)
+    session.reject(new ApiError('network', { message: 'Offline' }))
+    await checking
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user/)
+    const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+    await retry.props.onClick()
+    await settleNo9()
+    assert.equal(calls, 3)
+    assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user|Thử lại/)
+  })
+}

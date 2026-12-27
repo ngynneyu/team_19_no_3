@@ -154,6 +154,13 @@ class AdminUserModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function isAvatarReferenced(string $filename): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM users WHERE avatar = ? LIMIT 1');
+        $stmt->execute([$filename]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function deleteUserRow(int $id): int
     {
         $stmt = $this->db->prepare('DELETE FROM users WHERE id = :id');

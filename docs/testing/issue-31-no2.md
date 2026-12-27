@@ -14,9 +14,14 @@
 | Ca | Kết quả quan sát |
 | --- | --- |
 | PHP lint, helpers | 49/49 tệp, 69/69 kiểm tra |
-| No2 với 22 user thử, HTTP, SQL và Mailpit | 102/102, gồm lọc, phân trang, quyền, CSRF, thu hồi phiên, rollback và reset đồng thời |
+| No2 với 22 user thử, HTTP, SQL và Mailpit | 120/120, gồm lọc, phân trang, quyền, CSRF, thu hồi phiên, rollback và reset đồng thời |
 | No8 sau khi tách helper HTTP | Đạt, đã dọn dữ liệu thử |
-| Frontend | 253/253 và build thành công |
+| Frontend | 255/255 và build thành công |
+| Quay lại #users khi thiếu sự kiện storage | Edge và test Vue xác nhận ẩn danh sách cũ, bỏ GET muộn, mất mạng hiện Thử lại, thử lại kiểm tra phiên trước khi tải |
+| Xóa hai user cùng avatar | File còn sau lần xóa đầu, được dọn sau lần cuối. CLI dọn lại dùng chung kiểm tra tham chiếu |
+| Khóa file khi dọn fixture trên Windows | Đoạn cleanup báo lỗi và thoát 255, không in ALL PASSED. Lần chạy bình thường dọn xong mới báo đạt |
+| HTTP Delete | Thiếu CSRF 403, có khách 409 giữ khách, user trống 200 và SQL còn 0 dòng, xóa lại 404 |
+| HTTP Reset qua Mailpit | Sai CSRF 403, thiếu cờ 409, thành công 200 đúng email, lặp 409. Kiểm tra mật khẩu qua API đăng nhập |
 | Ép assertion lỗi sau khi tạo khách | Tiến trình thoát lỗi, còn 0 user và 0 khách thử, 0 thư mục fixture |
 | Khóa file trên Windows | Helper trả false, giải phóng khóa và chạy CLI dọn lại thành công |
 | Edge, Vue → PHP → MySQL | Hủy đủ 4 hộp thoại không ghi, mở ảnh gốc và đóng bằng cả 3 cách, F5 mất mạng thử lại thành công, 401 hiện đăng nhập |
@@ -27,4 +32,4 @@
 
 ## Chạy lại
 
-Từ gốc repo chạy `php tests/php/helpers.php`. Trong `final-frontend` chạy `npm ci`, `node --test --test-forbid-only "tests/**/*.test.js"` và `npm run build`. Với dịch vụ thử riêng như cấu hình CI, chạy `bash tests/ci/run.sh integration` từ gốc repo. Suite No2 dùng `CRM_RUN_DB_TESTS=1`, `CRM_TEST_DB_MARKER`, `CRM_TEST_BASE_URL` trỏ vào thư mục controller, `MAILPIT_URL` và SMTP thử. Thư chỉ được gửi tới Mailpit.
+Từ gốc repo chạy `php tests/php/helpers.php`. Trong `final-frontend` chạy `npm ci`, `node --test --test-forbid-only "tests/**/*.test.js"` và `npm run build`. Với dịch vụ thử riêng như cấu hình CI, chạy `bash tests/ci/run.sh integration` từ gốc repo. Suite No2 dùng `CRM_RUN_DB_TESTS=1`, `CRM_TEST_DB_MARKER`, `CRM_TEST_BASE_URL` trỏ vào thư mục controller, `MAILPIT_URL` và SMTP thử. PHP server cũng phải trỏ tới Mailpit với SMTP_ENCRYPTION=none và MAIL_FROM_ADDRESS=ci@example.test như trong CI. Thư chỉ được gửi tới Mailpit.

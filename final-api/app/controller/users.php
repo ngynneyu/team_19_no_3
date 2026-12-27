@@ -229,7 +229,17 @@ class AdminUsersController
         }
 
         $result = ['id' => $id];
-        if ($avatarToDelete !== '' && ($this->avatarDeleter)($avatarToDelete) === false) {
+        if ($avatarToDelete === '') {
+            return $result;
+        }
+        try {
+            if (!$this->model->isAvatarReferenced($avatarToDelete)
+                && ($this->avatarDeleter)($avatarToDelete) === false) {
+                $result['avatar_cleanup_pending'] = true;
+            }
+        } catch (Throwable) {
+            // Deletion already committed. Keep the file if ownership cannot be verified.
+            error_log('Avatar cleanup pending, ref=' . hash('sha256', $avatarToDelete));
             $result['avatar_cleanup_pending'] = true;
         }
         return $result;

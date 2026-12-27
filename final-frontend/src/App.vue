@@ -671,6 +671,10 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
+  // A tab can miss storage events. Unmount the old list while verifying the session.
+  if (currentRoute.value === 'users' && currentAccount.value && !loggingOut.value) {
+    return fetchCurrentSession(true)
+  }
   if (isOrderFormRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
     return recheckFormSession()
   }
