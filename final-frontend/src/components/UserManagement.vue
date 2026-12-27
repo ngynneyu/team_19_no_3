@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref } from 'vue'
 import { ApiError, api, resolveBackendAssetUrl } from '../services/api.js'
 
 const emit = defineEmits(['access-denied'])
@@ -34,6 +34,8 @@ const loadErrorMessage = 'Chưa thể tải danh sách tài khoản user. Vui l�
 
 let activeRequest
 let activeMutation
+let resumeSession
+let sessionCheck
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / applied.value.perPage)))
 const filtered = computed(() => {
@@ -99,6 +101,7 @@ function confirmTextFor(action, user) {
 }
 
 async function loadUsers(next = applied.value, { preserveActionMessage = false } = {}) {
+  if (sessionCheck) return
   activeRequest?.abort()
   const request = new AbortController()
   activeRequest = request
@@ -183,6 +186,9 @@ async function runAction(action, user) {
   try {
     const { data: csrfData } = await api.getCsrfToken({ signal: request.signal })
     if (request.signal.aborted) return
+    // A session check may have started while the CSRF request was in flight.
+    while (sessionCheck && !request.signal.aborted) await sessionCheck
+    if (request.signal.aborted) return
     if (!csrfData?.csrf_token) {
       throw new Error('Missing CSRF token')
     }
@@ -221,7 +227,22 @@ async function runAction(action, user) {
 }
 
 onMounted(() => loadUsers())
+onDeactivated(() => {
+  activeRequest?.abort()
+  avatarDialog.value?.close?.()
+  preview.value = null
+  sessionCheck = new Promise(resolve => { resumeSession = resolve })
+})
+
+onActivated(() => {
+  if (!sessionCheck) return
+  sessionCheck = null
+  resumeSession()
+  if (!mutating.value) loadUsers(applied.value, { preserveActionMessage: true })
+})
+
 onBeforeUnmount(() => {
+  resumeSession?.()
   activeRequest?.abort()
   activeMutation?.abort()
 })

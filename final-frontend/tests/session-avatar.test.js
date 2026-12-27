@@ -3423,3 +3423,116 @@ for (const event of ['focus', 'visibilitychange']) {
     assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user|Thử lại/)
   })
 }
+
+for (const mode of ['success', 'offline', 'error', 'new login', 'expired']) {
+  test('No2 quay lại tab khi chờ reset: ' + mode, async t => {
+    // Vue's v-model checks the element root when a text input changes.
+    for (const name of ['Document', 'ShadowRoot']) {
+      if (!(name in globalThis)) {
+        globalThis[name] = class {}
+        t.after(() => { delete globalThis[name] })
+      }
+    }
+    const check = Promise.withResolvers()
+    const mutation = Promise.withResolvers()
+    const account = { role: 'admin', login_id: 'same', last_login: '2026-12-27 10:00', session_marker: 'a'.repeat(32) }
+    const row = { id: 1, name: 'Demo', email: 'demo@example.test', status: 1, reset_requested: 1, created: '2026' }
+    const searches = []
+    let calls = 0
+    let posts = 0
+    let signal
+    const page = await mountNo9(t, {
+      getSession: async () => ++calls === 2 ? check.promise : { data: account },
+      searchUsers: async ({ page, perPage, q }) => {
+        searches.push([page, perPage, q])
+        return { data: { items: [row], total: 50, page, per_page: perPage } }
+      },
+      getCsrfToken: async () => ({ data: { csrf_token: 'test' } }),
+      mutateUser: (_, opts) => {
+        posts++
+        signal = opts.signal
+        return mutation.promise
+      },
+    }, '#users')
+    page.win.confirm = () => true
+    const button = label => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(label))
+    const input = findNode(page.root, n => n.props?.id === 'user-keyword')
+    input.props['onUpdate:modelValue']('demo')
+    findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    findNode(page.root, n => n.type === 'select' && n.props.onChange).props.onChange({ target: { value: '20' } })
+    await settleNo9()
+    button('Sau').props.onClick()
+    await settleNo9()
+    assert.deepEqual(searches.at(-1), [2, 20, 'demo'])
+    button('Reset mật khẩu cho').props.onClick()
+    await settleNo9()
+    const checking = page.events.focus()
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /demo@example|Quản lý user/)
+    assert.equal(signal.aborted, false)
+    if (mode === 'error') mutation.reject(new ApiError('http', { status: 502, message: 'Gửi thư thất bại' }))
+    else if (mode !== 'success') mutation.resolve({ message: 'Reset thành công' })
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /Reset thành công|Gửi thư thất bại/)
+    if (mode === 'offline') check.reject(new ApiError('network', { message: 'Offline' }))
+    else if (mode === 'expired') check.reject(new ApiError('http', { status: 401, message: 'Hết phiên' }))
+    else check.resolve({ data: mode === 'new login' ? { ...account, session_marker: 'b'.repeat(32) } : account })
+    await checking
+    await settleNo9()
+    if (mode === 'offline') {
+      await button('Thử lại').props.onClick()
+      await settleNo9()
+    }
+    if (mode === 'success') {
+      mutation.resolve({ message: 'Reset thành công' })
+      await settleNo9()
+    }
+    assert.equal(posts, 1)
+    if (mode === 'expired') {
+      assert.match(page.html(), /Đăng nhập/)
+      assert.doesNotMatch(page.html(), /Reset thành công|demo@example/)
+    } else if (mode === 'new login') {
+      assert.deepEqual(searches.at(-1), [1, 10, undefined])
+      assert.doesNotMatch(page.html(), /Reset thành công/)
+    } else {
+      assert.deepEqual(searches.at(-1), [2, 20, 'demo'])
+      assert.match(page.html(), /Trang 2 \/ 3/)
+      assert.match(page.html(), mode === 'error' ? /Gửi thư thất bại/ : /Reset thành công/)
+    }
+  })
+}
+
+for (const sameSession of [true, false]) {
+  test('No2 chờ xác minh phiên trước khi gửi POST sau CSRF: ' + (sameSession ? 'giữ phiên' : 'đổi phiên'), async t => {
+    const csrf = Promise.withResolvers()
+    const check = Promise.withResolvers()
+    const admin = { data: { role: 'admin', login_id: 'test', session_marker: 'a'.repeat(32) } }
+    const row = { id: 1, name: 'Demo', email: 'demo@example.test', status: 1, reset_requested: 1, created: '2026' }
+    let calls = 0
+    let posts = 0
+    const page = await mountNo9(t, {
+      getSession: () => ++calls === 1 ? admin : check.promise,
+      searchUsers: async () => ({ data: { items: [row], total: 1, page: 1, per_page: 10 } }),
+      getCsrfToken: () => csrf.promise,
+      mutateUser: async () => {
+        posts++
+        return { message: 'Reset thành công' }
+      },
+    }, '#users')
+    page.win.confirm = () => true
+    const reset = findNode(page.root, n => n.props?.class === 'reset-button')
+    const action = reset.props.onClick()
+    const checking = page.events.visibilitychange()
+    await settleNo9()
+    csrf.resolve({ data: { csrf_token: 'test' } })
+    await settleNo9()
+    assert.equal(posts, 0)
+    check.resolve(sameSession ? admin : userSession)
+    await checking
+    await action
+    await settleNo9()
+    assert.equal(posts, sameSession ? 1 : 0)
+    if (!sameSession) assert.doesNotMatch(page.html(), /Quản lý user|demo@example/)
+  })
+}

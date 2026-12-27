@@ -72,7 +72,8 @@ const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.v
 const sessionVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
-const verifyingOrder = computed(() => isOrderFormRoute.value && formSessionState.value !== 'ready')
+const canPreserveSession = computed(() => isOrderFormRoute.value || (currentRoute.value === 'users' && isAdmin.value))
+const verifyingWorkspace = computed(() => canPreserveSession.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
 const PENDING_LOGOUT_KEY = 'crm_pending_logout'
@@ -186,6 +187,7 @@ async function syncActiveSession(forceAccountReset = false) {
       const accountChanged =
         forceAccountReset ||
         prev.role !== data.role ||
+        prev.login_id !== data.login_id ||
         prev.session_marker !== data.session_marker ||
         (!markedUser && (prev.name !== data.name ||
           prev.avatar_url !== data.avatar_url || prev.last_login !== data.last_login))
@@ -421,7 +423,7 @@ async function updateRoute() {
   const id = routeCustomerId(parsed)
   const changed = parsed.route !== prevRoute || id !== recordId.value
   const nextCustomer = orderSelection(parsed)
-  const leavingUnverifiedOrder = verifyingOrder.value &&
+  const leavingUnverifiedWorkspace = verifyingWorkspace.value &&
     (changed || nextCustomer !== orderCustomerId.value)
   orderCustomerId.value = nextCustomer
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
@@ -450,8 +452,8 @@ async function updateRoute() {
     sessionDirtyOnActivate = false
     return fetchCurrentSession(sessionChanged)
   }
-  // Back must not render the old header alongside a new account's orders.
-  if (leavingUnverifiedOrder) {
+  // Verify the destination before showing a header or data from a different session.
+  if (leavingUnverifiedWorkspace) {
     currentAccount.value = null
     bannerMessage.value = ''
     return fetchCurrentSession(true)
@@ -671,11 +673,8 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
-  // A tab can miss storage events. Unmount the old list while verifying the session.
-  if (currentRoute.value === 'users' && currentAccount.value && !loggingOut.value) {
-    return fetchCurrentSession(true)
-  }
-  if (isOrderFormRoute.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
+  // Recheck even when the tab missed the storage event. Hide cached content until verified.
+  if (canPreserveSession.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
     return recheckFormSession()
   }
   return syncActiveSession()
@@ -685,7 +684,7 @@ async function recheckFormSession() {
   const check = ++formSessionCheck
   formSessionState.value = 'checking'
   invalidatePendingSessionChecks()
-  const preserveByMarker = isOrderFormRoute.value && currentAccount.value?.session_marker
+  const preserveByMarker = canPreserveSession.value && currentAccount.value?.session_marker
   const verified = await syncActiveSession(!preserveByMarker)
   if (check === formSessionCheck) {
     formSessionState.value = verified ? 'ready' : 'failed'
@@ -855,7 +854,7 @@ onBeforeUnmount(() => {
 
   <div v-else-if="currentAccount" class="app-workspace">
     <AppHeader
-      v-if="!verifyingOrder"
+      v-if="!verifyingWorkspace"
       :account="currentAccount"
       :active-route="currentRoute"
       :logging-out="loggingOut"
@@ -865,7 +864,7 @@ onBeforeUnmount(() => {
     <div v-if="customerMissing && currentRoute === 'customers' && !bannerText" class="workspace-banner">
       <p class="banner banner--error" role="alert">Không tìm thấy khách hàng.</p>
     </div>
-    <div v-else-if="bannerText && !verifyingOrder" class="workspace-banner">
+    <div v-else-if="bannerText && !verifyingWorkspace" class="workspace-banner">
       <p :class="['banner', `banner--${bannerType}`]" role="alert">
         {{ bannerText }}
       </p>
@@ -945,11 +944,18 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
-    <UserManagement
-      v-else-if="isAdmin && currentRoute === 'users' && !loggingOut"
-      :key="`users-${sessionVersion}-${currentAccount.login_id}`"
-      @access-denied="handleAccessDenied"
-    />
+    <template v-else-if="isAdmin && currentRoute === 'users' && !loggingOut">
+      <main v-if="verifyingWorkspace" class="workspace-main">
+        <p v-if="formSessionState === 'checking'" role="status">Đang kiểm tra phiên đăng nhập...</p>
+        <template v-else>
+          <p role="alert">Chưa thể kiểm tra phiên đăng nhập.</p>
+          <button type="button" class="btn-primary" @click="recheckFormSession">Thử lại</button>
+        </template>
+      </main>
+      <KeepAlive :key="JSON.stringify([sessionVersion, currentAccount.login_id, currentAccount.session_marker])">
+        <UserManagement v-if="!verifyingWorkspace" @access-denied="handleAccessDenied" />
+      </KeepAlive>
+    </template>
     <main v-else-if="isAdmin && currentRoute === 'users'" class="workspace-main">
       <p role="status">Đang đăng xuất…</p>
     </main>

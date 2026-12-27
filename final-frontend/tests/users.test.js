@@ -99,7 +99,7 @@ async function mountUserManagement(t, apiStub, { confirmImpl = () => true } = {}
     compilerOptions: { bindingMetadata: script.bindings },
   })
   const scriptCode = script.content
-    .replace(/import\s+\{[^}]+\}\s+from\s+['"]vue['"]/, 'const { computed, onBeforeUnmount, onMounted, reactive, ref } = __deps.vue')
+    .replace(/import\s+\{[^}]+\}\s+from\s+['"]vue['"]/, 'const { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref } = __deps.vue')
     .replace(/import\s+\{[^}]+\}\s+from\s+['"]\.\.\/services\/api\.js['"]/, 'const { ApiError, api, resolveBackendAssetUrl } = __deps.apiModule')
     .replace('export default', 'const __sfc__ =')
   const renderCode = template.code

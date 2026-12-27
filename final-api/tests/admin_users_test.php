@@ -446,6 +446,9 @@ try {
             return request('POST', 'login.php', $cookies, compact('identifier', 'password'))[0];
         };
         same(200, $login($admin, $runTag, $oldPasswordPlain), 'HTTP Admin login');
+        $adminMarker = request('GET', 'session.php', $admin)[1]['data']['session_marker'];
+        ok(preg_match('/^[0-9a-f]{32}$/D', $adminMarker) === 1, 'Admin session has a public marker');
+        ok(request('GET', 'session.php', $admin)[1]['data']['session_marker'] === $adminMarker, 'Admin marker stable within session');
         same(200, $login($user, "{$runTag}.active@example.test", $oldPasswordPlain), 'HTTP User login');
         $endpoint = 'users.php';
         $lock = ['action' => 'lock', 'id' => $activeId];
@@ -541,6 +544,8 @@ try {
         $targetEmail = "{$runTag}.reset@example.test";
         if ($http) {
             same(200, $login($admin, $runTag, $oldPasswordPlain), 'Admin login for HTTP reset');
+            $newMarker = request('GET', 'session.php', $admin)[1]['data']['session_marker'];
+            ok(is_string($newMarker) && $newMarker !== $adminMarker, 'Same Admin receives new marker on login');
             $csrf = request('GET', 'csrf.php', $admin)[1]['data']['csrf_token'];
             $reset = ['action' => 'reset_password', 'id' => $resetId];
             same(403, request('POST', $endpoint, $admin, $reset, 'wrong')[0], 'HTTP reset rejects bad CSRF');

@@ -14,10 +14,12 @@
 | Ca | Kết quả quan sát |
 | --- | --- |
 | PHP lint, helpers | 49/49 tệp, 69/69 kiểm tra |
-| No2 với 22 user thử, HTTP, SQL và Mailpit | 120/120, gồm lọc, phân trang, quyền, CSRF, thu hồi phiên, rollback và reset đồng thời |
+| No2 với 22 user thử, HTTP, SQL và Mailpit | 123/123, gồm lọc, phân trang, quyền, CSRF, thu hồi phiên, rollback và reset đồng thời |
 | No8 sau khi tách helper HTTP | Đạt, đã dọn dữ liệu thử |
-| Frontend | 255/255 và build thành công |
+| Frontend | 262/262 và build thành công |
 | Quay lại #users khi thiếu sự kiện storage | Edge và test Vue xác nhận ẩn danh sách cũ, bỏ GET muộn, mất mạng hiện Thử lại, thử lại kiểm tra phiên trước khi tải |
+| Quay lại cùng phiên Admin trong lúc Reset | Edge, 23 user thử, từ khóa và hai bộ lọc, trang 2 với 20 dòng. Giữ chậm phản hồi POST rồi đổi tab. Trở lại vẫn đúng bộ lọc, trang, số dòng và thông báo. Thử lại sau lỗi mạng vẫn chỉ 1 POST, SQL còn 22 cờ |
+| Xác minh phiên khi thao tác đang chờ | 7 test Vue cho kết quả đến sớm hoặc muộn, lỗi 502, mất mạng, đăng nhập lại, 401 và CSRF đang chờ. API kiểm tra mã phiên Admin ổn định và thay đổi sau lần đăng nhập mới |
 | Xóa hai user cùng avatar | File còn sau lần xóa đầu, được dọn sau lần cuối. CLI dọn lại dùng chung kiểm tra tham chiếu |
 | Khóa file khi dọn fixture trên Windows | Đoạn cleanup báo lỗi và thoát 255, không in ALL PASSED. Lần chạy bình thường dọn xong mới báo đạt |
 | HTTP Delete | Thiếu CSRF 403, có khách 409 giữ khách, user trống 200 và SQL còn 0 dòng, xóa lại 404 |
