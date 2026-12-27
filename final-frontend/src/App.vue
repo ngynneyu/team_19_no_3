@@ -924,6 +924,7 @@ onBeforeUnmount(() => {
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
           :session-marker="currentAccount.session_marker"
           @session-changed="fetchCurrentSession(true)"
+          @recheck-session="recheckFormSession"
           @access-denied="handleAccessDenied" />
         <OrderCreate v-else-if="formSessionState === 'ready'"
           :order-id="orderId" :customer-id="orderCustomerId" @access-denied="handleAccessDenied" />

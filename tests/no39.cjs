@@ -467,13 +467,16 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await view(() => button('Thử lại').click(), 7, '1', balance(8))
   assert.equal(calls.deletes, deletes + 1)
   pass('Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn')
+  const withoutTotals = await request(ctx, 'orders.php')
+  assert.equal(withoutTotals.data.session_marker, (await request(ctx, 'session.php')).data.session_marker)
+  compare(withoutTotals.data, 7, '1', balance(8), 1, 10)
+  delete withoutTotals.data.totals
   for (const [label, handler] of [
     ['offline', r => r.abort()],
     ['503', r => r.fulfill({ status: 503, headers, json: { success: false, code: 503, message: 'Lỗi', data: null, errors: {} } })],
     ['HTML 403', r => r.fulfill({ status: 403, headers, contentType: 'text/html', body: '<h1>Forbidden</h1>' })],
     ['JSON lỗi', r => r.fulfill({ headers, contentType: 'application/json', body: '{' })],
-    ['thiếu totals', r => r.fulfill({ headers, json: { success: true, code: 200, data: { items: [], total: 0,
-      page: 1, per_page: 10 }, message: 'OK', errors: {} } })],
+    ['thiếu totals', r => r.fulfill({ headers, json: withoutTotals })],
   ]) {
     await once(handler)
     await button('Tìm kiếm').click()
@@ -530,7 +533,7 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await page.goto(web + '#customer?id=' + lead.id)
   await expect(page.locator('.detail-totals dd').first()).toHaveText('0')
   await expect(page.getByText('Khách hàng chưa có đơn hàng.')).toBeVisible()
-  assert.ok((await page.locator('main').innerText()).includes('Lịch sử thử'))
+  await expect(page.getByRole('cell', { name: 'Lịch sử thử', exact: true })).toBeVisible()
   pass('Xóa cuối giữ lịch sử + mốc khách, No6/9 số đơn 0')
   await logout(ctx)
 
@@ -710,5 +713,38 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
     assert.deepEqual(reference(3 - newOwner).totals, seed)
     pass(action + ' sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn')
   }
+  // PHP has issued B's token, but the browser receives it only after A logs in.
+  const deletesBeforeSwitch = calls.deletes
+  await page.route(api + 'csrf.php', async route => {
+    try {
+      const tokenResponse = await route.fetch({ timeout: 6000 })
+      await logout(ctx)
+      await login(ctx, user(1))
+      await route.fulfill({ response: tokenResponse })
+    } catch (error) {
+      errors.push(error.message)
+      await route.abort().catch(() => {})
+    }
+  }, { times: 1 })
+  const [rejected] = await Promise.all([
+    page.waitForResponse(r => r.url() === orders && r.request().method() === 'DELETE'),
+    confirm(rows.first(), true),
+  ])
+  assert.equal(rejected.status(), 403)
+  assert.equal((await rejected.json()).errors.reason, 'invalid_csrf')
+  await checkOwner(1)
+  await expect(page.locator('.order-totals dd')).toHaveText(seed.slice(1).map(format))
+  await expect(page.getByText(/Mã xác thực đã hết hạn/)).toHaveCount(0)
+  assert.equal(calls.deletes, deletesBeforeSwitch + 1)
+  assert.deepEqual(reference(2).totals, seed)
+  pass('Đổi B → A lúc chờ CSRF, DELETE 403 → xác minh lại, chỉ thấy A, không lặp DELETE')
+
+  await once(route => route.fulfill({ status: 403, headers, json: {
+    success: false, code: 401, message: 'Phiên hết hạn', data: null, errors: { reason: 'session_required' },
+  } }))
+  await button('Tìm kiếm').click()
+  await expect(page.locator('#identifier')).toBeVisible()
+  await expect(page.locator('table, .order-totals, .search-form')).toHaveCount(0)
+  pass('GET HTTP 403 có code JSON 401 → về đăng nhập, ẩn danh sách')
   assert.deepEqual(errors, [])
 }

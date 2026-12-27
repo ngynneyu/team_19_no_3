@@ -4,7 +4,7 @@ import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPag
 import { api } from '../services/api.js'
 
 const props = defineProps({ sessionMarker: { type: String, required: true } })
-const emit = defineEmits(['access-denied', 'session-changed'])
+const emit = defineEmits(['access-denied', 'session-changed', 'recheck-session'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
 const draft = ref(blank())
 const applied = ref({ ...blank(), page: 1, per_page: 10 })
@@ -25,9 +25,12 @@ let reloadOnResume = false
 
 function denied(error, method) {
   const reason = error.errors?.reason
-  if (orderErrorStatus(error) !== 403) return false
-  // A write can also fail with invalid_csrf, which does not end the session.
-  if (method === 'DELETE' && !['session_required', 'wrong_role'].includes(reason)) return false
+  if (method === 'GET') {
+    // Only a parsed API error counts. HTML and interrupted responses can also carry 403.
+    if (error.kind !== 'http' || error.status !== 403) return false
+  } else if (orderErrorStatus(error) !== 403 || !['session_required', 'wrong_role'].includes(reason)) {
+    return false
+  }
   result.value = null
   emit('access-denied', reason === 'wrong_role'
     ? 'Vui lòng đăng nhập bằng tài khoản User.' : 'Vui lòng đăng nhập lại.', reason)
@@ -126,7 +129,10 @@ async function remove(order) {
       return
     }
     if (status === 403 && error.errors.reason === 'invalid_csrf') {
+      // The cookie may have changed while the CSRF response was in flight.
+      // KeepAlive restores this list only if the original session is confirmed.
       notice.value = 'Mã xác thực đã hết hạn. Vui lòng xác nhận xóa lại.'
+      emit('recheck-session')
       return
     }
     if (!sent || status === 422) {

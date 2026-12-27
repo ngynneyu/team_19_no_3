@@ -2359,6 +2359,78 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
   })
 }
 
+test('No11 GET dùng HTTP 403 khi code trong JSON là 401', async t => {
+  const page = await mountNo9(t, {
+    getSession: () => orderSession('a'),
+    searchOrders() {
+      throw new ApiError('http', { status: 403, code: 401, errors: { reason: 'session_required' } })
+    },
+  }, '#orders', createWindowStub(), false, true)
+  assert.match(page.html(), /class="login-form"/)
+  assert.doesNotMatch(page.html(), /Thử lại|app-workspace/)
+})
+
+for (const mode of ['same', 'changed', 'offline', 'expired']) {
+  test('No11 invalid_csrf ẩn dữ liệu tới khi kiểm tra lại phiên: ' + mode, async t => {
+    const check = Promise.withResolvers()
+    const csrf = Promise.withResolvers()
+    let checks = 0
+    let deletes = 0
+    const queries = []
+    const page = await mountNo9(t, {
+      getSession: () => ++checks === 1 ? orderSession('a') : checks === 2 ? check.promise : orderSession('b'),
+      searchOrders(query) {
+        queries.push(query)
+        const result = no11Page(query.page, checks === 1 ? 'a' : 'b')
+        if (checks > 1) result.data.items[0].order_code = 'DON-B'
+        return result
+      },
+      getCsrfToken: () => csrf.promise,
+      async deleteOrder() {
+        deletes++
+        throw new ApiError('http', { status: 403, code: 403, errors: { reason: 'invalid_csrf' } })
+      },
+    }, '#orders', createWindowStub(), false, true)
+    const button = text => findNode(page.root, n => n.type === 'button' && serializeNode(n).includes(text))
+    const input = () => findNode(page.root, n => n.props?.placeholder === 'Tên sản phẩm')
+    input().value = 'Trà'
+    input().props['onUpdate:modelValue']('Trà')
+    await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    page.win.confirm = () => true
+    const deleting = button('Xóa').props.onClick()
+    csrf.resolve({ data: { csrf_token: 'old' } })
+    await deleting
+    await settleNo9()
+    assert.equal(checks, 2)
+    assert.match(page.html(), /Đang kiểm tra phiên/)
+    assert.doesNotMatch(page.html(), /DH10|order-totals|search-form|Mã xác thực/)
+    if (mode === 'offline') check.reject(new ApiError('network', { message: 'offline' }))
+    else if (mode === 'expired') check.reject(new ApiError('http', { status: 401, message: 'Hết phiên' }))
+    else check.resolve(orderSession(mode === 'same' ? 'a' : 'b'))
+    await settleNo9()
+    if (mode === 'offline') {
+      assert.doesNotMatch(page.html(), /DH10|order-totals|search-form/)
+      await button('Thử lại').props.onClick()
+      await settleNo9()
+    }
+    if (mode === 'same') {
+      assert.match(page.html(), /Mã xác thực đã hết hạn/)
+      assert.match(page.html(), /DH10/)
+      assert.equal(input().value, 'Trà')
+      assert.equal(queries.length, 2)
+    } else if (mode === 'expired') {
+      assert.match(page.html(), /login-form/)
+      assert.doesNotMatch(page.html(), /DH10|order-totals/)
+    } else {
+      assert.match(page.html(), /DON-B/)
+      assert.doesNotMatch(page.html(), /DH10|Mã xác thực/)
+      assert.equal(queries.at(-1).product, '')
+    }
+    assert.equal(deletes, 1)
+  })
+}
+
 async function mountNo11(t, api) {
   const component = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {
