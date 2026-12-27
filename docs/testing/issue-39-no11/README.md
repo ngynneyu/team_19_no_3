@@ -2,7 +2,7 @@
 
 **[PR #72](https://github.com/ngynneyu/team_19_no_3/pull/72) · Bàn giao [#40](https://github.com/ngynneyu/team_19_no_3/issues/40)** · Refs #39 · CV-T4-12 · C-BB-02
 
-**27/12/2026, giờ Việt Nam** · Uyên (C) phụ trách. Codex chạy kiểm thử tự động local cho Uyên. Chờ [Hưng](https://github.com/thqhpla15) review. Nhánh `feature/39-order-search` dựa trên [`21b6074b46aea43a561dcc7fc03c3fff94e10d38`](https://github.com/ngynneyu/team_19_no_3/commit/21b6074b46aea43a561dcc7fc03c3fff94e10d38). Kết quả kiểm thử bên dưới áp dụng cho mã nguồn [`fbe29c0`](https://github.com/ngynneyu/team_19_no_3/commit/fbe29c0bbe5b75fb05aee70145c27dfebe8690e9).
+**27/12/2026, giờ Việt Nam** · Uyên (C) phụ trách. Codex chạy kiểm thử tự động local cho Uyên. Chờ [Hưng](https://github.com/thqhpla15) review. Nhánh `feature/39-order-search` dựa trên [`21b6074b46aea43a561dcc7fc03c3fff94e10d38`](https://github.com/ngynneyu/team_19_no_3/commit/21b6074b46aea43a561dcc7fc03c3fff94e10d38). Kết quả kiểm thử bên dưới áp dụng cho mã nguồn [`7a9ff17`](https://github.com/ngynneyu/team_19_no_3/commit/7a9ff173a1b0b1af2351d297fa9208de45b9a4d6).
 
 Đã đọc [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) và #40, cả hai chưa có bình luận khi kiểm tra. “Blocked by” của #39 gồm đúng #35, #37, #38. Cả ba đã đóng và có trên main qua [#61](https://github.com/ngynneyu/team_19_no_3/pull/61), [#64](https://github.com/ngynneyu/team_19_no_3/pull/64), [#69](https://github.com/ngynneyu/team_19_no_3/pull/69). Nhãn `blocked` còn trên #39. Giữ nguyên nhãn và dòng cũ của #37 trong sổ nhóm.
 
@@ -10,7 +10,7 @@
 
 Windows, PHP 8.6.0 (PDO MySQL, native prepares), MariaDB 10.4.32/InnoDB, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Vite 8.4.1. Playwright 1.66.1, Chromium 156.0.8078.4 cho các bộ No11–13. T2 dùng Chromium headless theo lockfile.
 
-Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/), chọn **Đơn hàng** từ Home/menu hoặc mở [/#orders](http://127.0.0.1:5173/#orders). [/orders.html](http://127.0.0.1:5173/orders.html) chuyển về cùng route. [API](http://127.0.0.1:8000/app/controller/orders.php) dùng cùng hostname. Hồi quy riêng No12/13 dùng `http://127.0.0.1:18351/app/controller/` và worker thứ hai ở 18352. Các URL tạm chỉ hoạt động khi bộ thử đang chạy.
+Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/), chọn **Đơn hàng** từ Home/menu hoặc mở [/#orders](http://127.0.0.1:5173/#orders). [/orders.html](http://127.0.0.1:5173/orders.html) chuyển về cùng route. [API](http://127.0.0.1:8000/app/controller/orders.php) dùng cùng hostname. Lượt T2 đạt 5/5 trên cổng 8000. Ca 59 từng đọc lịch sử No9 khi bảng còn đang tải. Sau khi sửa kiểm thử để chờ ô lịch sử hiển thị, lượt No11 độc lập và No12/13 dùng `http://127.0.0.1:18351/app/controller/` và worker thứ hai ở 18352. Các URL tạm chỉ hoạt động khi bộ thử đang chạy.
 
 - Giữ tìm kiếm của [T2](../../design/api-t2.md) và trường `customer_id` đã ghép cho No9. Theo [No11](../../requirements/No3_quan_ly_khach_hang_crm.md#no11user-đơn-hàng--tìm-kiếm), T4 thêm lọc, tổng toàn tập, phân trang và xóa. Vì có phân trang, `total` có thể lớn hơn `items.length`. Không sửa schema, seed, CORS, helper giảng viên hay xử lý ghi/biên nhận No12–13.
 - Bấm tên khách (rê chuột xem mã) mở `#customer?id=<customer_id>`. Bấm mã đơn hoặc Sửa mở `#orders/edit?id=<id>`. Tạo đơn hàng mở `#orders/new`. Tìm và Bỏ lọc về trang 1. Đổi cỡ trang cũng về 1, dùng bộ lọc đã áp dụng như khi chuyển trang, tải lại sau xóa hay thử lại GET. Vào lại màn hình hoặc F5 khởi tạo trang đầu.
@@ -18,7 +18,7 @@ Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/),
 
 ## Hợp đồng HTTP
 
-[Controller](../../../final-api/app/controller/orders.php) xác thực User đang hoạt động trước khi đọc bộ lọc hoặc body. [Model](../../../final-api/app/model/order.php) lấy chủ duy nhất từ phiên. [Client](../../../final-frontend/src/services/api.js) chỉ đưa các trường sau vào query.
+[Controller](../../../final-api/app/controller/orders.php) xác thực User đang hoạt động trước khi đọc bộ lọc hoặc body. [Model](../../../final-api/app/model/order.php) lấy chủ duy nhất từ phiên. [Client](../../../final-frontend/src/services/api.js) gửi bộ lọc và phân trang qua query. Các trường trong `data` thuộc phản hồi.
 
 | GET orders.php | Quy ước cuối |
 |---|---|
@@ -26,7 +26,9 @@ Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/),
 | `payment_status[]` | Danh sách phẳng. 1 chưa thanh toán, 2 một phần, 3 đã thanh toán, 4 đã hủy. Kiểm mọi phần tử, bỏ trùng, IN nhiều giá trị. Không chọn lấy tất cả. Bàn giao #48 dùng `api.searchOrders({ payment_status: [1, 2] })` tương đương `payment_status[]=1&payment_status[]=2`. Chưa thêm Home hay route lọc sẵn. |
 | `order_date_from`, `order_date_to` | Ngày thật `Y-m-d`, so với `orders.order_date` gồm cả hai đầu. Cho trống, một đầu, bằng nhau và tương lai. Khoảng ngược báo `order_date_to`. |
 | `page`, `per_page` | Trang 1–1.000.000, 10 hoặc 20 dòng, mặc định 1 và 10. Trang vượt cuối về trang cuối, rỗng về 1. Dùng giới hạn helper dù No6 có biên khác. |
-| `data` | `items`, `total`, `page`, `per_page`, `totals`. Mỗi dòng có `id`, `order_code`, `customer_id`, `customer_code`, `customer_name`, `order_date`, `product_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `paid_amount`. |
+| `data` | `items`, `total`, `page`, `per_page`, `totals`, `session_marker`. Mỗi dòng có `id`, `order_code`, `customer_id`, `customer_code`, `customer_name`, `order_date`, `product_name`, `quantity`, `unit_price`, `total_amount`, `payment_status`, `paid_amount`. |
+| `data.session_marker` | Chuỗi công khai gồm 32 ký tự hex, khớp với mã từ `GET session.php`. Nếu khác, Vue bỏ phản hồi và kiểm tra lại phiên. Thiếu mã thì báo lỗi tải. |
+| `data.totals` | Ba chuỗi số nguyên đồng `revenue`, `paid`, `outstanding` trên toàn bộ kết quả. Khi thiếu tổng, Vue ẩn bảng và cho thử lại. |
 
 Các nhóm lọc nối bằng AND. Hai SELECT dùng cùng JOIN theo khách và chủ, điều kiện và tham số trong một giao dịch REPEATABLE READ. Tổng bằng DECIMAL trước phân trang. Chỉ lấy các dòng yêu cầu, ngày đặt giảm rồi ID giảm, LIMIT/OFFSET bind số nguyên. Số dòng gồm đơn hủy. Doanh thu loại hủy, đã thu cộng mọi `paid_amount` (hủy bằng 0 theo CHECK), còn phải thu là hiệu. API gửi chuỗi đồng, Vue định dạng qua BigInt.
 
@@ -40,7 +42,7 @@ Ví dụ đã chạy với seed User 1, `GET orders.php?customer=KH00001&product
 {"success":false,"code":422,"message":"Vui lòng kiểm tra bộ lọc.","data":null,"errors":{"order_date_from":"Ngày đặt không hợp lệ."}}
 ```
 
-**DELETE orders.php** chỉ sau khi xác nhận “Bạn có chắc chắn muốn xóa đơn hàng DH000012 – Thử Đơn Á?”. Lấy `GET csrf.php`, gửi `X-CSRF-Token` (đã lược giá trị), `Content-Type: application/json` và `{"id":108,"session_marker":"<đã ẩn>"}`. Vue gửi mã phiên đã dùng để tải bảng. Nếu phiên hiện tại khác, API trả 409 `session_changed` trước khi xóa. Các client cũ chỉ gửi `id` vẫn được kiểm tra CSRF và chủ sở hữu theo phiên. ID dương đến 2.147.483.647, chấp nhận số nguyên hoặc chuỗi chữ số chuẩn như No6. Xóa thật theo ID và chủ, không cập nhật khách hay lịch sử. Hai lần gọi với cùng ID trên tập 14 cho kết quả sau.
+**DELETE orders.php** chỉ sau khi xác nhận “Bạn có chắc chắn muốn xóa đơn hàng DH000012 – Thử Đơn Á?”. Lấy `GET csrf.php`, gửi `X-CSRF-Token` (đã lược giá trị), `Content-Type: application/json` và `{"id":108,"session_marker":"<đã ẩn>"}`. Vue gửi mã phiên đã dùng để tải bảng. Khi CSRF hợp lệ nhưng mã phiên khác, API trả 409 `session_changed` trước khi xóa. Các client cũ chỉ gửi `id` vẫn được kiểm tra CSRF và chủ sở hữu theo phiên. ID dương đến 2.147.483.647, chấp nhận số nguyên hoặc chuỗi chữ số chuẩn như No6. Xóa thật theo ID và chủ, không cập nhật khách hay lịch sử. Hai lần gọi với cùng ID trên tập 14 cho kết quả sau.
 
 ```json
 {"success":true,"code":200,"message":"Đã xóa đơn hàng.","data":null,"errors":{}}
@@ -50,7 +52,7 @@ Ví dụ đã chạy với seed User 1, `GET orders.php?customer=KH00001&product
 {"success":false,"code":404,"message":"Không tìm thấy đơn hàng.","data":null,"errors":{}}
 ```
 
-ID lỗi trả 422 `errors.id`. Sai phương thức trả 405. Helper giữ 400/413/415 cho lỗi body. 403 mang `errors.reason` là `session_required`, `wrong_role` hoặc `invalid_csrf`. Hai lý do đầu xóa dữ liệu và về đăng nhập. GET trả JSON 403 hợp lệ nhưng thiếu `errors.reason` hoặc có lý do lạ vẫn về đăng nhập với thông báo chung. HTML 403, lỗi mạng và phản hồi sai cấu trúc khi đọc danh sách cho phép thử lại. DELETE sai CSRF yêu cầu xác nhận lại. Nếu 404 hoặc chưa xác nhận được kết quả xóa, đối chiếu bằng GET. Không phát lại DELETE khi thử lại.
+ID lỗi trả 422 `errors.id`. Sai phương thức trả 405. Helper giữ 400/413/415 cho lỗi body. 403 mang `errors.reason` là `session_required`, `wrong_role` hoặc `invalid_csrf`. Hai lý do đầu xóa dữ liệu và về đăng nhập. GET trả HTTP 403 với JSON đúng cấu trúc sẽ về đăng nhập dù trường `code` khác 403. Nếu thiếu `errors.reason` hoặc có lý do lạ, dùng thông báo chung. HTML 403, lỗi mạng và phản hồi sai cấu trúc khi đọc danh sách cho phép thử lại. DELETE sai CSRF trả 403 `invalid_csrf` trước bước so mã phiên. Vue ẩn dữ liệu trong lúc xác minh. Cùng phiên thì giữ bộ lọc và yêu cầu xác nhận lại. Đổi phiên thì mở trang 1 của tài khoản mới. Nếu mất mạng, bảng vẫn ẩn và chỉ thử lại bước xác minh. Nếu 404 hoặc chưa xác nhận được kết quả xóa, đối chiếu bằng GET. Không phát lại DELETE khi thử lại.
 
 ## Minh chứng theo mẫu #40
 
@@ -66,14 +68,16 @@ Số ca là thứ tự `PASS` của [bộ thử No11](../../../tests/no39.cjs) v
 | 17 | Admin gọi GET và DELETE | 403 `wrong_role` | Hai phản hồi đúng lý do, dữ liệu không đổi | Đạt · [HTTP](../../../tests/no39.cjs#L153-L171) |
 | 18–19 | Khóa giữa phiên riêng cho GET và DELETE | 403 `session_required` | Đúng cả hai lần, không xóa. Khôi phục trạng thái trong finally | Đạt · [Khóa](../../../tests/no39.cjs#L168-L181) |
 | 20–21 | U1/U2 gửi `user_id` khác, đổi ID ở No9, No13 và DELETE | Chỉ thấy tiền của chủ, sai chủ như không tồn tại | GET Trà 1 / 240000 / 90000 / 150000 đúng ID. Đổi ID trả 404 như ID 2147483647. Vue về No6/11, toàn bộ đơn hai chủ không đổi | Đạt · [Hai chiều](../../../tests/no39.cjs#L182-L203) |
-| 22, 49 | Thiếu/sai CSRF, body sai, quá 1 MiB, sai phương thức | 403 riêng cho CSRF và lỗi helper | `invalid_csrf`, 400/413/415/405. Vue vẫn hiện danh sách 10, không về đăng nhập | Đạt · [HTTP](../../../tests/no39.cjs#L204-L214) |
-| 61 | Giữ GET A sau khi PHP đã trả, đăng nhập B ở tab thứ hai rồi thả phản hồi | Xóa lọc và dữ liệu A, hết trạng thái tải | Vue chỉ hiện ID 96–87 của B, không còn ID 2 | Đạt · [Hai tab](../../../tests/no39.cjs#L556-L597) |
-| 62 | Logout qua menu ở tab khác | Mất quyền và ẩn số liệu | Tab danh sách hiện đăng nhập, không còn bảng hay tổng | Đạt · [Logout](../../../tests/no39.cjs#L598-L603) |
-| 63–64 | Đổi cookie rồi tìm hoặc xác nhận xóa | GET 403 thiếu phiên, DELETE 403 sai vai trò | Vue về đăng nhập cả hai lần. Phiên Admin vẫn hoạt động, SQL hai chủ giữ số ban đầu | Đạt · [Đổi phiên](../../../tests/no39.cjs#L605-L626) |
-| 65 | Admin mở trực tiếp `#orders` | Về đăng nhập tại tab hiện tại | Không có bảng hay tổng. `session.php` vẫn trả vai trò Admin | Đạt · [Phiên Admin](../../../tests/no39.cjs#L628-L633) |
-| 66 | Trùng tên và ảnh, đổi A sang B qua API, mất mạng lúc focus | Ẩn dữ liệu, thử lại đúng chủ | Không còn header, lọc, bảng và tổng khi chưa xác minh. Thử lại hiện ID 96 của B | Đạt · [Marker](../../../tests/no39.cjs#L634-L647) |
-| 67 | Từ Home B, đổi cookie sang A qua API rồi ngắt `session.php` khi mở Đơn hàng | Ẩn header và danh sách, chưa gửi yêu cầu đơn hàng | 0 yêu cầu trước khi thử lại. Sau đó đúng 1 GET, dòng đầu ID 48 và số liệu khớp SQL của A | Đạt · [Chuyển màn hình](../../../tests/no39.cjs#L648-L670) |
-| 68–70 | Đổi cookie A/B qua API trên danh sách đang mở, không phát focus hay storage, rồi tìm, chuyển trang hoặc xóa | Header và đơn hàng cùng chủ, bỏ lọc cũ, không xóa nhầm | GET hiển thị lại trang 1 với ID đầu 96 của B hoặc 48 của A. DELETE nhận 409. SQL của mỗi chủ vẫn là 48 / 9360000 / 3960000 / 5400000 | Đạt · [Chromium](../../../tests/no39.cjs#L671-L713) · [Vue](../../../final-frontend/tests/session-avatar.test.js#L2246-L2286) |
+| 22, 49 | Thiếu/sai CSRF, body sai, quá 1 MiB, sai phương thức | 403 riêng cho CSRF và lỗi helper | `invalid_csrf`, 400/413/415/405. Vue vẫn hiện danh sách 10, không về đăng nhập | Đạt · [HTTP](../../../tests/no39.cjs#L204-L214) · [Vue](../../../tests/no39.cjs#L440-L446) |
+| 61 | Giữ GET A sau khi PHP đã trả, đăng nhập B ở tab thứ hai rồi thả phản hồi | Xóa lọc và dữ liệu A, hết trạng thái tải | Vue chỉ hiện ID 96–87 của B, không còn ID 2 | Đạt · [Hai tab](../../../tests/no39.cjs#L559-L600) |
+| 62 | Logout qua menu ở tab khác | Mất quyền và ẩn số liệu | Tab danh sách hiện đăng nhập, không còn bảng hay tổng | Đạt · [Logout](../../../tests/no39.cjs#L601-L606) |
+| 63–64 | Đổi cookie rồi tìm hoặc xác nhận xóa | GET 403 thiếu phiên, DELETE 403 sai vai trò | Vue về đăng nhập cả hai lần. Phiên Admin vẫn hoạt động, SQL hai chủ giữ số ban đầu | Đạt · [Đổi phiên](../../../tests/no39.cjs#L608-L629) |
+| 65 | Admin mở trực tiếp `#orders` | Về đăng nhập tại tab hiện tại | Không có bảng hay tổng. `session.php` vẫn trả vai trò Admin | Đạt · [Phiên Admin](../../../tests/no39.cjs#L631-L636) |
+| 66 | Trùng tên và ảnh, đổi A sang B qua API, mất mạng lúc focus | Ẩn dữ liệu, thử lại đúng chủ | Không còn header, lọc, bảng và tổng khi chưa xác minh. Thử lại hiện ID 96 của B | Đạt · [Marker](../../../tests/no39.cjs#L637-L650) |
+| 67 | Từ Home B, đổi cookie sang A qua API rồi ngắt `session.php` khi mở Đơn hàng | Ẩn header và danh sách, chưa gửi yêu cầu đơn hàng | 0 yêu cầu trước khi thử lại. Sau đó đúng 1 GET, dòng đầu ID 48 và số liệu khớp SQL của A | Đạt · [Chuyển màn hình](../../../tests/no39.cjs#L651-L673) |
+| 68–70 | Đổi cookie A/B qua API trên danh sách đang mở, không phát focus hay storage, rồi tìm, chuyển trang hoặc xóa | Header và đơn hàng cùng chủ, bỏ lọc cũ, không xóa nhầm | GET hiển thị lại trang 1 với ID đầu 96 của B hoặc 48 của A. DELETE nhận 409. SQL của mỗi chủ vẫn là 48 / 9360000 / 3960000 / 5400000 | Đạt · [Chromium](../../../tests/no39.cjs#L674-L715) · [Vue](../../../final-frontend/tests/session-avatar.test.js#L2246-L2286) |
+| 71 | B xác nhận xóa, giữ phản hồi CSRF rồi đăng nhập A trước khi thả phản hồi | Không lộ bảng B sau khi xác minh, không tự xóa lại | 1 DELETE trả 403 `invalid_csrf`, header và ID 48 của A, SQL mỗi chủ vẫn 48 đơn | Đạt · [Chromium](../../../tests/no39.cjs#L716-L740) · [Vue](../../../final-frontend/tests/session-avatar.test.js#L2373-L2432) |
+| 72 | GET trả HTTP 403 và JSON có `code: 401` | Về đăng nhập | Không còn bảng hoặc tổng, hiện ô đăng nhập | Đạt · [Chromium](../../../tests/no39.cjs#L742-L749) · [Vue](../../../final-frontend/tests/session-avatar.test.js#L2362-L2371) |
 
 [4 ca hồi quy Vue](../../../final-frontend/tests/session-avatar.test.js#L2186-L2232) kiểm tra đường vào từ Home và Khách hàng khi mất mạng, cùng GET 403 thiếu lý do hoặc có lý do lạ. Cả 4 thất bại ở `8df0cbb` và đạt sau khi sửa.
 
@@ -84,9 +88,9 @@ Số ca là thứ tự `PASS` của [bộ thử No11](../../../tests/no39.cjs) v
 | 45 | U6 có đúng ví dụ mục 9, 200000 thu 50000, 300000 đủ, hủy 90000 | 3 / 500000 / 350000 / 150000 | SQL, GET và No11 đúng 3 / 500000 / 350000 / 150000. No6, thẻ No9 đếm 2, bảng No9 có 3 | Đạt · [Ba đơn](../../../tests/no39.cjs#L408-L415) |
 | 46 | Tách ca #40 bằng cách xóa đơn đủ, còn một phần và hủy cùng kỳ | 2 / 200000 / 50000 / 150000 | 2 / 200000 / 50000 / 150000. No6 và thẻ No9 đếm 1 | Đạt · [Cùng kỳ](../../../tests/no39.cjs#L416-L420) |
 | 47 | Xóa đơn hợp lệ cuối, thử xóa khách khi còn đơn hủy, xóa đơn hủy | Chặn xóa khách, giữ loại và mốc | 1 / 0 / 0 / 0, DELETE khách 409, sau đó 0 / 0 / 0 / 0. Khách không đổi | Đạt · [Xóa cuối](../../../tests/no39.cjs#L421-L430) |
-| 57 | U8 Lead loại 1 mốc NULL. Từ No11 tạo qua No12, 2 × 100000 thu 50000, quay lại | Chuyển loại 2, 1 / 200000 / 50000 / 150000 | Đúng số ở SQL, HTTP, No11/9. `converted_at` có giá trị | Đạt · [Tạo](../../../tests/no39.cjs#L489-L510) |
-| 58 | Sửa bằng nút Sửa thành 3 sản phẩm, thu đủ. Mở bằng mã và hủy | 300000 thu đủ, sau hủy tiền bằng 0 | 1 / 300000 / 300000 / 0 rồi 1 / 0 / 0 / 0. Thẻ No9 và No6 đếm 0, mốc không đổi | Đạt · [Sửa](../../../tests/no39.cjs#L511-L521) |
-| 59 | Thêm một lịch sử giả rồi xóa đơn cuối của U8 | Không đảo chuyển đổi hay xóa lịch sử | GET và SQL 0 / 0 / 0 / 0. No6/9 đếm 0, No9 còn lịch sử. Loại 2 và mốc cũ giữ nguyên | Đạt · [Đối chiếu](../../../tests/no39.cjs#L522-L535) |
+| 57 | U8 Lead loại 1 mốc NULL. Từ No11 tạo qua No12, 2 × 100000 thu 50000, quay lại | Chuyển loại 2, 1 / 200000 / 50000 / 150000 | Đúng số ở SQL, HTTP, No11/9. `converted_at` có giá trị | Đạt · [Tạo](../../../tests/no39.cjs#L492-L513) |
+| 58 | Sửa bằng nút Sửa thành 3 sản phẩm, thu đủ. Mở bằng mã và hủy | 300000 thu đủ, sau hủy tiền bằng 0 | 1 / 300000 / 300000 / 0 rồi 1 / 0 / 0 / 0. Thẻ No9 và No6 đếm 0, mốc không đổi | Đạt · [Sửa](../../../tests/no39.cjs#L514-L524) |
+| 59 | Thêm một lịch sử giả rồi xóa đơn cuối của U8 | Không đảo chuyển đổi hay xóa lịch sử | GET và SQL 0 / 0 / 0 / 0. No6/9 đếm 0, No9 còn lịch sử. Loại 2 và mốc cũ giữ nguyên | Đạt · [Đối chiếu](../../../tests/no39.cjs#L525-L538) |
 
 ### KT-07
 
@@ -108,8 +112,8 @@ Số ca là thứ tự `PASS` của [bộ thử No11](../../../tests/no39.cjs) v
 | 48 | U7 có đúng 11 đơn, xóa STT 11 ở trang 2 cỡ 10 | Trang 1, đủ 10 | 11 / 1100000 / 0 / 1100000 thành 10 / 1000000 / 0 / 1000000, STT 1–10 | Đạt · [Lùi trang](../../../tests/no39.cjs#L432-L439) |
 | 50 | Xóa trước ở DB thử khi Vue đã chọn dòng | 404 và đối chiếu lại | Vue báo không tìm thấy, GET và SQL còn 9 | Đạt · [404](../../../tests/no39.cjs#L447-L454) |
 | 51 | Để PHP xóa xong, ngắt phản hồi rồi ngắt GET | Ẩn số cũ, chỉ thử lại GET | DELETE bên PHP 200, SQL còn 8. Vue không còn bảng và tổng cho tới GET 200, đúng 1 DELETE | Đạt · [Mất phản hồi](../../../tests/no39.cjs#L455-L469) |
-| 52–56 | Mất mạng, 503, HTML 403, JSON hỏng, thiếu totals | Có Thử lại, không hiện rỗng hay về đăng nhập | 5 trường hợp đều ẩn số cũ, GET lại 8 đơn theo bộ lọc đã áp dụng | Đạt · [Lỗi tải](../../../tests/no39.cjs#L470-L487) |
-| 60 | U9 có 10001 đơn cùng ngày, chuyển trang, xóa một dòng trang 2 rồi xóa kèm chủ giả | 10001 × 998999999001, giữ trang 2 | SQL, JSON và Vue giữ chính xác 9990998990009001 đ. Sau xóa giữ trang 2, trang 3 bắt đầu STT 21. Chủ giả bị bỏ qua | Đạt · [Tổng lớn](../../../tests/no39.cjs#L537-L554) |
+| 52–56 | Mất mạng, 503, HTML 403, JSON hỏng, thiếu totals | Có Thử lại, không hiện rỗng hay về đăng nhập | 5 trường hợp đều ẩn số cũ, GET lại 8 đơn theo bộ lọc đã áp dụng. Ca 56 chỉ bỏ `totals` từ phản hồi thật đã kiểm tra đúng `session_marker` và SQL | Đạt · [Lỗi tải](../../../tests/no39.cjs#L470-L490) |
+| 60 | U9 có 10001 đơn cùng ngày, chuyển trang, xóa một dòng trang 2 rồi xóa kèm chủ giả | 10001 × 998999999001, giữ trang 2 | SQL, JSON và Vue giữ chính xác 9990998990009001 đ. Sau xóa giữ trang 2, trang 3 bắt đầu STT 21. Chủ giả bị bỏ qua | Đạt · [Tổng lớn](../../../tests/no39.cjs#L540-L557) |
 
 ## Đối soát SQL và HTTP
 
@@ -188,14 +192,14 @@ git status --short
 |---|---|
 | PHP lint, helper, lịch sử và rollback | 49/49 tệp, 105/105 helper, 29/29 và 3/3 |
 | `npm ci` frontend và `npm ci --prefix tests` | Cả hai mã thoát 0, không đổi lockfile |
-| Node gồm [API](../../../final-frontend/tests/api.test.js) và [component](../../../final-frontend/tests/session-avatar.test.js), `npm run build` | 283/283, 0 bỏ qua, build đạt |
-| Database, [T2](../../../tests/t2/t2.spec.js), No11 | 3/3 bộ SQL, 5/5 T2, 70/70 nhóm No11 gồm kiểm dấu |
+| Node gồm [API](../../../final-frontend/tests/api.test.js) và [component](../../../final-frontend/tests/session-avatar.test.js), `npm run build` | 288/288, 0 bỏ qua, build đạt |
+| Database, [T2](../../../tests/t2/t2.spec.js), No11 | 3/3 bộ SQL, 5/5 T2, 72/72 nhóm No11 gồm kiểm dấu |
 | [No2](../issue-31-no2.md) sau khi ghép #70 | 123/123 kiểm tra PHP trên MySQL 8.4.11 riêng, gồm HTTP Delete, Reset và Mailpit |
 | [No12/13](../issue-37-no13/README.md) trên DB mới | 132/132 gộp, gồm kiểm biên nhận khi mất phản hồi sau ghi |
-| `git diff --check`, `git status --short` | Kiểm diff đạt. Đã kiểm phạm vi 18 tệp của PR, gồm mã nguồn, test, sổ tiến độ, biên bản và ba ảnh. |
+| `git diff --check`, `git status --short` | Kiểm diff đạt. Đã kiểm phạm vi 19 tệp của PR, gồm mã nguồn, test, sổ tiến độ, biên bản và ba ảnh. |
 
 Các lượt đầu phát hiện selector No13 đếm cả nhóm lọc và chọn hai link cùng URL khi quay lại No11. Đã tách nhóm lọc khỏi kiểm tra form cũ và kiểm riêng cả mã đơn lẫn Sửa. Ca No9 T2 tìm KH00001 trước khi mở đúng ID vì đơn 1–4 nằm ở trang cuối. Không đổi thứ tự seed hoặc cỡ trang để chạy test.
 
-**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32 và 57–58, 31–39 và 60, 42–51 và 59, 15–22 và 61–70. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong biên bản này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
+**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32 và 57–58, 31–39 và 60, 42–51 và 59, 15–22 và 61–72. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong biên bản này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
 
 **CI và review** · Đã ghép `main` sau [#70](https://github.com/ngynneyu/team_19_no_3/pull/70), giữ kiểm tra phiên cho Admin và User. Xem [Checks của PR #72](https://github.com/ngynneyu/team_19_no_3/pull/72/checks) và [mô tả PR](https://github.com/ngynneyu/team_19_no_3/pull/72) để đối chiếu SHA đầu nhánh với kết quả CI mới nhất. Chờ Hưng review, chưa merge. Giữ các ô T4 và KT dùng chung ở trạng thái mở. Xác minh bằng chứng trên main trước khi đóng #39.
