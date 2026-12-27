@@ -20,6 +20,8 @@ const loadError = ref('')
 const notice = ref('')
 const money = new Intl.NumberFormat('vi-VN')
 const format = value => money.format(BigInt(value)) + ' đ'
+// Older customers may have a whitespace-only name, including a Unicode BOM.
+const customerLabel = order => order.customer_name.trim() || order.customer_code
 let activeRead
 let activeDelete
 let sessionCheck
@@ -146,33 +148,36 @@ function changePage(page, size = applied.value.per_page) {
   return load({ ...applied.value, page, per_page: size })
 }
 
+// KeepAlive can pause a delete more than once. A different login aborts the request.
+async function waitForSession(signal) {
+  while (sessionCheck && !signal.aborted) await sessionCheck
+}
+
 async function remove(order) {
   if (deleting.value || loading.value
-    || !window.confirm(`Bạn có chắc chắn muốn xóa đơn hàng ${order.order_code} – ${order.customer_name}?`)) return
+    || !window.confirm(`Bạn có chắc chắn muốn xóa đơn hàng ${order.order_code} – ${customerLabel(order)}?`)) return
   const request = new AbortController()
+  const { signal } = request
   activeDelete = request
   deleting.value = true
   notice.value = ''
   let sent = false
   try {
-    const { signal } = request
     const { data } = await api.getCsrfToken({ signal })
-    // KeepAlive hides this list during the session check. Only the same user
-    // session can reactivate it. Another login destroys it and aborts the action.
-    while (sessionCheck && !signal.aborted) await sessionCheck
+    if (sessionCheck) await waitForSession(signal)
     if (signal.aborted) return
     if (typeof data?.csrf_token !== 'string' || !data.csrf_token.trim()) throw new Error('Missing CSRF token')
     sent = true
     const response = await api.deleteOrder(order.id, {
       csrfToken: data.csrf_token, signal, sessionMarker: props.sessionMarker,
     })
-    while (sessionCheck && !signal.aborted) await sessionCheck
+    if (sessionCheck) await waitForSession(signal)
     if (signal.aborted) return
     if (response.code !== 200 || response.status !== 200 || response.data !== null) throw new Error('Invalid receipt')
     notice.value = `Đã xóa đơn hàng ${order.order_code}.`
   } catch (error) {
-    while (sessionCheck && !request.signal.aborted) await sessionCheck
-    if (request.signal.aborted || denied(error, 'DELETE')) return
+    if (sessionCheck) await waitForSession(signal)
+    if (signal.aborted || denied(error, 'DELETE')) return
     const status = orderErrorStatus(error)
     if (status === 409 && error.errors?.reason === 'session_changed') {
       result.value = null
@@ -321,7 +326,7 @@ onBeforeUnmount(() => {
                 <td class="row-title"><a :href="`#orders/edit?id=${order.id}`" title="Sửa đơn hàng">{{ order.order_code }}</a></td>
                 <td class="row-note">{{ order.order_date }}</td>
                 <td data-label="Khách hàng">
-                  <a :href="`#customer?id=${order.customer_id}`" :title="order.customer_code">{{ order.customer_name }}</a>
+                  <a :href="`#customer?id=${order.customer_id}`" :title="order.customer_code">{{ customerLabel(order) }}</a>
                 </td>
                 <td data-label="Sản phẩm">{{ order.product_name }}</td>
                 <td data-label="Số lượng" class="number">{{ order.quantity }}</td>

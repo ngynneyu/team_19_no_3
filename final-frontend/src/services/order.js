@@ -23,7 +23,8 @@ export function orderFilterErrors(filters) {
       errors[field] = 'Từ khóa phải là chuỗi tối đa 100 ký tự.'
     }
   }
-  if (!Array.isArray(filters.payment_status) || filters.payment_status.some(s => !['1', '2', '3', '4'].includes(s))) {
+  if (!Array.isArray(filters.payment_status)
+    || filters.payment_status.some(s => typeof s !== 'string' || !Object.hasOwn(paymentStatusLabels, s))) {
     errors.payment_status = 'Hãy chọn trạng thái thanh toán từ 1 đến 4.'
   }
   for (const field of ['order_date_from', 'order_date_to']) {
@@ -41,8 +42,10 @@ const dong = value => typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value)
 
 function validOrder(row) {
   return positiveInt(row?.id) && positiveInt(row.customer_id) && positiveInt(row.quantity)
-    && validDate(row.order_date) && [1, 2, 3, 4].includes(row.payment_status)
-    && ['order_code', 'customer_name', 'customer_code', 'product_name'].every(key =>
+    && validDate(row.order_date)
+    && typeof row.payment_status === 'number' && Object.hasOwn(paymentStatusLabels, row.payment_status)
+    && typeof row.customer_name === 'string'
+    && ['order_code', 'customer_code', 'product_name'].every(key =>
       typeof row[key] === 'string' && row[key].trim() !== '')
     && dong(row.unit_price) && dong(row.total_amount) && dong(row.paid_amount)
     && BigInt(row.unit_price) * BigInt(row.quantity) === BigInt(row.total_amount)

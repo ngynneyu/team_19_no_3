@@ -158,7 +158,7 @@ test('No11 kiểm tra ngày lịch, kiểu và thứ tự hai biên trên Vue', 
   for (const [key, values] of Object.entries({
     order_date_from: ['2026-02-29', '2026-1-01', ['2026-01-01']],
     order_date_to: ['2028-02-28', '2028-04-31'], customer: [false, 'ộ'.repeat(101)],
-    payment_status: ['1', ['1', '5'], [['2']]],
+    payment_status: ['1', ['1', '5'], [['2']], [1], ['toString']],
   })) {
     for (const value of values) assert.ok(orderFilterErrors({ ...filters, [key]: value })[key])
   }

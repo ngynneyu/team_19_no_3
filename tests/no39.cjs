@@ -911,4 +911,38 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   assert.equal((await request(ctx, 'session.php')).data.role, 'admin')
   assert.deepEqual(errors, [])
   pass('Đăng nhập qua form, mở No11 rồi đổi sang Admin → xóa email và mật khẩu, giữ phiên Admin')
+
+  // Start No8 with a fresh Vue instance after the previous tab-local login screen.
+  await page.goto('about:blank')
+  await logout(ctx)
+  await login(ctx, user(2))
+  const firstOrder = (await request(ctx, 'orders.php')).data.items[0]
+  const customerId = firstOrder.customer_id
+  const targetCustomer = 'FROM customers WHERE user_id=2 AND id=' + customerId
+  const originalName = sql('SELECT HEX(name) ' + targetCustomer)
+  await page.goto(web + '#customers/edit?id=' + customerId)
+  await page.locator('#customer-name').fill('\uFEFF')
+  const [validation] = await Promise.all([
+    page.waitForResponse(r => r.url().includes('customer-edit.php?') && r.request().method() === 'POST'),
+    button('Xác nhận').click(),
+  ])
+  assert.equal(validation.status(), 422)
+  assert.equal((await validation.json()).errors.name, 'Hãy nhập tên khách hàng.')
+  await expect(page.getByText('Hãy nhập tên khách hàng.', { exact: true })).toBeVisible()
+  assert.equal(sql('SELECT HEX(name) ' + targetCustomer), originalName)
+  pass('No8 từ chối tên chỉ có U+FEFF, lỗi 422 theo name, SQL giữ nguyên')
+
+  // Simulate a name saved before No8 rejected BOM-only input, in this disposable DB.
+  sql('UPDATE customers SET name=CONVERT(0xEFBBBF USING utf8mb4) WHERE user_id=2 AND id=' + customerId)
+  const legacy = await go(2, seed)
+  assert.equal(legacy.items[0].customer_name, '\uFEFF')
+  const customerLink = rows.first().locator('[data-label="Khách hàng"] a')
+  await expect(customerLink).toHaveText(firstOrder.customer_code)
+  await expect(customerLink).toHaveAttribute('href', '#customer?id=' + customerId)
+  const beforeCancel = { ...calls }
+  await confirm(rows.first(), false)
+  assert.deepEqual(calls, beforeCancel)
+  assert.deepEqual(reference(2).totals, seed)
+  assert.deepEqual(errors, [])
+  pass('No11 tên cũ U+FEFF → mã khách trên link No9 và xác nhận xóa, hủy giữ 48 đơn và ba tổng')
 }

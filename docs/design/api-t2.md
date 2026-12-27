@@ -17,6 +17,8 @@ Các đường dẫn dưới đây tính từ địa chỉ gốc API, mặc đ�
 
 Từ khóa là chuỗi UTF-8, tối đa 100 ký tự mỗi ô theo giới hạn của [helper tìm kiếm](../../final-api/app/controller/common.php). `total` là số dòng khớp trong phạm vi user hiện tại. Số điện thoại là chuỗi để giữ số 0 đầu; email và số điện thoại thiếu có thể là `null`. Các trường tiền trong danh sách đơn dùng chuỗi số nguyên đồng để giữ độ chính xác. Xem [hợp đồng No11](../testing/issue-39-no11/README.md#hợp-đồng-http) để đối chiếu bộ lọc, phân trang, tổng tiền và mã phiên.
 
+No7 và No8 loại khoảng trắng và ký tự BOM (`U+FEFF`) ở hai đầu tên khách trước khi kiểm tra độ dài. Tên rỗng sau bước này trả HTTP 422 với `errors.name`. Nếu tên trong dữ liệu cũ chỉ có khoảng trắng hoặc BOM, No11 dùng `customer_code` làm nhãn liên kết No9 và trong hộp xác nhận xóa. API vẫn trả `customer_name` dạng chuỗi và liên kết vẫn dùng `customer_id`.
+
 PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên và áp dụng quyền cho cả đơn lẫn khách trong phép nối. Các phương thức T2 chỉ gửi những trường đã khai báo. Vai trò trả về dùng để điều hướng giao diện. Kiểm tra quyền truy cập vẫn diễn ra tại PHP.
 
 Đối chiếu phạm vi với [đăng nhập và phiên](https://github.com/ngynneyu/team_19_no_3/issues/6), [đăng xuất](https://github.com/ngynneyu/team_19_no_3/issues/7), [tìm khách](https://github.com/ngynneyu/team_19_no_3/issues/8) và [tìm đơn](https://github.com/ngynneyu/team_19_no_3/issues/9).

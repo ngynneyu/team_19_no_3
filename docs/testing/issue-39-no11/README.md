@@ -10,7 +10,7 @@
 
 Windows, PHP 8.6.0 (PDO MySQL, native prepares), MariaDB 10.4.32/InnoDB, Node 26.14.0, npm 11.21.3, Vue 3.5.47, Vite 8.4.1. Playwright 1.66.1, Chromium 156.0.8078.4 cho các bộ No11–13. T2 dùng Chromium headless theo lockfile.
 
-Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/), chọn **Đơn hàng** từ Home/menu hoặc mở [/#orders](http://127.0.0.1:5173/#orders). [/orders.html](http://127.0.0.1:5173/orders.html) chuyển về cùng route. [API](http://127.0.0.1:8000/app/controller/orders.php) dùng cùng hostname. Lượt T2 đạt 5/5 trên cổng 8000. Ca 59 từng đọc lịch sử No9 khi bảng còn đang tải. Sau khi sửa kiểm thử để chờ ô lịch sử hiển thị, lượt No11 độc lập và No12/13 dùng `http://127.0.0.1:18351/app/controller/` và worker thứ hai ở 18352. Các URL tạm chỉ hoạt động khi bộ thử đang chạy.
+Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/), chọn **Đơn hàng** từ Home/menu hoặc mở [/#orders](http://127.0.0.1:5173/#orders). [/orders.html](http://127.0.0.1:5173/orders.html) chuyển về cùng route. [API](http://127.0.0.1:8000/app/controller/orders.php) dùng cùng hostname. T2 và No11 dùng API cổng 8000. No12/13 dùng `http://127.0.0.1:18351/app/controller/`. Cả hai lượt chạy worker thứ hai ở 18352. Các URL tạm chỉ hoạt động khi bộ thử đang chạy.
 
 - Giữ tìm kiếm của [T2](../../design/api-t2.md) và trường `customer_id` đã ghép cho No9. Theo [No11](../../requirements/No3_quan_ly_khach_hang_crm.md#no11user-đơn-hàng--tìm-kiếm), T4 thêm lọc, tổng toàn tập, phân trang và xóa. Vì có phân trang, `total` có thể lớn hơn `items.length`. Không sửa schema, seed, CORS, helper giảng viên hay xử lý ghi/biên nhận No12–13.
 - Bấm tên khách (rê chuột xem mã) mở `#customer?id=<customer_id>`. Bấm mã đơn hoặc Sửa mở `#orders/edit?id=<id>`. Tạo đơn hàng mở `#orders/new`. Tìm và Bỏ lọc về trang 1. Đổi cỡ trang cũng về 1, dùng bộ lọc đã áp dụng như khi chuyển trang, tải lại sau xóa hay thử lại GET. Vào lại màn hình hoặc F5 khởi tạo trang đầu.
@@ -18,6 +18,14 @@ Trong lượt T2 + No11, đăng nhập User tại [Vue](http://127.0.0.1:5173/),
 - Sau khi nhận trang đơn hợp lệ có mã phiên khớp với giao diện, Vue gọi thêm `GET session.php` trước khi hiển thị. Nếu phiên đã đổi trong lúc chờ phản hồi, Vue bỏ trang cũ và tải trang 1 của chủ mới với bộ lọc trống. Nếu không xác minh được, ẩn thông tin tài khoản và bảng cho tới khi thử lại. Nếu không lấy được mã CSRF, Vue ẩn bảng và xác minh lại phiên trước khi cho thao tác tiếp. Không gửi DELETE khi mã thiếu, rỗng hoặc chỉ gồm khoảng trắng. Không tự động xóa khi thử lại.
 - Nếu đọc danh sách thất bại, Vue ẩn thông tin tài khoản, bộ lọc và thông báo xóa trong lúc xác minh lại phiên. Nếu mất kết nối khi kiểm tra phiên sau GET, Vue giữ truy vấn cho tới khi xác minh được phiên. Nếu cả GET danh sách và lần kiểm tra phiên sau đó cùng mất kết nối, chỉ cần bấm “Thử lại” một lần khi có mạng. Vue xác minh phiên trước. Nếu vẫn cùng phiên, Vue tải lại đúng trang một lần với bộ lọc đã áp dụng, kể cả khi có bộ lọc nháp. Nếu phiên đổi, Vue bỏ truy vấn và thông báo cũ rồi mở trang 1 với bộ lọc trống. Không tự lặp GET khi lỗi tiếp diễn và không gửi lại DELETE.
 - Vue xóa email hoặc Login ID và mật khẩu sau khi đăng nhập thành công và khi chuyển về màn hình đăng nhập do hết phiên hoặc sai vai trò. Nếu No11 phát hiện phiên Admin khi quay lại tab, chỉ tab đó trở về màn hình đăng nhập. Phiên Admin trên máy chủ vẫn còn.
+
+### Sửa sau review ngày 27/12/2026
+
+Trên `90fadf4`, No8 nhận tên khách chỉ có ký tự vô hình `U+FEFF`. GET đơn trả 200 và 10 dòng, nhưng Vue bỏ cả trang cùng ba tổng dù đã bấm Thử lại. Test PHP và Vue mới đều tái hiện lỗi trước khi sửa.
+
+- No7/8 bỏ khoảng trắng và BOM ở hai đầu tên trước khi kiểm tra. Nếu tên trống, PHP trả 422 theo trường `name`. Với tên cũ trống sau khi cắt khoảng trắng, No11 dùng mã khách trong liên kết No9 và xác nhận xóa. Không ghi đè dữ liệu cũ.
+- No11 dùng chung hàm chờ xác minh phiên trong luồng xóa. Các ca đổi phiên, dừng thao tác và thử lại vẫn kiểm tra số lần gửi DELETE. Bộ lọc nhận mã trạng thái dạng chuỗi, dòng đơn nhận số. Cả hai đối chiếu với `paymentStatusLabels`.
+- Ca 82 mở mới ứng dụng sau ca 81 để nhận phiên User. Lần đầu chỉ đổi hash nên tab vẫn ở màn hình đăng nhập cục bộ sau khi chuyển sang Admin. Chạy lại từ đầu sau khi tách hai ca.
 
 ## Hợp đồng HTTP
 
@@ -125,6 +133,8 @@ Số ca là thứ tự `PASS` của [bộ thử No11](../../../tests/no39.cjs) v
 | 51 | Để PHP xóa xong, ngắt phản hồi rồi ngắt GET | Ẩn số cũ, chỉ thử lại GET | DELETE bên PHP 200, SQL còn 8. Vue không còn bảng và tổng cho tới GET 200, đúng 1 DELETE | Đạt · [Mất phản hồi](../../../tests/no39.cjs#L455-L469) |
 | 52–56 | Mất mạng, 503, HTML 403, JSON hỏng, thiếu totals | Có Thử lại, không hiện rỗng hay về đăng nhập | 5 trường hợp đều ẩn số cũ, GET lại 8 đơn theo bộ lọc đã áp dụng. Ca 56 chỉ bỏ `totals` từ phản hồi thật đã kiểm tra đúng `session_marker` và SQL | Đạt · [Lỗi tải](../../../tests/no39.cjs#L470-L490) |
 | 60 | U9 có 10001 đơn cùng ngày, chuyển trang, xóa một dòng trang 2 rồi xóa kèm chủ giả | 10001 × 998999999001, giữ trang 2 | SQL, JSON và Vue giữ chính xác 9990998990009001 đ. Sau xóa giữ trang 2, trang 3 bắt đầu STT 21. Chủ giả bị bỏ qua | Đạt · [Tổng lớn](../../../tests/no39.cjs#L540-L557) |
+| 82 | U2 mở No8, nhập tên chỉ có `U+FEFF`, bấm Xác nhận | 422 theo tên, giữ dữ liệu | POST `customer-edit.php` trả 422, Vue hiện “Hãy nhập tên khách hàng.”, SQL `HEX(name)` như trước | Đạt · [Chromium](../../../tests/no39.cjs#L915-L933) · [PHP](../../../tests/php/helpers.php#L102-L106) |
+| 83 | Gán tên cũ `EFBBBF` cho khách ở đơn đầu của U2 trên DB thử, mở No11 rồi hủy xóa | Hiện mã khách, đúng liên kết No9, giữ danh sách và tổng | GET 200, 10 dòng trên 48 đơn. Hộp xác nhận dùng cùng mã, hủy không gọi CSRF hay DELETE. Vue, HTTP và SQL khớp 9360000 / 3960000 / 5400000 đ | Đạt · [Chromium](../../../tests/no39.cjs#L935-L947) · [Vue](../../../final-frontend/tests/session-avatar.test.js#L2829-L2856) |
 
 ## Đối soát SQL và HTTP
 
@@ -197,20 +207,22 @@ git status --short
 - `NO39_T2=1` chạy `npm --prefix tests run test:t2` khi PHP 8000 đã sẵn sàng rồi kiểm lại dấu. Bộ T2 tự mở Vite 5173. Sau đó No11 dùng bản build ở 5173 đã kiểm dấu riêng, [kịch bản CLI](../../../tests/no39.cjs) tạo User giả theo mã ngẫu nhiên của lượt. U5 cho 14 đơn, U6 cho ba đơn, U7 cho 11, U8 cho Lead, U9 cho tổng lớn với bảng số ảo của MariaDB. Đặt thêm `NO39_SHOTS=1` nếu chủ động muốn ghi lại ba ảnh minh chứng. Khi bỏ `NO39_T2`, No11 dùng API 18351.
 - Mỗi lượt kết thúc bằng `finally` đóng Chromium, dừng đúng tiến trình con và xóa thư mục tạm đã kiểm đường dẫn, gồm DB riêng, phiên, bản sao API và bản build. Không trỏ cấu hình thật vào DB thử, không tắt FK, không DROP/TRUNCATE bảng. Không chạy song song hai lượt dùng cùng cổng.
 
+- Kiểm tra bổ sung No8 và No2 theo [quy trình integration](../../../tests/ci/run.sh). Chạy `php tests/customer_edit_test.php` và `php tests/admin_users_test.php` từ bản sao `final-api` trỏ vào DB thử `crm_ci`, sau khi xác minh dấu DB và cấu hình Mailpit riêng. Dùng SMTP cổng 11072, HTTP Mailpit 18072 và `CRM_TEST_BASE_URL=http://127.0.0.1:18772/app/controller`. Dọn bản sao và DB sau khi chạy.
+
 ## Kết quả và phần còn lại
 
 | Kiểm tra local | Kết quả |
 |---|---|
-| PHP lint, helper, lịch sử và rollback | 49/49 tệp, 105/105 helper, 29/29 và 3/3 |
+| PHP lint, helper, lịch sử và rollback | 49/49 tệp, 108/108 helper, 29/29 và 3/3 |
 | `npm ci` frontend và `npm ci --prefix tests` | Cả hai mã thoát 0, không đổi lockfile |
-| Node gồm [API](../../../final-frontend/tests/api.test.js) và [component](../../../final-frontend/tests/session-avatar.test.js), `npm run build` | 316/316, 0 bỏ qua, build đạt |
-| Database, [T2](../../../tests/t2/t2.spec.js), No11 | 3/3 bộ SQL, 5/5 T2, 81/81 nhóm No11 gồm kiểm dấu |
-| [No2](../issue-31-no2.md) sau khi ghép #70 | 123/123 kiểm tra PHP trên MySQL 8.4.11 riêng, gồm HTTP Delete, Reset và Mailpit |
+| Node gồm [API](../../../final-frontend/tests/api.test.js) và [component](../../../final-frontend/tests/session-avatar.test.js), `npm run build` | 318/318, 0 bỏ qua, build đạt |
+| Database, [T2](../../../tests/t2/t2.spec.js), No11 | 3/3 bộ SQL, 5/5 T2, 83/83 nhóm No11 gồm kiểm dấu |
+| [No8](../../../final-api/tests/customer_edit_test.php) và [No2](../issue-31-no2.md) | No8 đạt HTTP/SQL. No2 đạt 123/123, gồm Delete, Reset và Mailpit. Dùng bản sao API ở cổng 18772, MariaDB 10.4.32 riêng ở 33472, kiểm dấu CLI và HTTP trước khi ghi |
 | [No12/13](../issue-37-no13/README.md) trên DB mới | 132/132 gộp, gồm kiểm biên nhận khi mất phản hồi sau ghi |
-| `git diff --check`, `git status --short` | Kiểm diff đạt. Đã kiểm phạm vi 19 tệp của PR, gồm mã nguồn, test, sổ tiến độ, biên bản và ba ảnh. |
+| `git diff --check`, `git status --short` | Kiểm diff đạt. Đã kiểm phạm vi 20 tệp của PR, gồm mã nguồn, test, sổ tiến độ, biên bản và ba ảnh. |
 
 Các lượt đầu phát hiện selector No13 đếm cả nhóm lọc và chọn hai link cùng URL khi quay lại No11. Đã tách nhóm lọc khỏi kiểm tra form cũ và kiểm riêng cả mã đơn lẫn Sửa. Ca No9 T2 tìm KH00001 trước khi mở đúng ID vì đơn 1–4 nằm ở trang cuối. Không đổi thứ tự seed hoặc cỡ trang để chạy test.
 
-**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32 và 57–58, 31–39 và 60, 42–51 và 59, 15–22 và 61–81. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong biên bản này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
+**Đối chiếu checkbox #39** · Năm việc triển khai lần lượt có bằng chứng ở ca 3–14 và 23–41, 31–32, 57–58 và 82–83, 31–39 và 60, 42–51 và 59, 15–22 và 61–81. Năm nhóm kiểm thử có kết quả trong KT-02, KT-05 và KT-07 ở trên. Hồ sơ hợp đồng, test, lệnh và bằng chứng nằm trong biên bản này và [sổ tiến độ](../../../PROGRESS.md). Không phát hiện lỗi No11 còn tái hiện trong các ca đã chạy.
 
 **CI và review** · Đã ghép `main` sau [#70](https://github.com/ngynneyu/team_19_no_3/pull/70), giữ kiểm tra phiên cho Admin và User. Xem [Checks của PR #72](https://github.com/ngynneyu/team_19_no_3/pull/72/checks) và [mô tả PR](https://github.com/ngynneyu/team_19_no_3/pull/72) để đối chiếu SHA đầu nhánh với kết quả CI mới nhất. Chờ Hưng review, chưa merge. Giữ các ô T4 và KT dùng chung ở trạng thái mở. Xác minh bằng chứng trên main trước khi đóng #39.

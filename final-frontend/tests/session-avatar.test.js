@@ -2826,6 +2826,35 @@ async function mountNo11(t, api) {
   }
 }
 
+test('No11 dùng mã khách khi tên cũ chỉ có BOM, giữ bảng, tổng và xác nhận xóa', async t => {
+  const response = no11Page()
+  response.data.items[0].customer_name = ' \uFEFF\u00A0'
+  const view = await mountNo11(t, { searchOrders: () => response })
+  assert.match(view.html(), /href="#customer\?id=88"[^>]*>KH00100<\/a>/)
+  assert.match(view.html(), /DH19/)
+  assert.match(view.html(), /1\.100\.000 đ/)
+  let prompt
+  window.confirm = message => { prompt = message; return false }
+  await view.click('Xóa')
+  assert.equal(prompt, 'Bạn có chắc chắn muốn xóa đơn hàng DH10 – KH00100?')
+})
+
+test('No11 vẫn từ chối dòng sai kiểu tên, mã khách hoặc trạng thái thanh toán', async t => {
+  const invalid = [{ customer_name: null }, { customer_code: ' ' }, { payment_status: '1' }, { payment_status: 5 }]
+  let attempt = 0
+  const view = await mountNo11(t, { searchOrders() {
+    const response = no11Page()
+    Object.assign(response.data.items[0], invalid[attempt++])
+    return response
+  } })
+  for (const _ of invalid) {
+    assert.match(view.html(), /Không tải được/)
+    await view.click('Thử lại')
+    await settleNo9()
+  }
+  assert.match(view.html(), /DH10/)
+})
+
 test('No11 giữ bộ lọc đã tìm khi chuyển trang, thử lại và giữ tổng của 11 dòng', async t => {
   const calls = []
   const view = await mountNo11(t, { async searchOrders({ page, product }) {

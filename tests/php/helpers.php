@@ -99,6 +99,11 @@ expectInvalid('q', fn() => search_keyword(['q' => str_repeat('ế', 101)]), 'T�
 expectInvalid('q', fn() => search_keyword(['q' => "\xFF"]), 'Từ chối UTF-8 không hợp lệ');
 
 $customer = ['name' => ' Khách mẫu ', 'customer_type' => 1, 'email' => ' TEST@EXAMPLE.TEST ', 'phone' => '0901.234-567'];
+expectInvalid('name', fn() => customer_input(['name' => "\u{FEFF}"] + $customer), 'No7 từ chối tên chỉ có BOM');
+expectInvalid('name', fn() => customer_input(['code' => 'KH01', 'name' => " \u{FEFF}\u{00A0}"] + $customer, true),
+    'No8 từ chối tên chỉ có BOM xen khoảng trắng');
+expectSame('Nguyễn  An', customer_input(['name' => "\u{FEFF} Nguyễn  An \u{FEFF}"] + $customer)['name'],
+    'No7 bỏ BOM ở hai đầu, giữ khoảng trắng bên trong tên');
 $normalized = customer_input($customer);
 expectSame(['Khách mẫu', 'test@example.test', '0901234567', null, null, null],
     array_map(fn($field) => $normalized[$field], ['name', 'email', 'phone', 'code', 'facebook_url', 'note']),
