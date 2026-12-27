@@ -945,4 +945,54 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   assert.deepEqual(reference(2).totals, seed)
   assert.deepEqual(errors, [])
   pass('No11 tên cũ U+FEFF → mã khách trên link No9 và xác nhận xóa, hủy giữ 48 đơn và ba tổng')
+
+  const blankProduct = '\uFEFF\t\uFEFF'
+  const ordersOfU2 = () => sql('SELECT * FROM orders WHERE user_id=2 ORDER BY id')
+  const originalOrders = ordersOfU2()
+  for (const [screen, route, endpoint] of [
+    ['No12', 'orders/new?customer_id=' + customerId, 'order-create.php'],
+    ['No13', 'orders/edit?id=' + firstOrder.id, 'order-edit.php'],
+  ]) {
+    await page.goto(web + '#' + route)
+    await page.locator('#product_name').fill(blankProduct)
+    if (screen === 'No12') {
+      await page.locator('#quantity').fill('1')
+      await page.locator('#unit_price').fill('100000')
+    }
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().startsWith(api + endpoint) && r.request().method() === 'POST'),
+      button('Xác nhận').click(),
+    ])
+    assert.equal(response.status(), 422)
+    assert.deepEqual((await response.json()).errors, { product_name: 'Hãy nhập tên sản phẩm.' })
+    await expect(page.getByText('Hãy nhập tên sản phẩm.', { exact: true })).toBeVisible()
+    assert.equal(ordersOfU2(), originalOrders)
+    pass(screen + ' BOM + tab + BOM → 422 product_name, giữ nguyên 48 đơn')
+  }
+
+  // Reproduce a legacy product accepted before the No12/13 validation fix.
+  sql('UPDATE orders SET product_name=CONVERT(0xEFBBBF09EFBBBF USING utf8mb4) WHERE user_id=2 AND id=' + firstOrder.id)
+  const legacyProduct = await go(2, seed)
+  assert.equal(legacyProduct.items[0].product_name, blankProduct)
+  await expect(rows.first().locator('[data-label="Sản phẩm"]')).toHaveText('Chưa có tên sản phẩm')
+  await expect(rows.nth(1).locator('[data-label="Sản phẩm"]')).toHaveText(legacy.items[1].product_name)
+  await next(2, '1', seed, 2)
+  await reset(2, '1', seed)
+  await expect(rows.first().locator('[data-label="Sản phẩm"]')).toHaveText('Chưa có tên sản phẩm')
+  pass('No11 sản phẩm cũ có BOM → 10 dòng, liên kết sửa, chuyển trang và bỏ lọc giữ đúng ba tổng')
+
+  const beforeInvalidDelete = ordersOfU2()
+  const customerRows = () => sql('SELECT * FROM customers WHERE user_id=2 ORDER BY id')
+  const beforeCustomers = customerRows()
+  for (const [path, label] of [['customers.php', 'khách hàng'], ['orders.php', 'đơn hàng']]) {
+    for (const id of ['01', 1.5, '2147483648']) {
+      const invalid = await request(ctx, path, 422, { method: 'DELETE', data: { id },
+        headers: { 'X-CSRF-Token': await token(ctx) } })
+      assert.deepEqual(invalid.errors, { id: 'ID ' + label + ' không hợp lệ.' })
+    }
+  }
+  assert.equal(ordersOfU2(), beforeInvalidDelete)
+  assert.equal(customerRows(), beforeCustomers)
+  assert.deepEqual(errors, [])
+  pass('No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi')
 }

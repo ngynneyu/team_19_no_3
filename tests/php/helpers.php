@@ -55,10 +55,11 @@ foreach ([
 expectInvalid('order_date_to', fn() => order_list_filters(['order_date_from' => '2026-02-01',
     'order_date_to' => '2026-01-31']), 'No11 chặn khoảng ngày đảo');
 expectSame(1000000, order_list_filters(['page' => '1000000', 'per_page' => '20'])['page'], 'No11 biên trang');
-foreach ([0, -1, true, 1.5, [], null, '01', '2147483648', '5e2'] as $i => $bad) {
-    expectInvalid('id', fn() => order_delete_id($bad), "No11 chặn ID #$i");
+foreach ([0, -1, true, 1.5, [], null, '01', '2147483648', '5e2', '+1', '1 ', "1\n"] as $i => $bad) {
+    expectInvalid('id', fn() => require_delete_id($bad, 'ID không hợp lệ.'), "No6/11 chặn ID xóa #$i");
 }
-expectSame(2147483647, order_delete_id('2147483647'), 'No11 biên ID');
+expectSame(1, require_delete_id(1, 'ID không hợp lệ.'), 'No6/11 nhận ID xóa dạng số nguyên');
+expectSame(2147483647, require_delete_id('2147483647', 'ID không hợp lệ.'), 'No6/11 biên ID xóa');
 expectSame(['created_from' => '2024-02-29', 'created_to' => '2024-02-29',
     'keyword' => 'Nguyễn', 'types' => ['1', '2'], 'needs_care' => true, 'page' => 2, 'per_page' => 20],
     customer_list_filters(['q' => ' Nguyễn ', 'types' => ['1', '2'], 'created_from' => '2024-02-29',
@@ -155,6 +156,11 @@ foreach ([(string) PHP_INT_MAX, (string) PHP_INT_MIN] as $amount) {
 expectSame(1, $validate(['payment_status' => 2, 'paid_amount' => str_repeat('0', 30) . '1'])['paid_amount'], 'No12/13 bỏ số 0 đầu');
 $name = 'A' . "\u{00A0}" . str_repeat('ế', 198);
 $note = str_repeat('ộ', 1000);
+foreach (["\u{FEFF}", "\u{FEFF}\t\u{FEFF}", "\u{00A0}\u{FEFF}\0\u{3000}"] as $i => $blank) {
+    expectInvalid('product_name', fn() => $validate(['product_name' => $blank]), "No12/13 từ chối tên chỉ có BOM và khoảng trắng #$i");
+}
+expectSame($name, $validate(['product_name' => "\u{FEFF}\t$name\u{3000}\u{FEFF}"])['product_name'],
+    'No12/13 bỏ BOM trước khi kiểm giới hạn 200 ký tự và giữ khoảng trắng bên trong');
 $padded = $validate(['product_name' => "\u{00A0}$name\u{3000}", 'note' => "\t\u{00A0}$note\u{00A0} "]);
 expectSame([$name, $note], [$padded['product_name'], $padded['note']], 'No12/13 cắt khoảng trắng Unicode hai đầu, giữ khoảng trắng giữa');
 foreach (['customer_id' => 2, 'quantity' => true, 'unit_price' => '1.1', 'product_name' => ' ',

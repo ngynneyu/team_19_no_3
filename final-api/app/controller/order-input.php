@@ -58,7 +58,10 @@ function order_input(array $body, callable $ownsCustomer): array
             $errors[$key] = 'Giá trị không hợp lệ.';
             continue;
         }
-        $raw = preg_replace('/\A[\s\x00]+|[\s\x00]+\z/u', '', $raw);
+        $edges = $key === 'product_name'
+            ? '/\A[\s\x00\x{FEFF}]+|[\s\x00\x{FEFF}]+\z/u'
+            : '/\A[\s\x00]+|[\s\x00]+\z/u';
+        $raw = preg_replace($edges, '', $raw);
         if ($key === 'product_name' && $raw === '') {
             $errors[$key] = 'Hãy nhập tên sản phẩm.';
         } elseif (mb_strlen($raw, 'UTF-8') > $limit) {

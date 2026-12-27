@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
                 <td data-label="Khách hàng">
                   <a :href="`#customer?id=${order.customer_id}`" :title="order.customer_code">{{ customerLabel(order) }}</a>
                 </td>
-                <td data-label="Sản phẩm">{{ order.product_name }}</td>
+                <td data-label="Sản phẩm">{{ order.product_name.trim() || 'Chưa có tên sản phẩm' }}</td>
                 <td data-label="Số lượng" class="number">{{ order.quantity }}</td>
                 <td data-label="Thành tiền" class="number">{{ format(order.total_amount) }}</td>
                 <td data-label="Đã thanh toán" class="number">{{ format(order.paid_amount) }}</td>

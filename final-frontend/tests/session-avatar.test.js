@@ -2855,6 +2855,27 @@ test('No11 vẫn từ chối dòng sai kiểu tên, mã khách hoặc trạng th
   assert.match(view.html(), /DH10/)
 })
 
+test('No11 giữ đơn cũ có tên sản phẩm chỉ gồm BOM và tab, các dòng khác và tổng', async t => {
+  const response = no11Page()
+  response.data.items[0].product_name = '\uFEFF\t\uFEFF'
+  const view = await mountNo11(t, { searchOrders: () => response })
+  assert.match(view.html(), /Chưa có tên sản phẩm/)
+  assert.match(view.html(), /#orders\/edit\?id=11/)
+  assert.match(view.html(), /Cà phê/)
+  assert.match(view.html(), /1\.100\.000 đ/)
+})
+
+test('No11 từ chối tên sản phẩm sai kiểu, cho thử lại với tên hợp lệ', async t => {
+  const response = no11Page()
+  response.data.items[0].product_name = null
+  const view = await mountNo11(t, { searchOrders: () => response })
+  assert.match(view.html(), /Không tải được/)
+  response.data.items[0].product_name = 'Trà sen'
+  await view.click('Thử lại')
+  await settleNo9()
+  assert.match(view.html(), /Trà sen/)
+})
+
 test('No11 giữ bộ lọc đã tìm khi chuyển trang, thử lại và giữ tổng của 11 dòng', async t => {
   const calls = []
   const view = await mountNo11(t, { async searchOrders({ page, product }) {

@@ -103,6 +103,8 @@ async function setup() {
   for (const port of ports)
     start(
       'php',
+      // The temporary db.php switches databases immediately after the first marker check.
+      '-d', 'opcache.enable=0',
       '-d',
       'session.save_path="' + tmp.replaceAll('\\', '/') + '"',
       '-S',

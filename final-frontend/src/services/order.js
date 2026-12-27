@@ -44,8 +44,8 @@ function validOrder(row) {
   return positiveInt(row?.id) && positiveInt(row.customer_id) && positiveInt(row.quantity)
     && validDate(row.order_date)
     && typeof row.payment_status === 'number' && Object.hasOwn(paymentStatusLabels, row.payment_status)
-    && typeof row.customer_name === 'string'
-    && ['order_code', 'customer_code', 'product_name'].every(key =>
+    && typeof row.customer_name === 'string' && typeof row.product_name === 'string'
+    && ['order_code', 'customer_code'].every(key =>
       typeof row[key] === 'string' && row[key].trim() !== '')
     && dong(row.unit_price) && dong(row.total_amount) && dong(row.paid_amount)
     && BigInt(row.unit_price) * BigInt(row.quantity) === BigInt(row.total_amount)

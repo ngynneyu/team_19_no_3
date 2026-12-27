@@ -19,6 +19,10 @@ Từ khóa là chuỗi UTF-8, tối đa 100 ký tự mỗi ô theo giới hạn 
 
 No7 và No8 loại khoảng trắng và ký tự BOM (`U+FEFF`) ở hai đầu tên khách trước khi kiểm tra độ dài. Tên rỗng sau bước này trả HTTP 422 với `errors.name`. Nếu tên trong dữ liệu cũ chỉ có khoảng trắng hoặc BOM, No11 dùng `customer_code` làm nhãn liên kết No9 và trong hộp xác nhận xóa. API vẫn trả `customer_name` dạng chuỗi và liên kết vẫn dùng `customer_id`.
 
+No12 và No13 loại khoảng trắng, ký tự NUL và BOM ở hai đầu `product_name` trước khi kiểm tra giới hạn 200 ký tự. Tên rỗng trả HTTP 422 với `errors.product_name`. Với đơn cũ có tên sản phẩm là chuỗi trống sau khi cắt khoảng trắng và BOM, No11 hiển thị “Chưa có tên sản phẩm”. Dữ liệu gốc, liên kết sửa, số dòng và các tổng giữ nguyên. Thiếu trường hoặc sai kiểu vẫn là phản hồi không hợp lệ.
+
+No6 và No11 dùng [cùng quy tắc kiểm tra ID xóa](../../final-api/app/controller/delete-input.php). `id` trong JSON nhận số nguyên 1–2147483647 hoặc chuỗi thập phân tương ứng, không nhận dấu, khoảng trắng hay số 0 ở đầu. ID sai định dạng trả 422 với `errors.id` theo từng màn hình. ID hợp lệ nhưng không tồn tại hoặc khác chủ trả 404.
+
 PHP kiểm tra vai trò và trạng thái, lấy chủ dữ liệu từ phiên và áp dụng quyền cho cả đơn lẫn khách trong phép nối. Các phương thức T2 chỉ gửi những trường đã khai báo. Vai trò trả về dùng để điều hướng giao diện. Kiểm tra quyền truy cập vẫn diễn ra tại PHP.
 
 Đối chiếu phạm vi với [đăng nhập và phiên](https://github.com/ngynneyu/team_19_no_3/issues/6), [đăng xuất](https://github.com/ngynneyu/team_19_no_3/issues/7), [tìm khách](https://github.com/ngynneyu/team_19_no_3/issues/8) và [tìm đơn](https://github.com/ngynneyu/team_19_no_3/issues/9).

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../common/session.php';
 require_once __DIR__ . '/common.php';
+require_once __DIR__ . '/delete-input.php';
 require_once __DIR__ . '/../model/order.php';
 
 function order_list_filters(array $query): array
@@ -61,15 +62,6 @@ function order_list_filters(array $query): array
     return $filters + ['page' => $paging['page'], 'per_page' => $paging['per_page']];
 }
 
-function order_delete_id(mixed $id): int
-{
-    if ((!is_int($id) && !is_string($id)) || !preg_match('/\A[1-9][0-9]{0,9}\z/', (string) $id)
-        || (int) $id > 2147483647) {
-        throw new ApiException(422, 'Vui lòng kiểm tra dữ liệu.', ['id' => 'ID đơn hàng không hợp lệ.']);
-    }
-    return (int) $id;
-}
-
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     $method = require_method(['GET', 'DELETE']);
@@ -91,6 +83,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         && $body['session_marker'] !== public_session_payload($account)['session_marker']) {
         throw new ApiException(409, 'Phiên đăng nhập đã thay đổi.', ['reason' => 'session_changed']);
     }
-    $orders->delete($userId, order_delete_id($body['id'] ?? null));
+    $id = require_delete_id($body['id'] ?? null, 'ID đơn hàng không hợp lệ.');
+    $orders->delete($userId, $id);
     json_response(true, 'Đã xóa đơn hàng.');
 }
