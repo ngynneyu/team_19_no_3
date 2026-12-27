@@ -21,6 +21,14 @@ const fieldErrors = ref({})
 const errorMessage = ref('')
 const actionMessage = ref('')
 const actionType = ref('success')
+const avatarDialog = ref(null)
+const preview = ref(null)
+
+function openAvatar(user) {
+  preview.value = { src: avatarSrcFor(user), name: user.name }
+  avatarDialog.value.showModal()
+}
+
 const failedAvatars = ref({})
 const loadErrorMessage = 'Chưa thể tải danh sách tài khoản user. Vui lòng thử lại.'
 
@@ -85,9 +93,9 @@ function statusBadgeClass(status) {
 
 function confirmTextFor(action, user) {
   if (action === 'lock') return `Bạn có chắc chắn muốn khóa tài khoản ${user.email}?`
-  if (action === 'unlock') return `Bạn có chắc chắn muốn mở khóa tài khoản ${user.email}?`
+  if (action === 'unlock') return `Mở khóa tài khoản ${user.email}?`
   if (action === 'delete') return `Bạn có chắc chắn muốn xóa tài khoản ${user.email}?`
-  return `Bạn có chắc chắn muốn cấp lại mật khẩu mới và gửi qua email ${user.email}?`
+  return `Cấp lại mật khẩu cho ${user.email}? Mật khẩu mới sẽ được gửi qua email.`
 }
 
 async function loadUsers(next = applied.value, { preserveActionMessage = false } = {}) {
@@ -316,13 +324,11 @@ onBeforeUnmount(() => {
               <tr v-for="(user, index) in items" :key="user.id">
                 <td data-label="STT">{{ (page - 1) * applied.perPage + index + 1 }}</td>
                 <td data-label="Avatar">
-                  <img
-                    v-if="avatarSrcFor(user)"
-                    :src="avatarSrcFor(user)"
-                    :alt="`Ảnh đại diện của ${user.name}`"
-                    class="user-avatar"
-                    @error="markAvatarFailed(user)"
-                  />
+                  <button v-if="avatarSrcFor(user)" type="button" class="avatar-trigger"
+                    :aria-label="'Xem ảnh của ' + user.name" @click="openAvatar(user)">
+                    <img :src="avatarSrcFor(user)" :alt="user.name" class="user-avatar"
+                      @error="markAvatarFailed(user)" />
+                  </button>
                   <span v-else class="user-avatar user-avatar--default" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
                       <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z" />
@@ -397,10 +403,28 @@ onBeforeUnmount(() => {
         </nav>
       </template>
     </section>
+    <dialog ref="avatarDialog" aria-labelledby="avatar-title" @close="preview = null"
+      @click.self="avatarDialog.close()">
+      <section v-if="preview">
+        <header>
+          <h2 id="avatar-title">Xem ảnh</h2>
+          <button type="button" aria-label="Đóng ảnh" @click="avatarDialog.close()">×</button>
+        </header>
+        <img :src="preview.src" :alt="preview.name" />
+        <button type="button" @click="avatarDialog.close()">Đóng</button>
+      </section>
+    </dialog>
   </main>
 </template>
 
 <style scoped>
+.avatar-trigger { background: transparent; border: 0; padding: 0; cursor: zoom-in; }
+dialog { border: 0; padding: 0; border-radius: 12px; margin: auto; }
+dialog::backdrop { background: rgb(0 0 0 / 55%); }
+dialog section { display: grid; gap: 16px; padding: 20px; }
+dialog header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+dialog img { max-width: 80vw; max-height: 70vh; object-fit: contain; margin: auto; }
+dialog button { justify-self: end; }
 .search-field input { margin-top: 0; }
 .search-form .reset-filter { flex: initial; display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .search-form input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }

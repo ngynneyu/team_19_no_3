@@ -119,6 +119,19 @@ final class BarrierResetModel extends AdminUserModel
     }
 }
 
+function send_test_reset(string $to, string $name, string $pw): bool
+{
+    return send_password_reset_email($to, $name, $pw, [
+        'host' => getenv('SMTP_HOST') ?: '127.0.0.1',
+        'port' => (int) (getenv('SMTP_PORT') ?: 1025),
+        'encryption' => 'none',
+        'username' => '',
+        'password' => '',
+        'from_address' => 'ci@example.test',
+        'from_name' => 'Quản lý khách hàng (CRM)',
+    ]);
+}
+
 $args = array_slice($argv, 1);
 $mode = $args[0] ?? 'main';
 
@@ -130,9 +143,9 @@ if ($mode === '--worker-reset') {
     $workerId = (int) ($args[3] ?? 0);
     $sentCount = 0;
     $model = new BarrierResetModel($pdo, $barrierDir, $workerId);
-    $ctrl = new AdminUsersController($model, static function () use (&$sentCount): bool {
+    $ctrl = new AdminUsersController($model, static function (string $to, string $name, string $pw) use (&$sentCount): bool {
         $sentCount++;
-        return true;
+        return !getenv('MAILPIT_URL') || send_test_reset($to, $name, $pw);
     });
     try {
         $ctrl->resetPassword($userId);
@@ -155,7 +168,7 @@ if ($mode === '--worker-session') {
         session_id($sessionId);
     }
     if ($step === 'login') {
-        $stmt = $pdo->prepare('SELECT id, email, name, avatar, status FROM users WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, email, name, avatar, status, session_version FROM users WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $userId]);
         $row = $stmt->fetch();
         login_user_session($row, '2026-12-26 10:00');
@@ -194,8 +207,7 @@ function ok(bool $cond, string $label, string $detail = ''): void
 {
     global $assertions;
     if (!$cond) {
-        fwrite(STDERR, "[FAIL] {$label}" . ($detail !== '' ? " ({$detail})" : '') . "\n");
-        exit(1);
+        throw new RuntimeException('[FAIL] ' . $label . ($detail !== '' ? " ({$detail})" : ''));
     }
     $assertions++;
     echo "[PASS] {$label}\n";
@@ -243,6 +255,12 @@ function runSubprocess(array $cmd, array $env): string
 $pdo = admin_users_test_pdo();
 $dbName = verify_test_db_marker($pdo, $expectedMarker);
 
+$http = getenv('CRM_TEST_BASE_URL') !== false && getenv('CRM_TEST_BASE_URL') !== '';
+if ($http) {
+    require_once __DIR__ . '/http_helpers.php';
+    verify_http_marker($expectedMarker);
+}
+$adminId = null;
 $runTag = 't31_' . bin2hex(random_bytes(5));
 $tmpRoot = rtrim(sys_get_temp_dir(), '/\\') . '/crm_admin_users_' . $runTag;
 $avatarDir = $tmpRoot . '/avatar';
@@ -268,7 +286,7 @@ try {
     for ($i = 0; $i < 100; $i++) {
         $pw = generate_temporary_password(10);
         if (strlen($pw) !== 10 || !preg_match('/[A-Z]/', $pw) || !preg_match('/[a-z]/', $pw) || !preg_match('/[0-9]/', $pw)) {
-            ok(false, 'generate_temporary_password generates 10 chars with 3 groups', $pw);
+            ok(false, 'generate_temporary_password generates 10 chars with 3 groups');
         }
     }
     ok(true, 'generate_temporary_password generates 10 chars with upper, lower, digit (100 samples)');
@@ -371,6 +389,7 @@ try {
     ok(!array_key_exists('password', $allFixture['items'][0]), 'Response omits password field');
     ok(!array_key_exists('activation_token', $allFixture['items'][0]), 'Response omits activation_token field');
 
+    ok(!array_key_exists('customer_count', $allFixture['items'][0]), 'No customer counts exposed');
     $page3 = $ctrl->listUsers(['q' => $runTag, 'per_page' => '10', 'page' => '3']);
     same(2, count($page3['items']), 'Page 3 of 22 rows returns 2 rows');
     $per20 = $ctrl->listUsers(['q' => $runTag, 'per_page' => '20', 'page' => '1']);
@@ -403,6 +422,7 @@ try {
     $checkBeforeLock = json_decode(runSubprocess([PHP_BINARY, __FILE__, '--worker-session', 'check-user', $sessionDir, $userSid, '0'], $baseEnv), true, 512, JSON_THROW_ON_ERROR);
     same(true, $checkBeforeLock['authenticated'], 'User session active before lock');
 
+    $idleLogin = json_decode(runSubprocess([PHP_BINARY, __FILE__, '--worker-session', 'login', $sessionDir, '', (string) $activeId], $baseEnv), true, 512, JSON_THROW_ON_ERROR);
     $lockRes = $ctrl->lockUser($activeId);
     same(2, $lockRes['status'], 'Lock transitions user 1 -> 2');
 
@@ -415,6 +435,44 @@ try {
     $checkAfterUnlock = json_decode(runSubprocess([PHP_BINARY, __FILE__, '--worker-session', 'check-user', $sessionDir, $userSid, '0'], $baseEnv), true, 512, JSON_THROW_ON_ERROR);
     same(false, $checkAfterUnlock['authenticated'], 'Unlocked user still must log in again');
 
+    $idleSession = json_decode(runSubprocess([PHP_BINARY, __FILE__, '--worker-session', 'check-user', $sessionDir, $idleLogin['sid'], '0'], $baseEnv), true, 512, JSON_THROW_ON_ERROR);
+    same(false, $idleSession['authenticated'], 'Idle session revoked after lock and unlock');
+
+    if ($http) {
+        $admin = $user = [];
+        $pdo->prepare('INSERT INTO admins (login_id,password) VALUES (?,?)')->execute([$runTag, $oldPasswordHash]);
+        $adminId = (int) $pdo->lastInsertId();
+        $login = static function (array &$cookies, string $identifier, string $password): int {
+            return request('POST', 'login.php', $cookies, compact('identifier', 'password'))[0];
+        };
+        same(200, $login($admin, $runTag, $oldPasswordPlain), 'HTTP Admin login');
+        same(200, $login($user, "{$runTag}.active@example.test", $oldPasswordPlain), 'HTTP User login');
+        $endpoint = 'users.php';
+        $lock = ['action' => 'lock', 'id' => $activeId];
+        same(403, request('GET', $endpoint, $user)[0], 'User GET forbidden');
+        $userToken = request('GET', 'csrf.php', $user)[1]['data']['csrf_token'];
+        same(403, request('POST', $endpoint, $user, $lock, $userToken)[0], 'User POST forbidden');
+        [$status, $list] = request('GET', "users.php?q=$runTag", $admin);
+        same(200, $status, 'Admin GET');
+        same($sqlCountAll, $list['data']['total'], 'HTTP count matches SQL');
+        ok(!array_key_exists('customer_count', $list['data']['items'][0]), 'HTTP omits customer count');
+        foreach ([null, 'wrong'] as $invalid) {
+            [$status, $error] = request('POST', $endpoint, $admin, $lock, $invalid);
+            same(403, $status, 'Missing or wrong CSRF forbidden');
+            same('invalid_csrf', $error['errors']['reason'], 'Rejected by CSRF check');
+        }
+        $csrf = request('GET', 'csrf.php', $admin)[1]['data']['csrf_token'];
+        foreach (['lock' => 2, 'unlock' => 1] as $action => $expected) {
+            $body = ['action' => $action, 'id' => $activeId];
+            same(200, request('POST', $endpoint, $admin, $body, $csrf)[0], "Admin $action");
+            same($expected, (int) $pdo->query("SELECT status FROM users WHERE id=$activeId")->fetchColumn(), "SQL after $action");
+        }
+        same(401, request('GET', 'session.php', $user)[0], 'Idle User must log in again');
+        same(200, request('POST', 'logout.php', $admin)[0], 'Admin logout');
+        same(403, request('GET', $endpoint, $admin)[0], 'GET after logout forbidden');
+        same(403, request('POST', $endpoint, $admin, $lock, $csrf)[0], 'POST after logout forbidden');
+    }
+
     // 7. Delete constraints + avatar cleanup
     expectApiException(fn() => $ctrl->deleteUser($hasCustId), 409, 'Delete user with customer blocked', ADMIN_USER_HAS_CUSTOMERS_MESSAGE);
     same(true, is_file($avatarDir . '/' . $withCustomerAvatar), 'Avatar preserved when delete blocked by customer');
@@ -426,6 +484,13 @@ try {
     same(0, $deletedCheck, 'Empty user deleted from DB');
     same(false, is_file($avatarDir . '/' . $emptyUserAvatar), 'Deleted user avatar file removed');
     same(true, is_file($sentinelFile), 'Sentinel avatar file untouched');
+
+    $blocked = 'blocked.png';
+    mkdir($avatarDir . '/' . $blocked);
+    $blockedId = $seedUser('blocked', 'Avatar cleanup', 1, 0, '2026-12-22 11:00:00', $blocked);
+    $deleted = $ctrl->deleteUser($blockedId);
+    same(true, $deleted['avatar_cleanup_pending'] ?? false, 'Failed file removal reported after commit');
+    same(0, (int) $pdo->query("SELECT COUNT(*) FROM users WHERE id=$blockedId")->fetchColumn(), 'Deletion remains committed');
 
     // 8. Reset password guards, failure rollback + safe error_log
     expectApiException(fn() => $ctrl->resetPassword($activeId), 409, 'Reset user without flag rejected', ADMIN_USER_RESET_ALREADY_HANDLED_MESSAGE);
@@ -452,20 +517,8 @@ try {
     $mailpitUrl = trim((string) (getenv('MAILPIT_URL') ?: ''));
     $issuedPassword = '';
     if ($mailpitUrl !== '') {
-        $smtpHost = trim((string) (getenv('SMTP_HOST') ?: '127.0.0.1'));
-        $smtpPort = (int) (getenv('SMTP_PORT') ?: 1025);
         $targetEmail = "{$runTag}.reset@example.test";
-        $smtpCtrl = new AdminUsersController($model, static function (string $to, string $name, string $pw) use ($smtpHost, $smtpPort): bool {
-            return send_password_reset_email($to, $name, $pw, [
-                'host' => $smtpHost,
-                'port' => $smtpPort,
-                'encryption' => 'none',
-                'username' => '',
-                'password' => '',
-                'from_address' => 'ci@example.test',
-                'from_name' => 'Quản lý khách hàng (CRM)',
-            ]);
-        });
+        $smtpCtrl = new AdminUsersController($model, 'send_test_reset');
         $resetRes = $smtpCtrl->resetPassword($resetId);
         same(0, $resetRes['reset_requested'], 'Retry reset via Mailpit clears flag to 0');
 
@@ -489,6 +542,13 @@ try {
         $textBody = (string) ($detail['Text'] ?? '');
         ok(str_contains($textBody, 'Hồ sơ'), 'Reset email reminds user to change password at Hồ sơ');
         ok(preg_match('/Mật khẩu mới:\s*([A-Za-z0-9]{10})\b/u', $textBody, $match) === 1, 'Reset email contains 10-char password');
+        foreach ([$textBody, strip_tags($detail['HTML'] ?? '')] as $body) {
+            foreach (['Theo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.',
+                'Hãy đăng nhập và đổi mật khẩu ngay tại màn hình Hồ sơ.',
+                'Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.'] as $line) {
+                ok(str_contains($body, $line), 'No2 reset mail template');
+            }
+        }
         $issuedPassword = $match[1];
     } else {
         $stubCtrl = new AdminUsersController($model, static function (string $to, string $name, string $pw) use (&$issuedPassword): bool {
@@ -505,6 +565,12 @@ try {
     same(0, (int) $afterResetRow['reset_requested'], 'DB reset_requested is 0 after commit');
     same(false, password_verify($oldPasswordPlain, (string) $afterResetRow['password']), 'Old password fails after reset');
     same(true, password_verify($issuedPassword, (string) $afterResetRow['password']), 'New password passes password_verify');
+
+    if ($http) {
+        $email = "{$runTag}.reset@example.test";
+        same(401, $login($user, $email, $oldPasswordPlain), 'HTTP rejects old password');
+        same(200, $login($user, $email, $issuedPassword), 'HTTP accepts new password');
+    }
 
     // 10. Two concurrent Admins resetting the same user -> only 1 succeeds and sends 1 mail
     $spec = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
@@ -531,8 +597,22 @@ try {
     same(1, $r0['sent'] + $r1['sent'], 'Concurrent reset sends exactly 1 email');
     ok($r1['wait_ms'] >= 120, "Worker 1 waited on InnoDB FOR UPDATE lock ({$r1['wait_ms']}ms)");
 
+    if ($mailpitUrl !== '') {
+        $inbox = file_get_contents(rtrim($mailpitUrl, '/') . '/api/v1/messages');
+        $count = 0;
+        foreach (json_decode($inbox, true, 512, JSON_THROW_ON_ERROR)['messages'] as $message) {
+            if (in_array("{$runTag}.race@example.test", array_column($message['To'], 'Address'), true)) {
+                $count++;
+            }
+        }
+        same(1, $count, 'Mailpit received one message from concurrent reset workers');
+    }
+
     echo "ALL PASSED: {$assertions} assertions on DB {$dbName}\n";
 } finally {
+    if ($adminId !== null) {
+        $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$adminId]);
+    }
     if ($createdCustomerIds !== []) {
         $ph = implode(',', array_fill(0, count($createdCustomerIds), '?'));
         $pdo->prepare("DELETE FROM customers WHERE id IN ({$ph})")->execute($createdCustomerIds);

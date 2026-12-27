@@ -118,7 +118,7 @@ class AdminUsersController
     /** @var callable(string, string, string): bool */
     private $mailer;
 
-    /** @var callable(string): void */
+    /** @var callable(string): bool */
     private $avatarDeleter;
 
     public function __construct(
@@ -128,9 +128,7 @@ class AdminUsersController
     ) {
         $this->mailer = $mailer ?? static fn(string $to, string $name, string $password): bool
             => send_password_reset_email($to, $name, $password);
-        $this->avatarDeleter = $avatarDeleter ?? static function (string $filename): void {
-            delete_avatar_file($filename);
-        };
+        $this->avatarDeleter = $avatarDeleter ?? 'delete_avatar_file';
     }
 
     public function listUsers(array $query): array
@@ -230,11 +228,11 @@ class AdminUsersController
             throw $error;
         }
 
-        if ($avatarToDelete !== '') {
-            ($this->avatarDeleter)($avatarToDelete);
+        $result = ['id' => $id];
+        if ($avatarToDelete !== '' && ($this->avatarDeleter)($avatarToDelete) === false) {
+            $result['avatar_cleanup_pending'] = true;
         }
-
-        return ['id' => $id];
+        return $result;
     }
 
     public function resetPassword(int $id): array
@@ -282,7 +280,7 @@ class AdminUsersController
             }
 
             $this->model->commit();
-            return ['id' => $id, 'reset_requested' => 0];
+            return ['id' => $id, 'reset_requested' => 0, 'email' => $email];
         } catch (Throwable $error) {
             $tempPassword = '';
             unset($tempPassword);
@@ -315,7 +313,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         json_response(true, 'Đã mở khóa tài khoản.', $controller->unlockUser($id));
     }
     if ($action === 'delete') {
-        json_response(true, 'Đã xóa tài khoản user.', $controller->deleteUser($id));
+        $result = $controller->deleteUser($id);
+        $message = !empty($result['avatar_cleanup_pending'])
+            ? 'Đã xóa tài khoản user. Ảnh đại diện cần được dọn lại.'
+            : 'Đã xóa tài khoản user.';
+        json_response(true, $message, $result);
     }
-    json_response(true, 'Đã cấp lại và gửi mật khẩu mới qua email.', $controller->resetPassword($id));
+    $result = $controller->resetPassword($id);
+    json_response(true, "Đã gửi mật khẩu mới tới {$result['email']}.", $result);
 }

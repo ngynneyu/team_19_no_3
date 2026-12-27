@@ -159,16 +159,25 @@ function is_safe_avatar_filename(string $filename): bool
         && preg_match('/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|gif)$/i', $filename) === 1;
 }
 
-function delete_avatar_file(string $filename): void
+function delete_avatar_file(string $filename): bool
 {
     $trimmed = trim($filename);
     if (!is_safe_avatar_filename($trimmed)) {
-        return;
+        return false;
     }
     $path = avatar_storage_dir() . '/' . $trimmed;
-    if (is_file($path)) {
-        @unlink($path);
+    // A scanner or another reader can briefly hold a Windows file lock.
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        if ($attempt > 0) {
+            usleep(50000);
+        }
+        clearstatcache(true, $path);
+        if (!file_exists($path) || (is_file($path) && @unlink($path))) {
+            return true;
+        }
     }
+    error_log('Avatar cleanup pending, ref=' . hash('sha256', $trimmed));
+    return false;
 }
 
 function temp_avatar_path(string $tempName): ?string

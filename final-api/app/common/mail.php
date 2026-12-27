@@ -330,18 +330,18 @@ function send_password_reset_email(
     $subject = '[Quản lý khách hàng (CRM)] Mật khẩu mới của bạn';
 
     $textBody = "Xin chào {$name},\n"
-        . "Quản trị viên đã cấp lại mật khẩu mới cho tài khoản của bạn:\n"
+        . "Theo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.\n"
         . "Mật khẩu mới: {$newPassword}\n"
-        . "Vui lòng đăng nhập và đổi lại mật khẩu ngay tại mục Hồ sơ.\n"
-        . "Nếu bạn không yêu cầu cấp lại mật khẩu, vui lòng liên hệ Quản trị viên.";
+        . "Hãy đăng nhập và đổi mật khẩu ngay tại màn hình Hồ sơ.\n"
+        . "Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.";
 
     $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $safePassword = htmlspecialchars($newPassword, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $htmlBody = "<p>Xin chào {$safeName},</p>"
-        . '<p>Quản trị viên đã cấp lại mật khẩu mới cho tài khoản của bạn:</p>'
+        . '<p>Theo yêu cầu của bạn, quản trị viên đã cấp lại mật khẩu.</p>'
         . "<p><strong>Mật khẩu mới:</strong> <code>{$safePassword}</code></p>"
-        . '<p>Vui lòng đăng nhập và đổi lại mật khẩu ngay tại mục <strong>Hồ sơ</strong>.</p>'
-        . '<p>Nếu bạn không yêu cầu cấp lại mật khẩu, vui lòng liên hệ Quản trị viên.</p>';
+        . '<p>Hãy đăng nhập và đổi mật khẩu ngay tại màn hình <strong>Hồ sơ</strong>.</p>'
+        . '<p>Nếu bạn không yêu cầu, hãy liên hệ quản trị viên.</p>';
 
     return send_mail($to, $subject, $textBody, $htmlBody, $configOverride);
 }

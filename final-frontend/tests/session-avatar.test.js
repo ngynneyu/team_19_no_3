@@ -30,6 +30,7 @@ const { createApp: createHeadlessApp } = createRenderer({
   createElement(type) {
     return {
       type,
+      options: [],
       props: {},
       children: [],
       parentNode: null,
@@ -224,6 +225,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     render() { return h(deps.CustomerActivities, { customer_id: this.customerId, ...this.$attrs }) },
   })
   if (hash.startsWith('#customers/')) deps.CustomerForm = await load('components/CustomerForm')
+  if (hash === '#users') deps.UserManagement = await load('components/UserManagement')
   const app = createHeadlessApp(await load('App'))
   const root = makeRootContainer()
   t.after(() => {
@@ -3350,4 +3352,39 @@ test('No4 #activate không bị unmount khi logout do sai vai trò đến muộn
   assert.equal(ctx.appState.currentAccount.value, null)
   assert.equal(ctx.win.location.hash, '')
   assert.match(serializeNode(ctx.rootEl), /Đăng nhập/)
+})
+
+test('No2 F5 mất mạng cho thử lại và hủy GET cũ khi Admin đổi sang User', async t => {
+  const list = Promise.withResolvers()
+  const session = Promise.withResolvers()
+  let calls = 0
+  let listSignal
+  const page = await mountNo9(t, {
+    getSession: async () => {
+      calls++
+      if (calls === 1) throw new ApiError('network', { message: 'Offline' })
+      if (calls === 2) return { data: { role: 'admin', login_id: 'test' } }
+      return session.promise
+    },
+    searchUsers: ({ signal }) => {
+      listSignal = signal
+      return list.promise
+    },
+  }, '#users')
+  assert.doesNotMatch(page.html(), /class="login-form"/)
+  const retry = findNode(page.root, node => node.type === 'button' && serializeNode(node).includes('Thử lại'))
+  await retry.props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /Quản lý user/)
+  const changed = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'user' })
+  await settleNo9()
+  assert.equal(listSignal.aborted, true)
+  const row = { id: 1, name: 'OldAdminRow', email: 'old@example.test', status: 1, reset_requested: 0, created: '2026' }
+  list.resolve({ data: { items: [row], total: 1, page: 1, per_page: 10 } })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /OldAdminRow/)
+  session.resolve(userSession)
+  await changed
+  assert.equal(calls, 3)
+  assert.doesNotMatch(page.html(), /OldAdminRow|Quản lý user/)
 })

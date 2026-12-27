@@ -86,7 +86,12 @@ if [[ "$suite" == integration ]]; then
     file="$api/tests/${suite_name}_test.php"
     echo "Running ${file#"$api"/}"
     test -s "$file"
-    CRM_RUN_DB_TESTS=1 CRM_TEST_DB_MARKER="$marker" php "$file" | tee "$work/integration.txt"
+    (
+      if [[ "$suite_name" == admin_users ]]; then
+        export CRM_TEST_BASE_URL=http://127.0.0.1:8000/app/controller
+      fi
+      CRM_RUN_DB_TESTS=1 CRM_TEST_DB_MARKER="$marker" php "$file"
+    ) | tee "$work/integration.txt"
     case "$suite_name" in
       auth_session) minimum=11 ;;
       logout_home) minimum=6 ;;

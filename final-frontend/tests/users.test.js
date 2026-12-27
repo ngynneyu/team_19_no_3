@@ -202,9 +202,9 @@ test('UserManagement hủy hộp thoại xác nhận giữ nguyên danh sách v�
   assert.equal(mutateCalls, 0)
   assert.equal(page.confirms.length, 4)
   assert.match(page.confirms[0], /active@example\.test/)
-  assert.match(page.confirms[1], /locked@example\.test/)
+  assert.equal(page.confirms[1], 'Mở khóa tài khoản locked@example.test?')
   assert.match(page.confirms[2], /pending@example\.test/)
-  assert.match(page.confirms[3], /active@example\.test/)
+  assert.equal(page.confirms[3], 'Cấp lại mật khẩu cho active@example.test? Mật khẩu mới sẽ được gửi qua email.')
 })
 
 test('UserManagement gửi CSRF, giữ thông báo thành công khi tải lại và hiện lỗi 409/502', async (t) => {

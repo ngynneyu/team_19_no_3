@@ -74,8 +74,7 @@ class AdminUserModel
                     u.status,
                     u.reset_requested,
                     DATE_FORMAT(u.reset_requested_at, '%Y-%m-%d %H:%i') AS reset_requested_at,
-                    DATE_FORMAT(u.created, '%Y-%m-%d %H:%i') AS created,
-                    (SELECT COUNT(*) FROM customers c WHERE c.user_id = u.id) AS customer_count
+                    DATE_FORMAT(u.created, '%Y-%m-%d %H:%i') AS created
                  FROM users u
                  {$where}
                  ORDER BY u.created DESC, u.id DESC
@@ -109,7 +108,6 @@ class AdminUserModel
                 'reset_requested' => (int) $row['reset_requested'],
                 'reset_requested_at' => $row['reset_requested_at'] !== null ? (string) $row['reset_requested_at'] : null,
                 'created' => (string) $row['created'],
-                'customer_count' => (int) $row['customer_count'],
             ];
         }
 
@@ -134,8 +132,11 @@ class AdminUserModel
     public function updateStatusConditionally(int $id, int $expectedStatus, int $nextStatus): int
     {
         $stmt = $this->db->prepare(
-            'UPDATE users SET status = :next_status WHERE id = :id AND status = :expected_status'
+            'UPDATE users
+             SET session_version = session_version + :revoke, status = :next_status
+             WHERE id = :id AND status = :expected_status'
         );
+        $stmt->bindValue('revoke', (int) ($nextStatus === 2), PDO::PARAM_INT);
         $stmt->bindValue('next_status', $nextStatus, PDO::PARAM_INT);
         $stmt->bindValue('id', $id, PDO::PARAM_INT);
         $stmt->bindValue('expected_status', $expectedStatus, PDO::PARAM_INT);
