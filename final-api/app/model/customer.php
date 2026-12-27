@@ -115,6 +115,50 @@ class CustomerModel
         }
     }
 
+    public function detail(int $userId, int $id): array
+    {
+        // Use the same read snapshot for the customer, totals and order rows.
+        $this->db->beginTransaction();
+        try {
+            $query = $this->db->prepare(
+                'SELECT id, code, name, customer_type, email, phone, facebook_url, note, created, converted_at
+                 FROM customers WHERE user_id = ? AND id = ?'
+            );
+            $query->execute([$userId, $id]);
+            $customer = $query->fetch();
+            if ($customer === false) {
+                throw new ApiException(404, 'Không tìm thấy khách hàng.');
+            }
+
+            // Keep care history on its own query so it cannot multiply the amounts.
+            $query = $this->db->prepare(
+                'SELECT order_count, revenue, paid, revenue - paid AS outstanding
+                 FROM (
+                    SELECT COUNT(CASE WHEN payment_status <> 4 THEN 1 END) AS order_count,
+                           COALESCE(SUM(CASE WHEN payment_status <> 4 THEN total_amount ELSE 0 END), 0) AS revenue,
+                           COALESCE(SUM(paid_amount), 0) AS paid
+                    FROM orders WHERE user_id = ? AND customer_id = ?
+                 ) AS totals'
+            );
+            $query->execute([$userId, $id]);
+            $totals = $query->fetch();
+            $query = $this->db->prepare(
+                'SELECT id, order_code, order_date, product_name, quantity, total_amount, paid_amount, payment_status
+                 FROM orders WHERE user_id = ? AND customer_id = ?
+                 ORDER BY order_date DESC, id DESC'
+            );
+            $query->execute([$userId, $id]);
+            $orders = $query->fetchAll();
+            $this->db->commit();
+            return ['customer' => $customer, 'totals' => $totals, 'orders' => $orders];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
     public function findForEdit(int $userId, int $id, bool $lock = false): array
     {
         $statement = $this->db->prepare(

@@ -7,6 +7,7 @@ import ActivityForm from './ActivityForm.vue'
 const props = defineProps({
   customer_id: { type: [Number, null], required: true },
   creating: Boolean,
+  embedded: Boolean,
   showCards: { type: Boolean, default: true },
 })
 const emit = defineEmits(['access-denied', 'not-found', 'ready', 'invalidated', 'synced'])
@@ -134,11 +135,6 @@ async function refresh(method = 'GET', fields = {}) {
         : 'Chưa xóa. Vui lòng kiểm tra lịch sử và xác nhận xóa lại nếu cần.'
     }
     pendingDeleteId = null
-    if (!props.creating) {
-      emit('synced', {
-        customer_id, last_activity_at: data.last_activity_at, next_contact_at: data.next_contact_at,
-      })
-    }
   } catch (error) {
     if (signal.aborted) return
     const status = error.kind === 'http' ? error.status : null
@@ -168,6 +164,15 @@ function remove(item) {
   }
 }
 
+// Refresh No9's cards on a new history snapshot or a server date change.
+watch([history, () => props.embedded ? now.value.slice(0, 10) : null], ([data, today]) => {
+  if (props.creating || !data || data.customer_id !== props.customer_id) return
+  emit('synced', {
+    customer_id: data.customer_id, last_activity_at: data.last_activity_at, next_contact_at: data.next_contact_at,
+    ...(props.embedded ? { today } : {}),
+  })
+})
+
 watch(() => props.customer_id, () => {
   pendingDeleteId = null
   deleteRolledBack.value = false
@@ -181,7 +186,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="activities" aria-label="Chăm sóc khách hàng">
-    <a class="back-link" :href="creating ? '#customer?id=' + customer_id : '#customers'">
+    <a v-if="!embedded" class="back-link" :href="creating ? '#customer?id=' + customer_id : '#customers'">
       <span class="icon i-arrow-left" aria-hidden="true"></span>
       {{ creating ? 'Lịch sử chăm sóc' : 'Danh sách khách hàng' }}
     </a>
@@ -190,8 +195,14 @@ onBeforeUnmount(() => {
       {{ message }}
       <button v-if="deleteRolledBack || !history?.csrf_token" type="button" @click="refresh()">Thử lại</button>
     </div>
+    <header v-if="embedded" class="page-header">
+      <h2>Lịch sử chăm sóc</h2>
+      <a v-if="history?.csrf_token && !busy && !deleteRolledBack" class="button primary" :href="'#activity-new?customer_id=' + customer_id">
+        <span class="icon i-plus" aria-hidden="true"></span>Thêm chăm sóc
+      </a>
+    </header>
     <template v-if="history">
-      <header class="page-header">
+      <header v-if="!embedded" class="page-header">
         <div>
           <h1>{{ creating ? 'Thêm chăm sóc' : 'Lịch sử chăm sóc' }}</h1>
           <p>{{ history.code }} · {{ history.name }}</p>
