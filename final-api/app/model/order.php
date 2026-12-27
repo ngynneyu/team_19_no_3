@@ -177,13 +177,20 @@ class OrderModel
         return $query->fetch() ?: throw new ApiException(404, 'Không tìm thấy đơn hàng.');
     }
 
-    public function update(int $userId, int $id, array $values): array
+    public function update(int $userId, int $id, array $values, ?array $original): array
     {
         $this->db->beginTransaction();
         try {
             // Same lock order as creation, then re-read the target under lock.
             $this->lockParticipants($userId, $values['customer_id']);
             $order = $this->forEdit($userId, $id, true);
+            // Compare the server-side snapshot under the same lock as the write.
+            // Forms opened before this check was deployed must also be reopened.
+            if ($order !== $original) {
+                throw new ApiException(409, 'Đơn hàng đã thay đổi. Bản nháp chưa được lưu. Hãy sao chép nội dung cần giữ trước khi tải bản mới nhất.', [
+                    'reason' => 'order_changed',
+                ]);
+            }
             $update = $this->db->prepare('UPDATE orders SET customer_id = :customer_id,
                 order_date = :order_date, product_name = :product_name, quantity = :quantity,
                 unit_price = :unit_price, total_amount = :total_amount, payment_status = :payment_status,

@@ -27,7 +27,7 @@ Xem [tiến độ nhóm](../PROGRESS.md) để biết trạng thái từng issue
 
 | Mốc | Người chủ trì | Bàn giao |
 |---|---|---|
-| [T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) · 03/01/2027 | Hưng cùng nhóm | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) Bản ghép, SQL, checklist và lỗi còn lại · [Sơ đồ T4](../PROGRESS.md#phụ-thuộc-khi-ghép-t4) |
+| [T4](https://github.com/ngynneyu/team_19_no_3/milestone/2) · 03/01/2027 | Hưng cùng nhóm | [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) Bản ghép, SQL, checklist và lỗi còn lại · [Uyên (C) · SQL, No9, No11–13 và kiểm chéo Vinh](testing/issue-40-uyen/README.md) · [Sơ đồ T4](../PROGRESS.md#phụ-thuộc-khi-ghép-t4) |
 
 ## Nghiệm thu T2
 

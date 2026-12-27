@@ -17,6 +17,7 @@ const receipt = ref(null)
 const errors = ref({})
 const pending = ref(false)
 const refreshing = ref(false)
+const conflict = ref(false)
 const message = ref('')
 const controller = new AbortController()
 const { signal } = controller
@@ -58,7 +59,7 @@ async function refreshForm() {
 }
 
 async function request(action) {
-  if (pending.value || receipt.value) return
+  if (pending.value || receipt.value || (conflict.value && action !== 'open')) return
   pending.value = true
   errors.value = {}
   message.value = ''
@@ -67,6 +68,8 @@ async function request(action) {
       const { data } = await api.openOrderForm({ orderId: props.orderId, customerId: props.customerId, signal })
       if (signal.aborted) return
       context.value = data
+      conflict.value = false
+      preview.value = null
       const order = data.order
       draft.value = editing ? {
         customer_id: String(order.customer_id),
@@ -115,6 +118,9 @@ async function request(action) {
     } else if (status === 422 && context.value) {
       errors.value = error.errors
       preview.value = null
+    } else if (editing && status === 409 && error.errors?.reason === 'order_changed') {
+      conflict.value = true
+      message.value = error.message
     } else if (status === 409) {
       message.value = error.message
       preview.value = null
@@ -166,7 +172,10 @@ onBeforeUnmount(() => controller.abort())
       <form v-else novalidate @submit.prevent="request(preview ? saveAction : 'validate')">
         <fieldset :disabled="pending">
           <OrderForm v-model="draft" :customers="context.customers" :preview="preview" :errors="errors" />
-          <footer>
+          <footer v-if="conflict">
+            <button type="button" @click="request('open')">{{ pending ? 'Đang tải…' : 'Tải bản mới nhất' }}</button>
+          </footer>
+          <footer v-else>
             <button
               v-if="preview"
               type="button"

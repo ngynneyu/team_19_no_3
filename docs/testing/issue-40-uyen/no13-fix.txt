@@ -1,0 +1,26 @@
+27/12/2026 +07 · 6475721 + sửa No13 local · Chromium → Vue → PHP → MariaDB
+Trước sửa · bộ mới trên mã main · Edit-tabs FAIL · tab 2 nhận 200, mong đợi 409.
+Lượt thử đầu sau sửa nhận 409, bộ thử đọc nhầm output trước khi input tải xong. Đã chờ input#paid_amount và chạy lại từ DB mới.
+PHP lint 50/50, helpers 116/116, customer_activity 29/29, customer_activity_model 3/3. Node 320/320, build đạt.
+
+NO40
+START 2026-12-27 21:38:41 156.0.8078.4 http://127.0.0.1:5173/ http://127.0.0.1:18351/app/controller/
+21:38:57 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, draft=70000, reload 60000, confirm again 200, both F5=70000, B unchanged
+NO40 68 passed
+CLEAN 21:39:32 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+NO37
+PASS 94 C status 4 paid 0, replay did not overwrite, stamp 2	2026-12-27 21:40:08
+PASS 95 C status 1 paid 0, replay did not overwrite, stamp 2	2026-12-27 21:40:08
+PASS 96 C stale edit 409, fresh forced conversion error 500 SQL unchanged 52	2026-12-27	<b>No37</b>	2	100000	200000	1	0	NULL target 1	NULL
+PASS 97 C target 53 converted 2	2026-12-27 21:40:12 old 2	2026-12-27 21:40:08
+PASS 109 C invalid ID no-store, deleted order 404, saved receipt after customer/order deletion 200, changes 409, CSRF 403, SQL 0
+PASS 132 No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0
+132/132 passed, Chromium 156.0.8078.4
+Removed private instance, sessions and test build
+
+NO39
+  5 passed (14.5s)
+87/87 passed, Chromium 156.0.8078.4
+Removed private instance, sessions and test build
