@@ -2431,6 +2431,77 @@ for (const mode of ['same', 'changed', 'offline', 'expired']) {
   })
 }
 
+for (const [label, marker] of [
+  ['thiếu', undefined], ['ngắn', 'bad'], ['không phải hex', 'g'.repeat(32)], ['sai kiểu', ['a'.repeat(32)]],
+]) {
+  test('No11 không tự đồng bộ khi marker danh sách ' + label, async t => {
+    let checks = 0
+    let reads = 0
+    const page = await mountNo9(t, {
+      getSession: () => { checks++; return orderSession('a') },
+      searchOrders() {
+        const result = no11Page()
+        if (++reads === 1) result.data.session_marker = marker
+        return result
+      },
+    }, '#orders', createWindowStub(), false, true)
+    assert.deepEqual([checks, reads], [1, 1])
+    assert.doesNotMatch(page.html(), /DH10|order-totals/)
+    const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
+    await retry.props.onClick()
+    await settleNo9()
+    assert.deepEqual([checks, reads], [1, 2])
+    assert.match(page.html(), /DH10/)
+  })
+}
+
+test('No11 dừng sau một lần đồng bộ khi marker liên tục lệch, thử lại rồi vẫn nhận đổi phiên mới', async t => {
+  let checks = 0
+  let reads = 0
+  let owner = 'a'
+  let stale = true
+  const page = await mountNo9(t, {
+    getSession() {
+      checks++
+      return orderSession(owner)
+    },
+    searchOrders() {
+      // Bound the mock even if a regression causes repeated remounts.
+      if (++reads > 6) throw new Error('Too many automatic reads')
+      return no11Page(1, stale ? 'b' : owner)
+    },
+  }, '#orders', createWindowStub(), false, true)
+  await settleNo9()
+  assert.deepEqual([checks, reads], [2, 2])
+  assert.doesNotMatch(page.html(), /DH10|order-totals|Đang tải/)
+  stale = false
+  const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
+  await retry.props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /DH10/)
+  assert.equal(reads, 3)
+  const beforeSwitch = checks
+  owner = 'c'
+  await findNode(page.root, n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  assert.deepEqual([checks, reads], [beforeSwitch + 1, 5])
+  assert.match(page.html(), /DH10/)
+})
+
+test('No11 không hiển thị đơn khi cả hai API trả cùng marker sai định dạng', async t => {
+  let valid = false
+  const page = await mountNo9(t, {
+    getSession: () => orderSession(valid ? 'a' : 'z'),
+    searchOrders: () => no11Page(1, valid ? 'a' : 'z'),
+  }, '#orders', createWindowStub(), false, true)
+  assert.doesNotMatch(page.html(), /DH10|order-totals/)
+  valid = true
+  const retry = findNode(page.root, n => n.type === 'button' && serializeNode(n).includes('Thử lại'))
+  await retry.props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /DH10/)
+})
+
 async function mountNo11(t, api) {
   const component = await loadSfcComponent(
     fileURLToPath(new URL('../src/components/OrderList.vue', import.meta.url)), 'no11', {

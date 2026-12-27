@@ -4,7 +4,7 @@ import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPag
 import { api } from '../services/api.js'
 
 const props = defineProps({ sessionMarker: { type: String, required: true } })
-const emit = defineEmits(['access-denied', 'session-changed', 'recheck-session'])
+const emit = defineEmits(['access-denied', 'session-changed', 'session-confirmed', 'invalid-session', 'recheck-session'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
 const draft = ref(blank())
 const applied = ref({ ...blank(), page: 1, per_page: 10 })
@@ -37,7 +37,15 @@ function denied(error, method) {
   return true
 }
 
+function validMarker(value) {
+  return typeof value === 'string' && /^[0-9a-f]{32}$/i.test(value)
+}
+
 async function load(query = applied.value) {
+  if (!validMarker(props.sessionMarker)) {
+    emit('invalid-session')
+    return
+  }
   activeRead?.abort()
   const request = new AbortController()
   activeRead = request
@@ -50,7 +58,7 @@ async function load(query = applied.value) {
     const { data } = await api.searchOrders({ ...query, signal: request.signal })
     if (request.signal.aborted) return
     // A cookie switch can happen without focus or storage events.
-    if (!props.sessionMarker || !data?.session_marker) throw new Error('Missing session marker')
+    if (!validMarker(data?.session_marker)) throw new Error('Invalid session marker')
     if (data.session_marker !== props.sessionMarker) {
       emit('session-changed')
       return
@@ -58,6 +66,7 @@ async function load(query = applied.value) {
     if (!validOrderPage(data, query)) throw new Error('Invalid order list')
     applied.value = { ...query, page: data.page }
     result.value = data
+    emit('session-confirmed')
   } catch (error) {
     if (request.signal.aborted || denied(error, 'GET')) return
     if (orderErrorStatus(error) === 422) {

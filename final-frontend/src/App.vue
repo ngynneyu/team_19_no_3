@@ -72,6 +72,7 @@ const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
 const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
+const orderResyncPending = ref(false)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
 const canPreserveSession = computed(() => isOrderRoute.value || (currentRoute.value === 'users' && isAdmin.value))
@@ -432,7 +433,10 @@ async function updateRoute() {
   currentRoute.value = parsed.route
   recordId.value = id
   customerMissing.value = false
-  if (changed) initialActivityPending.value = isActivityRoute.value
+  if (changed) {
+    initialActivityPending.value = isActivityRoute.value
+    orderResyncPending.value = false
+  }
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
   }
@@ -489,6 +493,20 @@ function customerNotFound() {
   window.history.replaceState(null, '', '#customers')
   customerMissing.value = true
   bannerMessage.value = ''
+}
+
+function showOrderSessionRetry() {
+  invalidatePendingSessionChecks()
+  orderResyncPending.value = false
+  currentAccount.value = null
+  formSessionState.value = 'failed'
+}
+
+function handleOrderSessionChange() {
+  // Checking the session remounts OrderList, so the retry limit must live here.
+  if (orderResyncPending.value) return showOrderSessionRetry()
+  orderResyncPending.value = true
+  return fetchCurrentSession(true)
 }
 
 function handleAccessDenied(message, reason) {
@@ -923,7 +941,9 @@ onBeforeUnmount(() => {
         :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
           :session-marker="currentAccount.session_marker"
-          @session-changed="fetchCurrentSession(true)"
+          @session-changed="handleOrderSessionChange"
+          @session-confirmed="orderResyncPending = false"
+          @invalid-session="showOrderSessionRetry"
           @recheck-session="recheckFormSession"
           @access-denied="handleAccessDenied" />
         <OrderCreate v-else-if="formSessionState === 'ready'"

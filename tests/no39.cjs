@@ -747,4 +747,35 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await expect(page.locator('table, .order-totals, .search-form')).toHaveCount(0)
   pass('GET HTTP 403 có code JSON 401 → về đăng nhập, ẩn danh sách')
   assert.deepEqual(errors, [])
+
+  await page.goto('about:blank')
+  const originalPage = await go(1, seed)
+  const staleMarker = originalPage.session_marker === 'b'.repeat(32) ? 'c'.repeat(32) : 'b'.repeat(32)
+  for (const [label, marker, expectedReads] of [
+    ['sai định dạng', 'not-hex', 1],
+    ['liên tục khác phiên', staleMarker, 2],
+  ]) {
+    let checks = 0
+    const countSession = req => { if (req.url() === api + 'session.php') checks++ }
+    page.on('request', countSession)
+    const beforeReads = calls.reads
+    try {
+      // Limit the mock so a broken retry guard cannot keep the test running.
+      await page.route(orders + '*', route => route.fulfill({ headers, json: {
+        success: true, code: 200, message: 'OK', errors: {}, data: { ...originalPage, session_marker: marker },
+      } }), { times: expectedReads })
+      await button('Tìm kiếm').click()
+      await expect(button('Thử lại')).toBeVisible()
+      await expect(page.locator('table, .order-totals, .result-count')).toHaveCount(0)
+      assert.equal(checks, expectedReads - 1)
+      assert.equal(calls.reads - beforeReads, expectedReads)
+      await view(() => button('Thử lại').click(), 1, '1', seed)
+      await checkOwner(1)
+      assert.equal(calls.reads - beforeReads, expectedReads + 1)
+    } finally {
+      page.off('request', countSession)
+    }
+    pass('Marker ' + label + ' → dừng sau ' + expectedReads + ' GET, thử lại thủ công đúng chủ')
+  }
+  assert.deepEqual(errors, [])
 }
