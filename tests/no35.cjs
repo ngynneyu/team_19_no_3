@@ -118,10 +118,23 @@ async function setup() {
       '-t',
       root,
     )
-  await wait(500)
   async function verify(name) {
     for (const port of ports) {
-      const marker = await (await fetch('http://' + bind + ':' + port + '/marker.php')).json()
+      // Windows can take longer than 500 ms to bind on cold start.
+      // Only retry a refused connection. Never retry a response from the wrong DB.
+      const url = 'http://' + bind + ':' + port + '/marker.php'
+      let response
+      for (let attempt = 0; ; attempt++) {
+        try {
+          response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+          break
+        } catch (error) {
+          if (error.cause?.code !== 'ECONNREFUSED' || attempt >= 40) throw error
+          await wait(250)
+        }
+      }
+      assert.equal(response.status, 200)
+      const marker = await response.json()
       assert.equal(path.resolve(marker[0]), data)
       assert.equal(marker[1], name)
       assert.equal(Number(marker[2]), 33355)
