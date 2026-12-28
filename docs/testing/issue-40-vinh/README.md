@@ -19,6 +19,12 @@
 | KT-01/02 · Phiên và quyền | Guest, Admin sai vai trò, logout, khóa/mở khóa, hai User trùng mã và đổi ID khi kiểm đọc/ghi. | `403 session_required` hoặc `wrong_role` đúng ngữ cảnh. ID khác chủ xử lý như không tồn tại, SQL trước/sau giống nhau. Sau khi được mở khóa, hai phiên cũ vẫn bị từ chối; đăng nhập mới thành công. `P-guest/admin/logout`, `P-1/25`, `P-lock`. |
 | Client API chung | Kiểm cookie, CSRF, mã hóa từ khóa, lỗi theo trường và phản hồi bất thường. | **32/32** khi chạy riêng [api.test.js](../../../final-frontend/tests/api.test.js), nằm trong 320 ca Vue. Giữ mã HTTP và lỗi theo trường, phân biệt phản hồi sai định dạng với ngắt luồng sau header, truyền lại `AbortError`. Cùng hostname ở lượt Vue/HTTP. |
 
+### KT-05 · Kết quả theo máy
+
+- **Vinh · `974a72f`.** `B7-parallel` tạo đồng thời hai khách. `Edit-tabs` và `Edit-parallel` kiểm hai phiên sửa cùng một đơn. `J2/J3` kiểm đơn thu một phần 50.000 đ, sửa thành 75.000 đ, hai đầu vào không hợp lệ và số tiền sau lưu. [Log tạo khách và sửa cùng đơn](results.txt#L51-L69) · [Log J2/J3](results.txt#L75-L77)
+- **Uyên · No12/13 trên `6475721`.** Hai phiên tạo hai đơn nhận mã `DH000052` và `DH000053` ở ca 61. Các ca 9 và 80 gửi thành tiền do client tự đặt, PHP tính lại 200.000 đ từ số lượng và đơn giá, SQL khớp. Với tổng 200.000 đ, ca 43–48 trả `422` cho số thu để trống, 0, số lẻ, bằng tổng hoặc vượt tổng, và ca tổng bằng 0. [Hai đơn đồng thời](../issue-40-uyen/regression.txt#L189-L191) · [Tính lại thành tiền](../issue-40-uyen/regression.txt#L135-L138) · [Tính lại khi sửa](../issue-40-uyen/regression.txt#L207-L211) · [Biên thu một phần](../issue-40-uyen/regression.txt#L171-L176)
+- **Uyên · bản sửa No13 `99cb368`.** Lượt NO40 đạt **74/74** trên máy Uyên. Lượt máy Vinh ở SHA nền `974a72f` đạt **69/69**. [Log bản sửa No13 ở PR #74](https://github.com/ngynneyu/team_19_no_3/blob/99cb3680d2ceb0855ba6c9208ac4b683f8436af4/docs/testing/issue-40-uyen/review-2812.txt)
+
 ## Kiểm chéo phần A · No1–4
 
 | Việc của Hưng | Luồng đã chạy trên máy Vinh | Kết quả |
