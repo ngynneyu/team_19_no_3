@@ -9,7 +9,9 @@ function open_order_form(array $data, int $userId, ?int $orderId = null): never
     $key = $orderId === null ? 'order_forms' : 'order_edits';
     $formId = bin2hex(random_bytes(16));
     $forms = array_slice($_SESSION[$key] ?? [], -19, null, true);
-    $forms[$formId] = $orderId === null ? [] : ['user_id' => $userId, 'id' => $orderId];
+    $forms[$formId] = $orderId === null ? [] : [
+        'user_id' => $userId, 'id' => $orderId, 'original' => $data['order'],
+    ];
     $_SESSION[$key] = $forms;
     json_response(true, 'Đã mở biểu mẫu.', $data + [
         'form_id' => $formId, 'csrf_token' => csrf_token(),
@@ -64,7 +66,7 @@ function handle_order_form(string $method, OrderModel $orders, int $userId, ?int
             throw new ApiException(409, 'Vui lòng xác nhận lại thông tin đơn hàng.', ['reason' => 'confirmation_changed']);
         }
         $form['result'] = $editing
-            ? $orders->update($userId, $orderId, $values)
+            ? $orders->update($userId, $orderId, $values, $form['original'] ?? null)
             : $orders->create($userId, $values);
     }
     if ($editing) {

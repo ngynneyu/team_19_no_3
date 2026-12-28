@@ -9,9 +9,10 @@ const { setTimeout: wait } = require('node:timers/promises')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'no35-'))
 const data = path.join(tmp, 'data')
 const bin = process.env.MARIADB_BIN || 'D:/xampp/mysql/bin'
+const no40 = process.env.NO40 === '1'
 const no39 = process.env.NO39 === '1'
 const withT2 = no39 && process.env.NO39_T2 === '1'
-const host = no39 || process.env.NO35_IPV4 === '1' ? '127.0.0.1' : 'localhost'
+const host = no40 || no39 || process.env.NO35_IPV4 === '1' ? '127.0.0.1' : 'localhost'
 const bind = host === 'localhost' ? '[::1]' : host
 const web = 'http://' + host + ':5173/'
 const ports = [withT2 ? 8000 : 18351, 18352]
@@ -43,7 +44,7 @@ const cli = [
   '--raw',
   '--default-character-set=utf8mb4',
 ]
-const sql = (q) => run(bin + '/mysql.exe', [...cli, 'test35'], q)
+const sql = (q) => run(bin + '/mysql.exe', [...cli, '--abort-source-on-error', 'test35'], q)
 function pass(label) {
   console.log('PASS', ++checks, label)
 }
@@ -87,6 +88,7 @@ async function setup() {
     }
   }
   assert.equal(maria.exitCode, null)
+  assert.equal(run(bin + '/mysql.exe', cli, 'SELECT @@port,@@foreign_key_checks'), '33355\t1')
   const root = path.join(tmp, 'api')
   const app = path.join(root, 'app')
   fs.cpSync('final-api/app', app, { recursive: true })
@@ -98,13 +100,17 @@ async function setup() {
   configure('information_schema')
   fs.writeFileSync(
     path.join(root, 'marker.php'),
-    `<?php require __DIR__.'/app/common/db.php'; if(!is_dir(session_save_path())) exit(json_encode([session_save_path()])); echo json_encode(db()->query('SELECT @@datadir, DATABASE()')->fetch(PDO::FETCH_NUM));`,
+    `<?php
+    require __DIR__.'/app/common/db.php';
+    if (!is_dir(session_save_path())) exit('[]');
+    $info = db()->query('SELECT @@datadir, DATABASE(), @@port, @@foreign_key_checks')->fetch(PDO::FETCH_NUM);
+    echo json_encode([...$info, PHP_VERSION, date_default_timezone_get()]);`,
   )
   for (const port of ports)
     start(
       'php',
       // The temporary db.php switches databases immediately after the first marker check.
-      '-d', 'opcache.enable=0',
+      '-d', 'opcache.enable=0', '-d', 'date.timezone=Asia/Ho_Chi_Minh',
       '-d',
       'session.save_path="' + tmp.replaceAll('\\', '/') + '"',
       '-S',
@@ -112,32 +118,57 @@ async function setup() {
       '-t',
       root,
     )
-  await wait(500)
   async function verify(name) {
     for (const port of ports) {
-      const marker = await (await fetch('http://' + bind + ':' + port + '/marker.php')).json()
+      // Windows can take longer than 500 ms to bind on cold start.
+      // Only retry a refused connection. Never retry a response from the wrong DB.
+      const url = 'http://' + bind + ':' + port + '/marker.php'
+      let response
+      for (let attempt = 0; ; attempt++) {
+        try {
+          response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+          break
+        } catch (error) {
+          if (error.cause?.code !== 'ECONNREFUSED' || attempt >= 40) throw error
+          await wait(250)
+        }
+      }
+      assert.equal(response.status, 200)
+      const marker = await response.json()
       assert.equal(path.resolve(marker[0]), data)
       assert.equal(marker[1], name)
+      assert.equal(Number(marker[2]), 33355)
+      assert.equal(Number(marker[3]), 1)
+      if (no40) {
+        assert.equal(marker[5], 'Asia/Ho_Chi_Minh')
+        console.log('PHP', port, marker[4], marker[5], name, 'DB 33355 FK 1')
+      }
     }
   }
   await verify('information_schema')
   run(bin + '/mysql.exe', cli, 'CREATE DATABASE test35 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
   configure('test35')
   assert.equal(path.resolve(sql('SELECT @@datadir')), data)
+  assert.equal(sql('SELECT DATABASE(),@@port,@@foreign_key_checks'), 'test35\t33355\t1')
   await verify('test35')
   pass('CLI + both PHP workers match random datadir and test35, ' + sql('SELECT VERSION()'))
   assert.equal(sql('SHOW TABLES'), '')
   assert.equal(sql('SELECT @@foreign_key_checks'), '1')
+  if (no40) {
+    assert.ok(!no39 && !process.env.NO37, 'Run NO40 separately')
+    require('./no40/database.cjs').prepare(sql, run(bin + '/mysql.exe', ['--no-defaults', '--version']))
+  }
   for (const [file, expected] of [
     ['01_admins_users'], ['02_customers'], ['tests/02_customers.test', '3\t2\t1\t3\t0'],
     ['03_orders_activities'], ['tests/03_orders_activities.test', 'PASS\t6\t1\t5\t1\t15'],
     ['tests/04_integration.test', 'PASS\t12\t5\t14\t8'],
   ]) {
-    const rows = sql(fs.readFileSync('database/' + file + '.sql', 'utf8'))
+    const rows = sql('SOURCE database/' + file + '.sql\n')
     if (expected) assert.ok(rows.split('\n').includes(expected), file)
     console.log('SQL OK', file, expected || '')
   }
-  if (!no39) sql(
+  if (no40) require('./no40/database.cjs').check(sql)
+  if (!no39 && !no40) sql(
     "INSERT INTO users (email,password,name,avatar,status,activation_token) SELECT 'empty@example.test',password,'Empty','',1,'empty' FROM users WHERE id=1",
   )
   process.env.VITE_API_BASE_URL = api
@@ -209,6 +240,10 @@ async function test() {
   const ctx = page.context()
   await page.goto(web + 'test-id.txt')
   assert.equal(await get('body').innerText(), path.basename(tmp))
+  if (no40) {
+    await require('./no40/index.cjs')({ browser, web, api, sql, login, password })
+    return
+  }
   if (no39) {
     await require(path.resolve('tests/no39.cjs'))({ browser, page, web, api, sql, pass, login, user, password })
     console.log(checks + '/' + checks + ' passed, Chromium ' + browser.version())

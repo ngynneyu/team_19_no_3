@@ -41,7 +41,29 @@ Tệp 01 chèn trực tiếp các ID cố định. Dùng DB mới cho mỗi lầ
 
 ## Bàn giao SQL ở T4
 
-- **03/01/2027** · Uyên ghép SQL cập nhật, Hưng tổng hợp bằng chứng của cả nhóm tại [#40](https://github.com/ngynneyu/team_19_no_3/issues/40). Ghi rõ thay đổi so với bộ mẫu T2 và kết quả sau khi nạp từ đầu.
+**27/12/2026 · [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) · Uyên (C).** [Biên bản và lệnh kiểm lại](../docs/testing/issue-40-uyen/README.md) trên `6475721`, chờ Hưng chốt SHA. Hạn nhóm 03/01/2027.
+
+**DB mới.** Từ gốc clone, trên instance thử riêng, dùng [thứ tự import ở trên](#import-từ-db-thử-trống). Đặt `SET time_zone='+07:00';` và `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;` trong phiên nhập. Chọn DB trống, đúng tên, FK = 1. Dùng client hỗ trợ SOURCE, DELIMITER và dừng khi có lỗi (MariaDB có `--abort-source-on-error`). Cần quyền tạo DB, CREATE, ALTER, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE, CREATE ROUTINE, ALTER ROUTINE và EXECUTE trên DB thử. Bộ thử đồng thời và rollback dùng thêm TRIGGER và quyền xem các kết nối thử.
+
+1. Nạp 01 → 02 → test 02 → 03 → test 03 → test 04 trong cùng tháng. Test 02 chạy trước bảng con. Ba mốc phải là `3 2 1 3 0`, `cv13 PASS 6 1 5 1 15`, `cv04 PASS 12 5 14 8`. Giữ nguyên 1 Admin, 4 User, 48 khách, 96 đơn và 48 lịch sử trước khi thử T4.
+2. So với [#4 / PR #19](https://github.com/ngynneyu/team_19_no_3/pull/19) tại `dd2751b`, [#31 / PR #70](https://github.com/ngynneyu/team_19_no_3/pull/70) thêm `users.session_version INT UNSIGNED NOT NULL DEFAULT 0` ngay trong 01. **Không chạy 031 sau 01 mới.** Seed không đổi. Mật khẩu Admin/User vẫn là VARCHAR(64)/VARCHAR(255). Hai thay đổi Markdown chỉ sửa liên kết thiết kế và thêm lịch bàn giao.
+3. Chạy [SQL chỉ đọc](../docs/testing/issue-40-uyen/reconcile.sql) trong cùng DB. Mỗi chủ có 24 khách, 48 đơn, 24 lịch sử và 12 đơn mỗi trạng thái. Khi không lọc No11 phải có 48 dòng, 36 đơn hợp lệ, 9.360.000 / 3.960.000 / 5.400.000 đồng. Với KH00001 mỗi chủ có 2 lịch sử và 4 đơn, 3 hợp lệ, 780.000 / 330.000 / 450.000 đồng.
+
+```sql
+SELECT DATABASE(),@@foreign_key_checks,@@time_zone,NOW(),CURRENT_DATE;
+SHOW COLUMNS FROM users LIKE 'session_version';
+SELECT id,status,session_version FROM users ORDER BY id;
+SET @owner=1,@cid=1,@customer='KH00001',@product='',@states='',@since=NULL,@until=NULL,@size=10,@p=1;
+SOURCE docs/testing/issue-40-uyen/reconcile.sql
+SET @owner=2,@cid=25;
+SOURCE docs/testing/issue-40-uyen/reconcile.sql
+SET @customer='',@cid=NULL;
+SOURCE docs/testing/issue-40-uyen/reconcile.sql
+SET @owner=1;
+SOURCE docs/testing/issue-40-uyen/reconcile.sql
+```
+
+**DB cũ.** Trên bản sao thử, kiểm tên DB, FK, số dòng và `SHOW COLUMNS FROM users LIKE 'session_version';`. Chỉ khi chưa có cột, chạy **một lần** `SOURCE database/migrations/031_session_version.sql` trước API mới. Không nạp lại 01. Kiểm lại kiểu unsigned, NOT NULL, mặc định 0, các hàng cũ đều nhận 0 và các trường cũ giữ nguyên. Nếu đã có cột nhưng sai cấu trúc, dừng để kiểm tra. [Bộ kiểm nâng cấp](../tests/no40/database.cjs) dùng ba tệp SQL của `dd2751b` trên DB thứ hai và so từng trường trước/sau. `session_version` dùng thu hồi phiên khi khóa, còn `session_marker` giúp client nhận biết phiên đã đổi.
 
 ## Phân công
 
