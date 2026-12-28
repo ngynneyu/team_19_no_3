@@ -17,7 +17,7 @@ const receipt = ref(null)
 const errors = ref({})
 const pending = ref(false)
 const refreshing = ref(false)
-const conflict = ref(false)
+const conflict = ref(null)
 const message = ref('')
 const controller = new AbortController()
 const { signal } = controller
@@ -68,7 +68,7 @@ async function request(action) {
       const { data } = await api.openOrderForm({ orderId: props.orderId, customerId: props.customerId, signal })
       if (signal.aborted) return
       context.value = data
-      conflict.value = false
+      conflict.value = null
       preview.value = null
       const order = data.order
       draft.value = editing ? {
@@ -106,7 +106,10 @@ async function request(action) {
   } catch (error) {
     if (signal.aborted) return
     const status = orderErrorStatus(error)
-    if (editing && status === 404) {
+    if (editing && status === 404 && conflict.value) {
+      conflict.value = 'missing'
+      message.value = 'Đơn hàng không còn khả dụng. Bản nháp chưa được lưu. Hãy sao chép nội dung cần giữ trước khi về danh sách.'
+    } else if (editing && status === 404) {
       window.location.replace('#orders')
     } else if (status === 403 && error.errors?.reason === 'invalid_csrf' && context.value) {
       await refreshForm()
@@ -119,7 +122,7 @@ async function request(action) {
       errors.value = error.errors
       preview.value = null
     } else if (editing && status === 409 && error.errors?.reason === 'order_changed') {
-      conflict.value = true
+      conflict.value = 'changed'
       message.value = error.message
     } else if (status === 409) {
       message.value = error.message
@@ -171,9 +174,16 @@ onBeforeUnmount(() => controller.abort())
       </p>
       <form v-else novalidate @submit.prevent="request(preview ? saveAction : 'validate')">
         <fieldset :disabled="pending">
-          <OrderForm v-model="draft" :customers="context.customers" :preview="preview" :errors="errors" />
+          <OrderForm
+            v-model="draft"
+            :customers="context.customers"
+            :preview="preview"
+            :errors="errors"
+            :read-only="!!conflict"
+          />
           <footer v-if="conflict">
-            <button type="button" @click="request('open')">{{ pending ? 'Đang tải…' : 'Tải bản mới nhất' }}</button>
+            <a v-if="conflict === 'missing'" href="#orders">Về danh sách đơn hàng</a>
+            <button v-else type="button" @click="request('open')">{{ pending ? 'Đang tải…' : 'Tải bản mới nhất' }}</button>
           </footer>
           <footer v-else>
             <button

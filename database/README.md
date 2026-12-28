@@ -46,7 +46,7 @@ Tệp 01 chèn trực tiếp các ID cố định. Dùng DB mới cho mỗi lầ
 **DB mới.** Từ gốc clone, trên instance thử riêng, dùng [thứ tự import ở trên](#import-từ-db-thử-trống). Đặt `SET time_zone='+07:00';` và `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;` trong phiên nhập. Chọn DB trống, đúng tên, FK = 1. Dùng client hỗ trợ SOURCE, DELIMITER và dừng khi có lỗi (MariaDB có `--abort-source-on-error`). Cần quyền tạo DB, CREATE, ALTER, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE, CREATE ROUTINE, ALTER ROUTINE và EXECUTE trên DB thử. Bộ thử đồng thời và rollback dùng thêm TRIGGER và quyền xem các kết nối thử.
 
 1. Nạp 01 → 02 → test 02 → 03 → test 03 → test 04 trong cùng tháng. Test 02 chạy trước bảng con. Ba mốc phải là `3 2 1 3 0`, `cv13 PASS 6 1 5 1 15`, `cv04 PASS 12 5 14 8`. Giữ nguyên 1 Admin, 4 User, 48 khách, 96 đơn và 48 lịch sử trước khi thử T4.
-2. So với [#4 / PR #19](https://github.com/ngynneyu/team_19_no_3/pull/19) tại `dd2751b`, [#31 / PR #70](https://github.com/ngynneyu/team_19_no_3/pull/70) thêm `users.session_version INT UNSIGNED NOT NULL DEFAULT 0` ngay trong 01. **Không chạy 031 sau 01 mới.** Seed không đổi. Mật khẩu Admin/User vẫn là VARCHAR(64)/VARCHAR(255). Hai thay đổi Markdown chỉ sửa liên kết thiết kế và thêm lịch bàn giao.
+2. So với [#4 / PR #19](https://github.com/ngynneyu/team_19_no_3/pull/19) tại `dd2751b`, [#31 / PR #70](https://github.com/ngynneyu/team_19_no_3/pull/70) thêm `users.session_version INT UNSIGNED NOT NULL DEFAULT 0` ngay trong 01. **Không chạy 031 sau 01 mới.** Seed không đổi. Mật khẩu Admin/User vẫn là VARCHAR(64)/VARCHAR(255). Bản No13 sau #73 còn thêm [orders.edit_version](#no13) ở 03 và migration 040 cho DB cũ.
 3. Chạy [SQL chỉ đọc](../docs/testing/issue-40-uyen/reconcile.sql) trong cùng DB. Mỗi chủ có 24 khách, 48 đơn, 24 lịch sử và 12 đơn mỗi trạng thái. Khi không lọc No11 phải có 48 dòng, 36 đơn hợp lệ, 9.360.000 / 3.960.000 / 5.400.000 đồng. Với KH00001 mỗi chủ có 2 lịch sử và 4 đơn, 3 hợp lệ, 780.000 / 330.000 / 450.000 đồng.
 
 ```sql
@@ -80,3 +80,15 @@ Không dùng database thật hoặc thông tin khách hàng thật làm dữ li�
 
 - **08/01/2027** · Uyên chủ trì [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) sau [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) và [#48](https://github.com/ngynneyu/team_19_no_3/issues/48). Dùng [ví dụ ba đơn](../PROGRESS.md#ví-dụ-đối-soát-tiền) để so SQL với No6, No9, No11, No14 và Home cho từng user. Vinh tổng hợp hồi quy song song ở [#49](https://github.com/ngynneyu/team_19_no_3/issues/49).
 - **09–10/01/2027** · Sau [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) và [#50](https://github.com/ngynneyu/team_19_no_3/issues/50), Vinh chạy lại từ clone sạch tại [#51](https://github.com/ngynneyu/team_19_no_3/issues/51). Hưng cùng nhóm đưa bộ SQL, hướng dẫn và kết quả đã kiểm vào [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).
+
+## No13
+
+**Cài mới** dùng 03 hiện tại, bỏ qua 040. **DB đã có orders** cần sao lưu, thử trên bản sao và kiểm tra `SELECT DATABASE();` cùng `SHOW COLUMNS FROM orders LIKE 'edit_version';`. Nếu thiếu cột, tạm ngừng ghi đơn và chạy đúng một lần [040](migrations/040_order_edit_version.sql) trước khi bật API mới từ thư mục gốc.
+
+```sql
+SOURCE database/migrations/040_order_edit_version.sql
+SHOW COLUMNS FROM orders LIKE 'edit_version';
+SELECT COUNT(*), MIN(edit_version), MAX(edit_version) FROM orders;
+```
+
+Đối chiếu số đơn trước và sau. Giá trị ban đầu đều bằng 0. Nếu đã có cột, kiểm kiểu BIGINT UNSIGNED NOT NULL DEFAULT 0 và bỏ qua lệnh SOURCE. Dừng nếu sai cấu trúc. Không nạp lại 03 trên DB có dữ liệu. 031 cho users là bước độc lập. Biểu mẫu cũ có thể cần sao chép nháp và tải lại sau cập nhật.

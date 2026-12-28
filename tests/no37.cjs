@@ -209,9 +209,9 @@ module.exports = async function testEdit({
   await shot('06-list')
   pass('A Home and No11 same code ' + code)
   const open = async () => (await http(ctx, url)).data
-  const form = await open()
+  const initialForm = await open()
   assert.deepEqual(
-    form.customers.map((c) => c.id),
+    initialForm.customers.map((c) => c.id),
     sql('SELECT id FROM customers WHERE user_id=1 ORDER BY name,id').split('\n').map(Number),
   )
   const base = {
@@ -238,6 +238,7 @@ module.exports = async function testEdit({
   assert.equal(identity(), original)
   assert.equal(row(), [lead, today, base.product_name, 2, 100000, 200000, 2, 50000, 'NULL'].join('\t'))
   pass('B sorted choices, fake owner/code/total ignored SQL ' + row())
+  const form = await open()
   const baseline = row()
   for (const [key, values] of Object.entries({
     customer_id: ['', 25],
@@ -280,6 +281,10 @@ module.exports = async function testEdit({
   await post(form, 'update', { quantity: 3 }, 409)
   assert.equal(row(), baseline)
   pass('B invalid partial, zero, overflow, field priority, changed confirmation 409 SQL unchanged')
+  const next = await extra('NEXT37')
+  const change = { customer_id: next }
+  const confirmed = await open()
+  await post(confirmed, 'validate', change)
   for (const [quantity, unit_price, total] of [
     [100000, 0, 0],
     [1, 1000000000, 1000000000],
@@ -303,16 +308,14 @@ module.exports = async function testEdit({
     assert.equal(state(lead), stamp)
     pass('C status ' + payment_status + ' paid 0, replay did not overwrite, stamp ' + stamp)
   }
-  const next = await extra('NEXT37')
   const old = row()
   sql(
     "DELIMITER $\nCREATE TRIGGER fail37 BEFORE UPDATE ON customers FOR EACH ROW IF OLD.code='NEXT37' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test37'; END IF$\nDELIMITER ;",
   )
-  const change = { customer_id: next }
-  // The original form predates the payment edits. Reject it before converting the target Lead.
-  await post(form, 'validate', change)
-  const conflict = await post(form, 'update', change, 409)
+  // Check the same conflict both before preview and after a successful preview.
+  const conflict = await post(form, 'validate', change, 409)
   assert.equal(conflict.errors.reason, 'order_changed')
+  assert.equal((await post(confirmed, 'update', change, 409)).errors.reason, 'order_changed')
   assert.equal(row(), old)
   assert.equal(state(next), '1\tNULL')
   const fresh = await open()

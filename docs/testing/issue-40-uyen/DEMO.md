@@ -1,5 +1,14 @@
 # Demo T4 · Vinh và Uyên
 
+## No13 sau góp ý ngày 28/12 · 974a72f + nháp
+
+1. Trên [DB thử đã có edit_version](../../../database/README.md#no13), mở cùng một đơn ở hai tab. Nhập ghi chú “Nháp cần giữ” ở tab thứ hai. Lưu thay đổi ở tab đầu.
+2. Bấm Xác nhận tại tab thứ hai. Kiểm [409 ngay bước nhập](preview-conflict.png), sao chép nháp rồi tải bản mới. Lặp lại với tab thứ hai đã xác nhận trước khi tab đầu lưu để kiểm 409 tại bước cập nhật.
+3. Trong lượt riêng, sau 409 hãy xóa đơn thử qua No11 ở tab đầu. Bấm Tải bản mới nhất ở tab hai. Kiểm [404 giữ nháp](deleted-conflict.png), sao chép rồi bấm Về danh sách đơn hàng.
+4. Chạy [NO40](README.md) để tái hiện A → B → A cùng giây trên DB riêng. Đối chiếu Edit-time, Edit-ABA, Edit-preview, Edit-missing và Edit-missing-confirmed trong [log](review-2812.txt).
+
+## Lượt trước #73
+
 Đề xuất cho buổi ghép, khoảng 6 phút. Chọn một DB **thử** mới theo [hướng dẫn](../../../database/README.md#bàn-giao-sql-ở-t4). Cùng hostname cho Vue và API, dùng User 1 hoạt động của [bộ mẫu](../../../database/04_integration.md). Dùng hai khách mới, liên hệ giả khác nhau, ghi lại mã và ID thực. Mở mysql từ gốc repo. Đối chiếu đúng mã, không dùng tổng của cả 48 đơn seed.
 
 ## Lượt 1 · Tiền trước sửa

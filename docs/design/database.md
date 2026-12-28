@@ -12,7 +12,9 @@ Mỗi bảng có PK `id` tự tăng. Giữ tên cột theo nguồn.
 | users | id, email, password, name, avatar, status, activation_token, token_expired, last_login, reset_requested, reset_requested_at, updated, created |
 | customers | id, user_id, code, name, customer_type, email, phone, facebook_url, note, next_contact_at, converted_at, updated, created |
 | customer_activities | id, user_id, customer_id, activity_type, activity_at, content, next_contact_at, created |
-| orders | id, user_id, customer_id, order_code, order_date, product_name, quantity, unit_price, total_amount, payment_status, paid_amount, note, updated, created |
+| orders | id, user_id, customer_id, order_code, order_date, product_name, quantity, unit_price, total_amount, payment_status, paid_amount, note, edit_version, updated, created |
+
+No13 tăng `orders.edit_version` trong giao dịch sửa đơn để nhận biết hai lần thay đổi cùng giây. Xem [nâng cấp DB](../../database/README.md#no13).
 
 `users.password varchar(255)` lưu bằng `password_hash()` và kiểm tra bằng `password_verify()`. Giữ nguyên schema bảng `admins`, gồm `password varchar(64)`, theo [quy định về schema và mật khẩu](../requirements/lecturer-note.md). Thuật toán xác thực mật khẩu admin cần được xác định từ mã xử lý hoặc SQL mẫu của giảng viên trước khi triển khai API.
 

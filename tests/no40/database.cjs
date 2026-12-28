@@ -17,7 +17,15 @@ function prepare(sql, version) {
   console.log('DB0 SHOW TABLES = 0')
 }
 
+function orderVersions(db) {
+  assert.equal(db("SELECT DATA_TYPE,COLUMN_TYPE LIKE '%unsigned%',IS_NULLABLE,COLUMN_DEFAULT " +
+    "FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' " +
+    "AND column_name='edit_version'"), 'bigint\t1\tNO\t0')
+  assert.equal(db('SELECT COUNT(*) FROM orders WHERE edit_version=0'), '96')
+}
+
 function check(sql) {
+  orderVersions(sql)
   assert.equal(sql(counts), baseline)
   const schema = db => {
     assert.equal(db(column), 'int\t1\tNO\t0')
@@ -69,9 +77,14 @@ function check(sql) {
   const before = old(select)
   old('SOURCE database/migrations/031_session_version.sql\n')
   schema(old)
+  assert.equal(old("SHOW COLUMNS FROM orders LIKE 'edit_version'"), '')
+  old('SOURCE database/migrations/040_order_edit_version.sql\n')
+  orderVersions(old)
+  schema(old)
+  assert.equal(old('SHOW COLUMNS FROM orders'), sql('SHOW COLUMNS FROM orders'))
   assert.equal(old(counts), baseline)
   assert.ok(old(select) === before, 'Changed original columns')
-  console.log('DB4 old40 dd2751b → 031 ×1, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields equal', baseline)
+  console.log('DB4 old40 dd2751b → 031 + 040 ×1, edit_version 0 ×96, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields and orders schema equal', baseline)
 }
 
 function reconcile(sql, owner, id, { customer = '', product = '', states = '', day = '', p = 1, size = 10 } = {}) {
