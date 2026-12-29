@@ -101,7 +101,7 @@ module.exports = async function testEdit({
   await page.waitForURL('**/#' + route)
   for (const [key, v] of Object.entries({
     customer_id: lead,
-    order_date: today,
+    order_date: today.split('-').reverse().join('-'),
     product_name: 'Gói bảo trì',
     quantity: 2,
     unit_price: 100000,
@@ -132,7 +132,11 @@ module.exports = async function testEdit({
   await shot('03-limit')
   pass('B partial = total, clear hidden amount, upper limit')
   const date = sql('SELECT CURRENT_DATE - INTERVAL 1 DAY')
-  await fill('order_date', date)
+  const displayedDate = date.split('-').reverse().join('-')
+  await fill('order_date', '29-02-2025')
+  await button('Xác nhận')
+  await see('Ngày đặt không hợp lệ. Nhập theo dd-mm-yyyy.')
+  await fill('order_date', displayedDate)
   await fill('product_name', '  Bảo trì mở rộng  ')
   await fill('quantity', 3)
   await fill('unit_price', 120000)
@@ -144,6 +148,7 @@ module.exports = async function testEdit({
   await page.getByRole('button', { name: 'Cập nhật' }).waitFor()
   assert.equal(await page.locator('fieldset input,fieldset textarea,fieldset select').count(), 0)
   assert.equal(await el('paid_amount').innerText(), '360.000')
+  assert.equal(await el('order_date').innerText(), displayedDate)
   assert.equal(row(), before)
   assert.equal(await el('product_name').textContent(), 'Bảo trì mở rộng')
   assert.equal(await el('note').textContent(), 'Đã nghiệm thu')

@@ -270,7 +270,7 @@ async function test() {
   await page.getByText('Tạo đơn hàng', { exact: true }).click()
   const today = sql('SELECT CURRENT_DATE')
   await see('Thành tiền tối đa 999.999.999.999 đồng.')
-  assert.equal(await value('order_date'), today)
+  assert.equal(await value('order_date'), today.split('-').reverse().join('-'))
   assert.equal(await get('#navigation a[aria-current="page"]').getAttribute('href'), '#orders')
   assert.equal(await get('.breadcrumb strong').innerText(), 'Đơn hàng')
   assert.equal(await value('customer_id'), '')

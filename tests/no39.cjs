@@ -33,7 +33,20 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   const product = page.getByPlaceholder('Tên sản phẩm')
   const size = page.getByLabel('Dòng mỗi trang')
   const rows = page.locator('tbody tr')
-  const check = name => page.getByRole('checkbox', { name, exact: true }).check()
+  async function check(name) {
+    const box = page.getByRole('checkbox', { name, exact: true })
+    await box.scrollIntoViewIfNeeded()
+    const bounds = () => box.evaluate(input => {
+      const { x, width, height } = input.getBoundingClientRect()
+      return { x, width, height }
+    })
+    const before = await bounds()
+    // Focus must not apply text-field padding or move the checkbox under the pointer.
+    await box.check()
+    const after = await bounds()
+    assert.deepEqual(after, { x: before.x, width: 17, height: 17 })
+    assert.deepEqual(before, after)
+  }
   const format = n => BigInt(n).toLocaleString('vi-VN') + ' đ'
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
@@ -87,6 +100,8 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
     await expect(page.locator('.result-count strong')).toHaveText(String(data.total))
     await expect(page.locator('.order-totals dd')).toHaveText(amounts(data).slice(1).map(format))
     await expect(rows).toHaveCount(data.items.length)
+    assert.deepEqual(await rows.locator('.row-note').allTextContents(),
+      data.items.map(o => o.order_date.split('-').reverse().join('-')))
     if (!data.total) await expect(page.getByText('Không tìm thấy đơn hàng.')).toBeVisible()
     assert.deepEqual(await rows.locator('.row-title a').evaluateAll(as => as.map(a => a.hash)),
       data.items.map(o => '#orders/edit?id=' + o.id))
@@ -306,11 +321,16 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   await search(5, '0', empty)
   await reset(5, '1', all)
   pass('LIKE ! % _ !%_ đúng nghĩa, rỗng 0/0/0/0')
-  const dates = page.locator('input[type=date]')
+  const start = page.getByLabel('Ngày đặt từ', { exact: true })
+  const end = page.getByLabel('Ngày đặt đến', { exact: true })
   const range = async (from, to) => {
-    await dates.first().fill(from)
-    await dates.last().fill(to)
+    await start.fill(from.split('-').reverse().join('-'))
+    await end.fill(to.split('-').reverse().join('-'))
   }
+  await expect(start).toHaveAttribute('placeholder', 'dd-mm-yyyy')
+  await expect(end).toHaveAttribute('placeholder', 'dd-mm-yyyy')
+  await page.locator('.order-date input[type=date]').first().fill('2024-02-29')
+  await expect(start).toHaveValue('29-02-2024')
   assert.equal(sql('SELECT COUNT(*) FROM orders WHERE user_id=5 AND order_date<>DATE(created)'), '14')
   for (const [from, to, where] of [
     ['2025-03-02', '', "o.order_date>='2025-03-02'"], ['', '2025-03-02', "o.order_date<='2025-03-02'"],
@@ -335,6 +355,11 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
     if (req.url() === api + 'csrf.php') calls.csrf++
     if (req.url().startsWith(orders)) calls[req.method() === 'DELETE' ? 'deletes' : 'reads']++
   })
+  await start.fill('29-02-2025')
+  await end.fill('2025-03-03')
+  await button('Tìm kiếm').click()
+  await expect(page.locator('small.error')).toHaveCount(2)
+  assert.equal(calls.reads, 0)
   await range('2025-03-03', '2025-03-01')
   await customer.fill('ộ'.repeat(101))
   await product.fill('t'.repeat(101))
@@ -471,21 +496,37 @@ module.exports = async function testOrders({ browser, page, web, api, sql, pass,
   assert.equal(withoutTotals.data.session_marker, (await request(ctx, 'session.php')).data.session_marker)
   compare(withoutTotals.data, 7, '1', balance(8), 1, 10)
   delete withoutTotals.data.totals
-  for (const [label, handler] of [
-    ['offline', r => r.abort()],
-    ['503', r => r.fulfill({ status: 503, headers, json: { success: false, code: 503, message: 'Lỗi', data: null, errors: {} } })],
-    ['HTML 403', r => r.fulfill({ status: 403, headers, contentType: 'text/html', body: '<h1>Forbidden</h1>' })],
-    ['JSON lỗi', r => r.fulfill({ headers, contentType: 'application/json', body: '{' })],
-    ['thiếu totals', r => r.fulfill({ headers, json: withoutTotals })],
+  for (const [label, status, handler] of [
+    ['offline', null, r => r.abort()],
+    ['503', 503, r => r.fulfill({ status: 503, headers, json: { success: false, code: 503, message: 'Lỗi', data: null, errors: {} } })],
+    ['HTML 403', 403, r => r.fulfill({ status: 403, headers, contentType: 'text/html', body: '<h1>Forbidden</h1>' })],
+    ['JSON lỗi', 200, r => r.fulfill({ headers, contentType: 'application/json', body: '{' })],
+    ['thiếu totals', 200, r => r.fulfill({ headers, json: withoutTotals })],
   ]) {
+    const before = { ...calls }
     await once(handler)
-    await button('Tìm kiếm').click()
-    await expect(button('Thử lại')).toBeVisible()
+    // Failed reads hide OrderList until App verifies the session. The session
+    // error screen also has a retry button, but it is not the list retry.
+    const [failed, session] = await Promise.all([
+      status === null
+        ? page.waitForEvent('requestfailed', r => r.url().startsWith(orders) && r.method() === 'GET')
+        : page.waitForResponse(r => r.url().startsWith(orders) && r.request().method() === 'GET'),
+      page.waitForResponse(r => r.url() === api + 'session.php' && r.request().method() === 'GET'),
+      button('Tìm kiếm').click(),
+    ])
+    if (status !== null) assert.equal(failed.status(), status, label)
+    assert.equal(session.status(), 200)
+    assert.equal((await session.json()).data.session_marker, withoutTotals.data.session_marker)
+    const alert = page.locator('.feedback[role="alert"]')
+    await expect(alert).toContainText('Không tải được danh sách đơn hàng.')
+    const retry = alert.getByRole('button', { name: 'Thử lại', exact: true })
+    await expect(retry).toBeVisible()
     await expect(page.locator('table, .order-totals, .result-count, #identifier')).toHaveCount(0)
     await product.fill('nháp')
-    await view(() => button('Thử lại').click(), 7, '1', balance(8))
+    await view(() => retry.click(), 7, '1', balance(8))
+    assert.deepEqual(calls, { ...before, reads: before.reads + 2 }, label)
     await product.fill('')
-    pass(label + ' → GET lại với bộ lọc đã áp dụng')
+    pass(label + ' → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng')
   }
   await logout(ctx)
   const lead = fixture(8, 'Lead thử', true)
