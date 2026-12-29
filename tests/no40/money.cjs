@@ -209,6 +209,90 @@ module.exports = async function money({ sql, actor, today, ref, check, expect, c
     sql('DROP TRIGGER slow_edit40')
     await twin.close()
   }
+  // Isolate the timestamp check from the version counter and business fields.
+  const stampForm = (await http(a.c, path)).data
+  assert.ok(!Object.hasOwn(stampForm.order, 'updated'))
+  assert.ok(!Object.hasOwn(stampForm.order, 'edit_version'))
+  sql('UPDATE orders SET updated=updated - INTERVAL 1 SECOND WHERE id=' + oid)
+  const shifted = savedRow()
+  const stale = await http(a.c, path, 409, 'POST', {
+    ...stampForm.order, form_id: stampForm.form_id, action: 'validate',
+  }, stampForm.csrf_token)
+  assert.equal(stale.errors.reason, 'order_changed')
+  assert.equal(savedRow(), shifted)
+  check('Edit-time', 'updated alone changed, validate 409, SQL unchanged, metadata absent from GET')
+
+  // Hold drafts at both steps across the same A → B → A edit.
+  const confirmed = tabs[0]
+  await confirmed.reload()
+  await confirmed.locator('textarea#note').fill('Nháp đã xác nhận')
+  await confirmed.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  await expect(confirmed.locator('output#note')).toHaveText('Nháp đã xác nhận')
+  const before = (await http(a.c, path)).data
+  const initial = before.order.note
+  const postOld = (action, status) => http(a.c, path, status, 'POST',
+    { ...before.order, form_id: before.form_id, action, note: 'Stale' }, before.csrf_token)
+  await postOld('validate', 200)
+  await second.reload()
+  await expect(second.locator('textarea#note')).toHaveValue(initial)
+  await second.locator('#note').fill('Nháp cần giữ')
+  const timestamp = () => sql('SELECT updated FROM orders WHERE id=' + oid)
+  const originalTime = timestamp()
+  const revision = () => Number(sql('SELECT edit_version FROM orders WHERE id=' + oid))
+  const startVersion = revision()
+  for (const note of ['Temporary', initial]) {
+    const write = await prepare(a.c, api, note)
+    const receipt = await write()
+    assert.equal(receipt.status(), 200)
+    const committed = savedRow()
+    const replay = await write()
+    assert.equal(replay.status(), 200)
+    assert.deepEqual(await replay.json(), await receipt.json())
+    assert.equal(savedRow(), committed)
+    // Simulate two commits within one DATETIME second without relying on machine speed.
+    sql("UPDATE orders SET updated='" + originalTime + "' WHERE id=" + oid)
+  }
+  assert.equal(timestamp(), originalTime)
+  assert.equal(revision(), startVersion + 2)
+  const restored = savedRow()
+  assert.equal((await postOld('update', 409)).errors.reason, 'order_changed')
+  assert.equal(savedRow(), restored)
+  check('Edit-ABA', 'A → B → A, identical updated, version +2 including two receipt replays, stale update 409, row unchanged')
+
+  const validate = second.waitForResponse(r => r.url().includes(path) && r.request().method() === 'POST')
+  await second.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  const verified = await validate
+  assert.equal(verified.status(), 409)
+  assert.equal((await verified.json()).errors.reason, 'order_changed')
+  await expect(second.getByRole('alert')).toContainText('Đơn hàng đã thay đổi')
+  await expect(second.locator('output#note')).toHaveText('Nháp cần giữ')
+  await expect(second.getByRole('button', { name: 'Cập nhật', exact: true })).toHaveCount(0)
+  assert.equal(savedRow(), restored)
+  if (process.env.NO40_SHOTS) await second.locator('main').screenshot({ path: process.env.NO40_SHOTS + '/preview-conflict.png' })
+  check('Edit-preview', 'stale validate 409, draft visible, no save, row unchanged')
+
+  await save(confirmed, 409)
+  assert.equal(savedRow(), restored)
+  const { session_marker } = (await http(a.c, 'orders.php')).data
+  await http(a.c, 'orders.php', 200, 'DELETE', { id: Number(oid), session_marker }, await csrf(a.c))
+  assert.equal(savedRow(), '')
+  for (const [tab, note, key, image] of [
+    [second, 'Nháp cần giữ', 'Edit-missing', 'deleted-conflict'],
+    [confirmed, 'Nháp đã xác nhận', 'Edit-missing-confirmed', 'deleted-confirmed'],
+  ]) {
+    const missing = tab.waitForResponse(r => r.url().includes(path) && r.request().method() === 'GET')
+    await tab.getByRole('button', { name: 'Tải bản mới nhất' }).click()
+    assert.equal((await missing).status(), 404)
+    await expect(tab.getByRole('alert')).toContainText('Đơn hàng không còn khả dụng')
+    await expect(tab.locator('output#note')).toHaveText(note)
+    await expect(tab.locator('output#paid_amount')).toHaveText('70.000')
+    await expect(tab.locator('form button, form input, form select, form textarea')).toHaveCount(0)
+    if (process.env.NO40_SHOTS) await tab.locator('main').screenshot({ path: process.env.NO40_SHOTS + '/' + image + '.png' })
+    await tab.getByRole('link', { name: 'Về danh sách đơn hàng', exact: true }).click()
+    await expect(tab).toHaveURL(/#orders$/)
+    assert.equal(savedRow(), '')
+    check(key, 'No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11')
+  }
 }
 
 // No8 intentionally changes type on a separate customer after all KT-07 readings.

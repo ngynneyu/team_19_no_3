@@ -6,6 +6,7 @@ const draft = defineModel({ required: true })
 const props = defineProps({
   customers: { type: Array, required: true },
   preview: Object,
+  readOnly: Boolean,
   errors: { type: Object, required: true },
 })
 const money = new Intl.NumberFormat('vi-VN')
@@ -34,7 +35,7 @@ function amount(value) {
 
 function display(key) {
   const values = props.preview || draft.value
-  if (key === 'customer_id') return customerLabel(props.customers.find((c) => c.id === values.customer_id))
+  if (key === 'customer_id') return customerLabel(props.customers.find((c) => c.id === Number(values.customer_id)))
   if (key === 'payment_status') return paymentStatusLabels[values[key]]
   if (key === 'total_amount' && !props.preview) {
     const quantity = amount(values.quantity)
@@ -58,7 +59,7 @@ function display(key) {
       :class="{ wide: ['note', 'product_name'].includes(key) }"
     >
       <label :for="key">{{ label }}</label>
-      <output v-if="preview || key === 'total_amount'" :id="key">{{ display(key) }}</output>
+      <output v-if="readOnly || preview || key === 'total_amount'" :id="key">{{ display(key) }}</output>
       <template v-else>
         <select v-if="key === 'customer_id'" :id="key" v-model="draft[key]">
           <option value="">Chọn khách hàng</option>

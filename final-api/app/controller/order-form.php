@@ -12,6 +12,10 @@ function open_order_form(array $data, int $userId, ?int $orderId = null): never
     $forms[$formId] = $orderId === null ? [] : [
         'user_id' => $userId, 'id' => $orderId, 'original' => $data['order'],
     ];
+    if ($orderId !== null) {
+        // Keep concurrency metadata in the session, outside the public form contract.
+        unset($data['order']['updated'], $data['order']['edit_version']);
+    }
     $_SESSION[$key] = $forms;
     json_response(true, 'Đã mở biểu mẫu.', $data + [
         'form_id' => $formId, 'csrf_token' => csrf_token(),
@@ -35,7 +39,7 @@ function handle_order_form(string $method, OrderModel $orders, int $userId, ?int
 
     // A deleted order still has a receipt. Pending edits and mismatched IDs need a live owner check.
     if ($editing && !$completed) {
-        $orders->forEdit($userId, $orderId);
+        $current = $orders->forEdit($userId, $orderId);
     }
     if (!$matches) {
         throw new ApiException(409, 'Biểu mẫu đã hết hiệu lực. Vui lòng mở lại biểu mẫu.');
@@ -59,6 +63,9 @@ function handle_order_form(string $method, OrderModel $orders, int $userId, ?int
             throw new ApiException(409, 'Biểu mẫu này đã được lưu.');
         }
     } elseif ($action === 'validate') {
+        if ($editing) {
+            OrderModel::assertUnchanged($current, $form['original'] ?? null);
+        }
         $form['values'] = $values;
         json_response(true, 'Thông tin hợp lệ.', $values);
     } else {

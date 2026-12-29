@@ -171,10 +171,20 @@ class OrderModel
     public function forEdit(int $userId, int $id, bool $lock = false): array
     {
         $query = $this->db->prepare('SELECT id, order_code, customer_id, order_date, product_name,
-            quantity, unit_price, total_amount, payment_status, paid_amount, note
+            quantity, unit_price, total_amount, payment_status, paid_amount, note, updated, edit_version
             FROM orders WHERE user_id = ? AND id = ?' . ($lock ? ' FOR UPDATE' : ''));
         $query->execute([$userId, $id]);
         return $query->fetch() ?: throw new ApiException(404, 'Không tìm thấy đơn hàng.');
+    }
+
+    public static function assertUnchanged(array $current, ?array $original): void
+    {
+        if ($current !== $original) {
+            throw new ApiException(409,
+                'Đơn hàng đã thay đổi. Bản nháp chưa được lưu. Hãy sao chép nội dung cần giữ trước khi tải bản mới nhất.',
+                ['reason' => 'order_changed']
+            );
+        }
     }
 
     public function update(int $userId, int $id, array $values, ?array $original): array
@@ -184,17 +194,13 @@ class OrderModel
             // Same lock order as creation, then re-read the target under lock.
             $this->lockParticipants($userId, $values['customer_id']);
             $order = $this->forEdit($userId, $id, true);
-            // Compare the server-side snapshot under the same lock as the write.
-            // Forms opened before this check was deployed must also be reopened.
-            if ($order !== $original) {
-                throw new ApiException(409, 'Đơn hàng đã thay đổi. Bản nháp chưa được lưu. Hãy sao chép nội dung cần giữ trước khi tải bản mới nhất.', [
-                    'reason' => 'order_changed',
-                ]);
-            }
+            // A successful preview does not protect against a later concurrent write.
+            self::assertUnchanged($order, $original);
             $update = $this->db->prepare('UPDATE orders SET customer_id = :customer_id,
                 order_date = :order_date, product_name = :product_name, quantity = :quantity,
                 unit_price = :unit_price, total_amount = :total_amount, payment_status = :payment_status,
-                paid_amount = :paid_amount, note = :note WHERE id = :id AND user_id = :user_id');
+                paid_amount = :paid_amount, note = :note, edit_version = edit_version + 1
+                WHERE id = :id AND user_id = :user_id');
             $update->execute(['id' => $id, 'user_id' => $userId] + $values);
             $this->convertLead($userId, $values);
             $this->db->commit();

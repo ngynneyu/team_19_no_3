@@ -1,4 +1,19 @@
-# Kết quả máy Uyên · 27/12/2026 · `6475721`
+# Kết quả máy Uyên · 28/12/2026
+
+[Góp ý của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8147308145) · `974a72f` + nháp local · [Lệnh và môi trường](README.md) · [Log trước/sau và danh sách tệp](review-2812.txt)
+
+| Góp ý | Tái hiện trên mã nền | Kết quả sau sửa |
+|---|---|---|
+| 1 · Kiểm trước xác nhận | Tab cũ gửi validate hợp lệ, nhận 200 | [Edit-preview](preview-conflict.png) nhận 409 order_changed ngay bước nhập, giữ nháp chỉ đọc, không ghi. Khi lưu vẫn kiểm lại trong FOR UPDATE. Edit-parallel cho một 200 và một 409 |
+| 2 · A → B → A | Sau hai lần lưu đổi rồi trả lại ghi chú, đặt updated về cùng giây trong DB thử. Form đã xác nhận cũ vẫn cập nhật được với 200 | Edit-time chỉ đổi updated trong DB và nhận 409 khi xác nhận. GET không trả hai trường nội bộ. Edit-ABA trả 409, SQL giữ nguyên. Gửi lại hai yêu cầu đã thành công trả đúng biên nhận và không tăng phiên bản. [Model](../../../final-api/app/model/order.php) so cả updated và edit_version trong phiên. Hai lần lưu qua No13 tăng bộ đếm thêm 2 dù thời gian giống nhau. Ghi SQL ngoài No13 phải tự tăng phiên bản để có cùng bảo đảm |
+| 3 · Đơn mất khi tải lại | Sau xung đột, xóa đơn thử rồi tải lại. GET 404 từng làm mất nháp | API No11 xóa đơn thành công. Cả [bước nhập](deleted-conflict.png) và [bước xác nhận](deleted-confirmed.png) giữ ghi chú và 70.000 đ sau 404, không cho ghi, chủ động về No11. Mở ban đầu gặp 404 vẫn chuyển về danh sách |
+| 4 · SHA | README hướng dẫn checkout 6475721 trước #73 | [README](README.md) dùng SHA nền đầy đủ sau #73, tách kết quả và CI khỏi bản nháp |
+
+[Ca tự động](../../../tests/no40/money.cjs) · DB4 nạp mới và nâng cấp từ dd2751b qua 031 và [040](../../../database/migrations/040_order_edit_version.sql). 96 đơn có edit_version bằng 0, các trường gốc giữ nguyên. SHOW COLUMNS của orders khớp giữa hai DB. NO40 đạt 74/74, thêm Edit-time và Edit-missing-confirmed so với lượt 72 ca. Dọn xong còn FK bật và 1/4/48/96/48 trước khi hủy instance.
+
+**Phạm vi** · Phần bên dưới là lịch sử trước #73, gồm cả trạng thái review và giới hạn tại thời điểm đó. [KT-03 nội bộ](integration-2812.txt) đã chạy riêng. Hưng kiểm thư ngoài và No13, Vinh kiểm B và đối chiếu A trên SHA nhóm chốt.
+
+## Lịch sử máy Uyên · 27/12/2026 · `6475721`
 
 [Lượt cuối sau sửa No13](final-check.txt) · [Biên bản, lệnh và phạm vi](README.md) · [Log đã lọc](acceptance.txt) · [Hồi quy](regression.txt) · [SQL chỉ đọc](reconcile.sql)
 
@@ -74,7 +89,7 @@ U9, KH00001 ID 55, DH000001 ID 143. [J1–J8](acceptance.txt) ghi giờ server v
 | [Edit-parallel](final-check.txt) · hai phiên cùng chủ sửa riêng ghi chú đơn 97 | Mỗi phiên mở và xác nhận trước khi ghi. Hai PHP trên 18351/18352 cùng gửi cập nhật. Quan sát SLEEP và FOR UPDATE chồng thời gian. Đúng một 200 và một 409 order_changed. DB giữ ghi chú từ yêu cầu thành công và 70.000 đ đã thu |
 | Dùng biểu mẫu cũ để đổi sang Lead khác | HTTP 409, đơn và Lead giữ nguyên. Mở lại, ép lỗi chuyển Lead trả 500 và rollback. Gỡ lỗi, thử lại thành công |
 
-[PHP](../../../final-api/app/controller/order-form.php) lưu dữ liệu gốc theo từng biểu mẫu sửa trong phiên. [OrderModel](../../../final-api/app/model/order.php) so dữ liệu gốc với dòng vừa đọc bằng `FOR UPDATE` trong cùng giao dịch trước khi cập nhật đơn và chuyển Lead. Biểu mẫu mở trước khi triển khai thiếu bản gốc cũng phải tải lại. So sánh giá trị hiện tại, không theo dõi số lần lưu nếu dữ liệu đã trở về y hệt ban đầu. Không cần migration.
+[PHP](../../../final-api/app/controller/order-form.php) lưu dữ liệu gốc theo từng biểu mẫu sửa trong phiên. [OrderModel](../../../final-api/app/model/order.php) so dữ liệu gốc với dòng vừa đọc bằng `FOR UPDATE` trong cùng giao dịch trước khi cập nhật đơn và chuyển Lead. Biểu mẫu mở trước khi triển khai thiếu bản gốc cũng phải tải lại. Bản #73 chỉ so giá trị và bỏ sót trường hợp dữ liệu trở về y hệt ban đầu. Nháp ngày 28/12 đã khắc phục bằng [migration 040 cho DB cũ](../../../database/README.md#no13).
 
 [Vue](../../../final-frontend/src/components/OrderCreate.vue) chỉ xử lý riêng lỗi `order_changed`. Gửi lại cùng biểu mẫu đã lưu với cùng nội dung vẫn trả biên nhận cũ, không ghi lần hai. Xem ca 109 và 132 trong [log sau sửa](no13-fix.txt).
 
@@ -90,4 +105,4 @@ U9, KH00001 ID 55, DH000001 ID 143. [J1–J8](acceptance.txt) ghi giờ server v
 | A/B/C · quy ước | No8 đổi loại khi đã có đơn, hai lần chăm sóc cùng giây | Xem B8 và J+E ở trên | Vinh và Uyên trao đổi với Hưng trước lượt chung 02/01 |
 | A · lịch sử #56 | Tab đang đăng nhập cục bộ, trả 401 cũ sau thông báo Admin mới | [Ghi nhận trước đây](../no9-ui-regression-20261223.md), chưa kết luận lại đúng biến thể Admin này | Hưng rà phiên chung trên SHA chốt. No11 61–81 và No12/13 119–132 kiểm các biến thể khác |
 
-Chưa thấy lỗi ứng dụng thuộc C còn tái hiện trong phạm vi đã chạy. Bản sửa No13 chưa ghép, dữ liệu mẫu giữ nguyên. Mất cookie được mô phỏng trong trình duyệt, không chờ bộ dọn phiên theo thời gian. KT-03, hai thư thật, review chéo trên bản chốt, kết quả hai máy còn lại và nộp bài thuộc phần chung.
+Chưa thấy lỗi ứng dụng thuộc C còn tái hiện trong phạm vi đã chạy. Bản sửa đầu đã ghép qua #73. Nháp sau review vẫn ở local, dữ liệu mẫu giữ nguyên. Mất cookie được mô phỏng trong trình duyệt, không chờ bộ dọn phiên theo thời gian. KT-03, hai thư thật, review chéo trên bản chốt, kết quả hai máy còn lại và nộp bài thuộc phần chung.

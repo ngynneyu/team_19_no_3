@@ -1,5 +1,7 @@
 # Uyên kiểm chéo Vinh trên main tích hợp
 
+**28/12 · `974a72f` + nháp** · [Kiểm lại trong NO40](review-2812.txt) trên máy Uyên. Vinh còn chạy No6–9 và kiểm chéo A trên SHA chốt.
+
 **Codex kiểm local cho Uyên · 27/12/2026 · `6475721`**. Rà thay đổi từ parent thứ nhất của từng merge, đối chiếu [routes](../../../final-frontend/src/services/routes.js), [client](../../../final-frontend/src/services/api.js), [model khách](../../../final-api/app/model/customer.php) và thay đổi No6/8 ở #72. Dưới đây là kết quả trên máy Uyên. Không thay xác nhận của Vinh hay review trên SHA chốt.
 
 | Việc | PR ghép | Review lịch sử của Uyên | Kiểm lần này |

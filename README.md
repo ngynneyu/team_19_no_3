@@ -84,6 +84,8 @@ Vue → HTTP / JSON API → PHP Controller → Model / PDO → MySQL
 
 Vue hiển thị dữ liệu và gọi API. Controller nhận request, kiểm tra dữ liệu/quyền và trả JSON; Model thực hiện truy vấn và transaction. Backend sử dụng bộ khung DB, JSON/CORS và validate/phân trang do giảng viên cung cấp.
 
+**Trước khi chạy API No13 trên DB cũ**, kiểm tra [migration 040](database/README.md#no13) cho `orders.edit_version`. DB tạo mới từ 03 đã có cột này.
+
 Các bảng theo đề: `admins`, `users`, `customers`, `customer_activities`, `orders`. Cấu trúc và ràng buộc được mô tả trong [tài liệu thiết kế dữ liệu](docs/design/database.md).
 
 ## 4. Cấu trúc repository
