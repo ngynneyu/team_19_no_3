@@ -1,5 +1,9 @@
 # #40 · Máy Uyên (C) · Nghiệm thu T4
 
+**29/12/2026 · Máy Uyên · [`acc2dcf`](https://github.com/ngynneyu/team_19_no_3/commit/acc2dcfeb149f122aaa3bd4b89c446309109e875)** · Nền [main `9cf9fe8`](https://github.com/ngynneyu/team_19_no_3/commit/9cf9fe8a9d4c32726bfda3002dbf97586de8cfa3) sau #75 và #74. [Hai phát hiện mới của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8156058260) · [Kết quả, lệnh tái hiện và ảnh No11/J8b](no11-2912.md) · [Log ngày 29/12](no11-2912.txt). Ngày đặt ở No9/11/12/13 và cả hai đầu bộ lọc dùng `dd-mm-yyyy`. Không đổi API hoặc cấu trúc DB. [Ca 503 trên 5173, cách tái hiện và giới hạn kết luận](no11-2912.md#ca-503-trên-5173).
+
+## Lịch sử #74 · No13
+
 **28/12/2026 · Máy Uyên · Nhánh `fix/40-no13-review`**. [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) đang mở. [PR #73](https://github.com/ngynneyu/team_19_no_3/pull/73) đã ghép vào [main `974a72fba6fb1a7ce3fbaf0f5be0edc0ca09657d`](https://github.com/ngynneyu/team_19_no_3/commit/974a72fba6fb1a7ce3fbaf0f5be0edc0ca09657d). Đây là SHA nền, chờ Hưng chốt bản nghiệm thu. [CI 5/5](https://github.com/ngynneyu/team_19_no_3/actions/runs/52218029672) chỉ áp dụng cho main. Xem SHA của bản sửa và CI riêng trong PR. Log ghi dấu chín tệp đã kiểm trước commit.
 
 [Góp ý của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8147308145) · [Đối chiếu cả bốn mục](RESULTS.md) · [Log 74/74 và SHA-256 tệp đã thử](review-2812.txt) · [409 khi xác nhận](preview-conflict.png) · [404 ở bước nhập](deleted-conflict.png) · [404 ở bước xác nhận](deleted-confirmed.png). Với DB cũ, xem [hướng dẫn nâng cấp 040](../../../database/README.md#no13).
@@ -53,6 +57,8 @@
 [CRM CI #52118686439](https://github.com/ngynneyu/team_19_no_3/actions/runs/52118686439) trên `6475721` đạt 5/5 gồm PHP syntax/helpers/HTTP, Vue client/build, CRM database, integration và e2e. [Workflow](../../../.github/workflows/ci.yml) dùng [run.sh](../../../tests/ci/run.sh) với `crm_ci` trống trên 13306 cho từng suite. Mailpit nội bộ không chứng minh hai thư thật. Không gán CI này cho diff local.
 
 ## Tái hiện trên Windows
+
+Các lệnh dưới đây dành cho #74. Lượt No11/J8b trên `9cf9fe8` dùng [hướng dẫn riêng](no11-2912.md).
 
 Khi review, checkout đúng SHA trong mô tả PR và chạy từ bước `php -v`. Để dựng lại lượt trước commit, dùng clone sạch ở SHA nền và chép các tệp đã sửa từ nhánh PR. Log ghi dấu từng tệp để đối chiếu. Không dùng DB thật. Lượt trước sửa chỉ chạy ba phép đo chẩn đoán trên mã ứng dụng gốc, không tính vào tổng sau sửa.
 

@@ -1,5 +1,7 @@
 # Kết quả máy Uyên · 28/12/2026
 
+**29/12/2026** · [Đối chứng 503 và kiểm phiên trên 5173](no11-2912.md#ca-503-trên-5173) · [No11 và J8b sau #74 · bằng chứng và cách kiểm lại](no11-2912.md). Phần dưới lưu hồ sơ No13 của #74. Kiểm thêm Ngày đặt từ / đến, bảng đơn, bước nhập và xác nhận theo `dd-mm-yyyy`.
+
 [Góp ý của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8147308145) · `974a72f` + nháp local · [Lệnh và môi trường](README.md) · [Log trước/sau và danh sách tệp](review-2812.txt)
 
 | Góp ý | Tái hiện trên mã nền | Kết quả sau sửa |

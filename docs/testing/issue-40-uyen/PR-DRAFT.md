@@ -1,4 +1,32 @@
-# T4 · Nháp xử lý bốn góp ý No13 sau #73
+# T4 · Ổn định checkbox No11 và J8b, thống nhất ngày đặt
+
+Refs #40 · [Bình luận của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8156058260)
+
+**SHA đã kiểm** [`acc2dcfeb149f122aaa3bd4b89c446309109e875`](https://github.com/ngynneyu/team_19_no_3/commit/acc2dcfeb149f122aaa3bd4b89c446309109e875) · **Người review** Hưng (theo phân công, chờ xác nhận).
+
+**Môi trường** PHP 8.6.0 / MariaDB 10.4.32 / Node 26.14.0 / Vue 3.5.47. Trình duyệt `http://127.0.0.1:5173/` · API ghép T2 `http://127.0.0.1:8000/app/controller/`, NO37/40 `http://127.0.0.1:18351/app/controller/`. [Chuẩn bị dữ liệu, chạy, dọn và kết quả](no11-2912.md).
+
+| Ca | Dữ liệu và bước thực hiện | Mong đợi | Thực tế trên Vue, HTTP và DB | Kết quả và minh chứng |
+|---|---|---|---|---|
+| No11 · KT-07 | Nhấn giữa từng checkbox ở 375 và 1440 px. Đo trước và trong lúc giữ chuột, nhả rồi bỏ chọn. | Giữ 17×17 px và vị trí ngang, nhận thao tác trực tiếp. | Trước sửa trên Chromium 149, ô đầu tăng từ 17×17 lên 28×20 khi nhấn, padding 9px 13px và viền 1px. Ô đầu vẫn nhận click trong lượt đo. Sau sửa, cả bốn ô giữ 17×17, padding và viền 0. Phép đo không ghi DB. NO39 đối chiếu kết quả lọc với HTTP và SQL. | [375 px](no11-boxes-375.png) · [1440 px](no11-boxes-1440.png) · [Kiểm trực tiếp](../../../tests/no39.cjs) |
+| J8b · KT-06 | Hủy hộp thoại xóa rồi xác nhận xóa đơn hủy cuối cùng DH000001. Làm chậm GET sau DELETE thêm 1.200 ms trong lượt riêng. | Hủy không gửi DELETE. Xác nhận gửi đúng một lần, đợi danh sách mới trước khi về Home. | Trước sửa, bảng có 0 dòng khi chưa có thông báo và chưa có số kết quả. Sau sửa, DELETE 200 → GET 200, total = 0, đúng thông báo theo mã đơn và số kết quả 0. SQL khớp No6/9/11, giữ mốc chuyển đổi. | [Sau xóa](no11-after-delete.png) · [J8b](../../../tests/no40/journey.cjs) |
+| No11 · 503 và thử lại | Chủ 7 có 8 đơn. Giả lập GET 503, kiểm phiên và nhập nháp trước khi thử lại. | Chỉ hiện lỗi danh sách sau khi phiên được xác minh. Giữ bộ lọc cũ. | GET 503 → phiên 200 cùng mã → đúng nút Thử lại No11 → GET 200. Vue, HTTP và SQL đều có 8 đơn với tổng 800.000 đ, còn nợ 800.000 đ. Không thêm CSRF hay DELETE. | [Đối chứng và lệnh](no11-2912.md#ca-503-trên-5173) · [Log mốc 52–56](no11-2912.txt) |
+| No11 · Ngày đặt từ / đến | Nhập một đầu, hai đầu và cùng ngày. Chọn 29-02-2024, nhập 29-02-2025, sai mẫu và khoảng đảo. | Hiện dd-mm-yyyy. Ngày sai phải báo lỗi và không GET. | Ngày 02-03-2025 lọc từ được 3 đơn, đến được 12. Khoảng 01-03-2025 đến 02-03-2025 được 12 đơn. HTTP và SQL dùng ISO. Hai ngày sai và khoảng đảo bị chặn. | [375 px](no11-dates-375.png) · [1440 px](no11-dates-1440.png) · NO39 mốc 35–41 |
+| No9/11/12/13 · Ngày đặt | Kiểm ngày mặc định khi tạo, sửa thành hôm qua, xác nhận, quay lại rồi lưu. So bảng đơn với API. | Nhập, xác nhận và xem cùng dd-mm-yyyy, giữ lịch và ngày gốc. | No12 lấy ngày từ server, No13 chặn ngày không tồn tại, xem trước đúng ngày, lưu ISO. No11 và No9 so từng ô ngày với dữ liệu API. | [No12](../../../tests/no35.cjs) · [No13](../../../tests/no37.cjs) · [Nhập](no13-date-form.png) · [Xác nhận](no13-date-preview.png) · [No9](../../../tests/no40/money.cjs) |
+| KT-01 | Đăng nhập Admin và hai User, mở Home, No6, No11, F5 và logout. | Đúng vai trò, không lộ dữ liệu sau logout. | Home riêng, No6/11 đúng chủ dù trùng KH00001. Logout rồi F5/Back về login, API thiếu phiên bị chặn, DB không đổi. | Đạt phần hồi quy [T2 và B9-route](no11-2912.txt). |
+| KT-02 | Đổi ID khách, đơn, lịch sử giữa hai chủ, đổi tài khoản ở tab khác và khóa User. | Chặn truy cập chéo, bỏ phản hồi cũ. | GET khác chủ 404, chọn sai 422, sai quyền 403, phiên cũ 401/403. SQL không đổi khi bị từ chối, Vue chuyển đúng chủ. | Đạt [P-1, P-25, P-lock và No11](no11-2912.txt). |
+| KT-03 | Kích hoạt, reset, cấp lại, lỗi gửi thư và hai Admin đồng thời. | Token và phiên đúng hạn, rollback khi gửi thất bại. | Không chạy lại nhóm tài khoản trong lượt này. Bằng chứng Mailpit cũ chỉ xác nhận thư nội bộ. | [Hồ sơ 28/12](integration-2812.txt). Hưng kiểm lại và xác nhận hai thư ngoài. |
+| KT-04 | Thử trùng email, điện thoại, tạo đồng thời và kiểm tiền thu một phần. | Mã riêng từng chủ, máy chủ kiểm tiền. | Trùng liên hệ 422. Hai worker tạo KH00002 và KH00003 với 201. Đơn đồng thời lưu riêng, biên thu sai trả 422, SQL giữ nguyên khi sửa sai. | Đạt các mốc [B7, No12/13, J3](no11-2912.txt). |
+| KT-05 | Xóa User có khách, khách còn đơn hủy, khách chỉ có lịch sử. | Giữ quan hệ còn phụ thuộc, xóa đồng thời khách và lịch sử khi hợp lệ. | Hai ca chặn 409. Ca xóa hợp lệ 200, SQL còn 0 khách và 0 lịch sử của khách đó. | Đạt [P-lock, J8a, B6-delete](no11-2912.txt). |
+| KT-06 | Tạo Lead, đơn 2 × 100.000 đ, thu 50.000 đ rồi sửa thành 75.000 đ. Thêm hẹn, nhập lùi, xóa hẹn mới nhất và mở lại No9. | Khôi phục hẹn cũ và giữ chuyển đổi khi hủy, xóa đơn. | Tạo 201, sửa 200. Nợ 150.000 → 125.000 đ. Vue sau F5 và SQL khớp, xóa hẹn E khôi phục hẹn A. | Đạt [J1–J8b](no11-2912.txt). |
+| KT-07 · No11 | Thêm đơn hủy cùng kỳ, tăng lên 23 đơn, lọc, đổi trang 10/20 và so No6/9. | Tổng theo bộ lọc, không cộng tiền đơn hủy. | SQL = HTTP = Vue. Hai dòng có một đơn hợp lệ, doanh thu/thu/nợ 200.000/50.000/150.000 đ. Toàn bộ 23 dòng có 22 đơn hợp lệ, doanh thu 2.300.000 đ. | Đạt [MA2, MAAND, MAFull](no11-2912.txt). |
+| No13 · hai tab | Hai tab cùng mở, lưu 60.000 ở tab đầu, 70.000 ở tab cũ, tải lại rồi xác nhận. | Không ghi đè âm thầm. | 200 rồi 409 order_changed, SQL giữ 60.000. Sau tải lại và xác nhận mới, 200 và cả hai tab F5 thấy 70.000. | Đạt tự động [Edit-tabs](no11-2912.txt). Hưng kiểm tay trên máy riêng. |
+
+**Kiểm thử** NO40 74/74, No12/13 132/132, No11 87/87, T2 5/5, Vue 322/322, build đạt. Hai lượt ghép liên tiếp sau sửa đều đạt trên Vue 5173 / API 8000. Đã tái hiện timeout cũ bằng cách giữ phản hồi kiểm tra phiên 5.250 ms. Hai lần lỗi ban đầu thiếu log mạng để xác định chính xác độ trễ. Xem [log](no11-2912.txt) và [kết quả theo bộ](no11-2912.md#kết-quả-và-phần-bàn-giao). Còn Hưng đối chiếu trên MySQL, kiểm tay No13, thư ngoài và chốt SHA cùng nhóm. Giữ issue mở.
+
+---
+
+## Lịch sử · Bốn góp ý No13 đã xử lý trong #74
 
 Refs #40
 

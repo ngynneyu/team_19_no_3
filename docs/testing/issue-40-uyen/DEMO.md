@@ -1,5 +1,11 @@
 # Demo T4 · Vinh và Uyên
 
+**29/12/2026** · [No11 và J8b sau #74 · bằng chứng và cách kiểm lại](no11-2912.md). Phần dưới lưu hồ sơ No13 của #74. Kiểm thêm Ngày đặt từ / đến, bảng đơn, bước nhập và xác nhận theo `dd-mm-yyyy`.
+
+## No11 · kiểm lỗi 503
+
+Trên bản sao kiểm thử, chạy [lượt ghép 5173/8000](no11-2912.md#ca-503-trên-5173). Đối chiếu mốc 53 trong [log](no11-2912.txt). Chỉ trình bày nút Thử lại trong lỗi danh sách sau khi kiểm tra phiên. Khi thử lại, khớp 8 đơn và tổng nợ 800.000 đ. Không cần ngắt API thật.
+
 ## No13 sau góp ý ngày 28/12 · 974a72f + nháp
 
 1. Trên [DB thử đã có edit_version](../../../database/README.md#no13), mở cùng một đơn ở hai tab. Nhập ghi chú “Nháp cần giữ” ở tab thứ hai. Lưu thay đổi ở tab đầu.
