@@ -2,10 +2,55 @@
 
 Refs #47
 
-**Ngày kiểm 30/12/2026 (UTC+7)** · Uyên (C) phụ trách · Codex chạy local · Hưng (A) chưa review. Nhánh `feature/47-report`, nền `8bcdaf1a67541058823d6d7468bf7ff3122c234d` cộng thay đổi #47. Xem SHA và kết quả CI của nhánh trên PR.
+**Ngày kiểm 30/12/2026 (UTC+7)** · Uyên (C) phụ trách · Codex chạy local · Chờ Hưng (A) kiểm tra lại. Nhánh `feature/47-report`, nền `8bcdaf1a67541058823d6d7468bf7ff3122c234d` cộng thay đổi #47. Xem SHA và kết quả CI của nhánh trên PR.
 
-## Rà soát ngày 30/12
+<a id="review78"></a>
+## Xử lý góp ý review
 
+[PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78) · [Issue #47](https://github.com/ngynneyu/team_19_no_3/issues/47) · 30/12/2026 (+07). Kiểm trên working tree chưa commit của `feature/47-report`, gồm cả chỉnh sửa thẻ tiền đã có. Base `8bcdaf1a67541058823d6d7468bf7ff3122c234d`, head gốc `030955de7f634a4561abaac3c097cf9ea85eb0a0`. [CI cũ](https://github.com/ngynneyu/team_19_no_3/actions/runs/52676022318) đạt 5/5. CI bản sửa chờ push. Hưng kiểm tra lại sau khi Uyên cập nhật SHA và bằng chứng.
+
+**Phiên bản và phạm vi kiểm.** Trong lúc chạy, #79 đã ghép vào `main` tại `7d6117fa47df6f30a71ffbac56c1d95ad5924636`. GitHub trả `mergeable=false` cho #78. Đối chiếu ba phía cho thấy xung đột tại `PROGRESS.md`, `App.vue` và `session-avatar.test.js`. Hai nhánh cùng sửa `api.js`. Chưa ghép main vào nhánh. Kết quả dưới đây chỉ áp dụng cho working tree #47. Khi được phép đồng bộ, giữ xử lý phiên cho cả Home và Báo cáo, kiểm hai bộ test và chạy lại CI trên SHA mới.
+
+**Kết quả local.** Lint 54/54, helpers 116/116, lịch sử 29/29, rollback 3/3, PHP No14 71/71, Node 352/352, build đạt. SQL 3/3, T2 5/5, No14 58/58, No11 87/87, No12/13 132/132 và #40 74/74. Các lệnh kiểm cuối trả mã 0. Demo Chromium 390 × 844, vi-VN, U1 mở Home → Báo cáo, 7 thẻ, 12 dòng tháng, 5 khách. Nhập 09–11/2026 rồi Enter, GET 200 và Vue cùng 2.340.000 đ. Thoát bằng Enter, đã dọn phiên và DB. Chưa kiểm bản tích hợp #48, MySQL 8.4 và điện thoại vật lý.
+
+**Thử lại khi GET treo (ô 13, ca 19).** Giữ yêu cầu đầu chưa trả header, bấm Xem báo cáo lần nữa cùng kỳ. Trước khi thả yêu cầu đầu, Vue đã hiện 780.000 đ từ yêu cầu sau. Có thể chủ động khôi phục. Không thêm thời hạn tự hủy truy vấn. Nếu không thao tác và kết nối không kết thúc thì trạng thái tải tiếp tục.
+
+| Mã | Lỗi review | Nguyên nhân | Cách sửa | Test mới | Trước sửa | Sau sửa | Bằng chứng |
+|---|---|---|---|---|---|---|---|
+| FIX-01 · P2 | Không chọn được tháng mới | Giới hạn lấy lúc tạo trang | Đọc lại giờ Việt Nam khi mở và hẹn giờ khi lịch còn mở | Ô 1, 8 · F01-01–10, gồm ca 13–16 và 46 | 12/2026 bị khóa dù Enter trả 780.000 đ | Đạt cả 4 mốc, hai ô và Enter | [Tháng](rollover-12.png) · [Năm](rollover-1.png) |
+| FIX-02 · P3 | Mất ▲ hoặc ▼ | Suy dấu từ tỷ lệ đã làm tròn | So sánh hai số nguyên trên PHP trước khi chia | Ô 3–5, 9 · F02-01–11, ca 47–57 | Cả hai chiều đều 0%, class rỗng | 11/11, ▲ 0% xanh, ▼ 0% đỏ, bằng 0% không dấu | [Tăng](increase.png) · [Giảm](decrease.png) · [Bằng](equal.png) |
+| FIX-03 · P3 | Lệch 0,2 điểm % | Đổi kết quả sang float | Ghép phần nguyên và phần mười, định dạng bằng BigInt | Ô 2, 5, 10 · F03-01–10, PHP và ca 58 | SQL đuôi ,7 còn HTTP và Vue ,5 | Khớp 3.333.333.333.333.166,7% | [101 đơn](exact-percent.png) · [SQL](reconcile.sql) |
+
+### FIX-01 — Lịch chọn tháng
+
+Tại 23:59 ngày 30/11/2026 giờ Việt Nam, Chromium đặt ở Los Angeles, mở kỳ mặc định 12/2025–11/2026. Tiến đồng hồ 120 giây trên cùng tab. So sánh chọn lịch và Enter cho riêng 12/2026. Kiểm thêm lịch đang mở qua 31/12, 28/02/2025 và 29/02/2024, cả hai ô, giữ nháp và chặn tháng tương lai. Tháng 01/2027 chỉ kiểm Vue. Không đổi giờ PHP hay hệ điều hành. Hủy hẹn giờ khi đóng lịch hoặc rời trang.
+
+### FIX-02 — Chiều tăng giảm
+
+Dùng 11 cặp tháng liên tiếp, mỗi tháng một đơn của cùng khách. So sánh SQL, GET, chữ, ký hiệu và class DOM. Dữ liệu 100.000 → 100.001 và chiều ngược cùng làm tròn về 0. Mốc 100.000.000 → 100.049.999 vẫn dưới nửa phần mười, thêm một đồng đạt 0,1%. Tập B kiểm cả bốn thẻ.
+
+### FIX-03 — Độ chính xác phần trăm
+
+Một User thử riêng có đơn 3 đ ngày 31/01/2024, 100 đơn ngày 01/02 mỗi đơn 1.000 × 999.999.999 đ, thêm 99.998 đ ngày 29/02, tất cả thu đủ. Đơn 500 đ chưa thu ngày 01/03 chỉ vào nợ. Dùng `GET report.php?from=2024-02&to=2024-02`. Số phần mười độc lập bằng `((99999999999998n - 3n) * 1000n + 1n) / 3n`. SQL dùng DECIMAL trước phép chia để tránh làm tròn trung gian sát ngưỡng. [PHP](../../../tests/php/report.php) kiểm gốc 0/1/2/3, dấu, nhớ sang phần nguyên và biên 64-bit.
+
+## Hợp đồng JSON và bàn giao #45
+
+- Bốn khóa của `kpi.change_direction` trùng với `kpi.change`. Tăng là 1, giảm là -1, bằng là 0 và gốc 0 là null ở cả hai đối tượng. Phải triển khai đồng bộ PHP và Vue vì client kiểm trường mới. Ví dụ với hai ca khác nhau, trích từ KPI.
+
+```json
+[
+  {"revenue":99999999999998,"paid":99999999999998,"change":{"revenue":"3333333333333166.7"},"change_direction":{"revenue":1}},
+  {"revenue":"9990998990009001","paid":0,"average":998999999001,"debt":"9990998990009001"}
+]
+```
+
+- `change` và `conversion` trả số đến 14 chữ số phần nguyên và tối đa một chữ số thập phân. Từ 100.000.000.000.000% dùng chuỗi thập phân có dấu chấm và đúng một số lẻ. Tỷ trọng top tối đa 100% nên luôn là số nếu có mẫu số. Mẫu số 0 trả null. Không ép chuỗi qua Number.
+- Tiền nguyên đồng trong KPI, chuỗi tháng và top dùng số tới 9.007.199.254.740.991, sau đó dùng chuỗi chữ số tới PHP_INT_MAX. Trung bình không vượt giá trị đơn lớn nhất của schema. #45 giữ nguyên dữ liệu gốc cho tooltip và #50. Với `v = BigInt(raw)`, chỉ tọa độ triệu đồng dùng `Number(v / 1000000n) + Number(v % 1000000n) / 1000000`. Không tính ngược đồng từ tọa độ.
+- Đây là đề xuất biểu diễn JSON để nhóm xác nhận. Đề quy định đơn vị đồng, công thức, ngày đặt, bỏ hủy, gốc 0 và trung bình khi không có đơn. #47 tính chuyển đổi khách cũ. Cần chốt hiển thị khi không có khách mới, tỷ lệ trên 100%, đơn 0 đồng, tỷ trọng khi tổng 0, hòa theo ID, làm tròn trung bình và tỷ trọng. Không thêm biểu đồ hay đổi schema.
+
+## Rà soát trước lượt sửa review
+
+- Bản sửa local dựa trên `030955d` của [PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78) giữ tiền và ký hiệu đ cùng dòng. Đã tái hiện lỗi ở 1440 px trước sửa. [Ca 35 và ảnh theo độ rộng](README.md#the-tien) ghi kết quả sau sửa. Đã chạy lại lint PHP, helpers, lịch sử, PHP No14, Node, build, T2 và No14. Bản sửa chưa commit và chưa có CI riêng.
 - Cập nhật nền sau #74–77, nạp lại SQL có phiên bản chỉnh sửa đơn. Bộ kiểm No11 nhập ngày dạng DD-MM-YYYY và giữ ngày ISO khi gọi API.
 - PHP từng làm tròn 5.004.999.999.999.999 trên 10.000.000.000.000.000 thành 50,1%. Đã dùng số dư nguyên trước khi làm tròn. Kiểm cả hai dấu, ngay dưới ngưỡng, đúng ngưỡng và gần PHP_INT_MAX. Kết quả lần lượt 50,0% và 50,1% ở hai phía ngưỡng dương.
 - Vue kiểm lại phiên trước khi hiện cả dữ liệu lẫn lỗi. Node tái hiện HTTP 500 của phiên cũ, sau sửa chỉ hiện số liệu phiên mới. Ca 13 kiểm thêm đổi focus trong khi chọn tháng. Cùng phiên giữ tháng đang nhập và chờ người dùng bấm Xem báo cáo.
@@ -35,6 +80,7 @@ HTTP 200, `GET report.php?from=2026-09&to=2026-11`, User thử B trước khi th
       "total_customers": 6, "new_customers": 2, "converted": 1, "conversion": 50,
       "orders": 2, "revenue": 500000, "paid": 350000,
       "debt": 150000, "debt_count": 1, "average": 250000,
+      "change_direction": { "total_customers": 1, "new_customers": 1, "revenue": -1, "orders": -1 },
       "change": { "total_customers": 50, "new_customers": 100, "revenue": -16.7, "orders": -50 }
     },
     "new_customers": [1, 0, 1], "converted": [1, 0, 0], "total_customers": [5, 5, 6],
@@ -68,7 +114,9 @@ HTTP 403 với Admin.
 ```
 
 <a id="lenh"></a>
-## Lệnh và kết quả
+## Kiểm thử hồi quy
+
+Các khối biến môi trường NO39, NO37 và NO40 chạy lần lượt trong ba tiến trình PowerShell riêng, cùng MARIADB_BIN và PW_EXECUTABLE_PATH. Dùng `--review-shots` để chỉ ghi ảnh của FIX-01–03. Không thêm tùy chọn này nếu chỉ cần kiểm tra.
 
 Từ gốc worktree trong PowerShell 7. Nếu đã cài Chromium cửa sổ đúng lockfile thì bỏ biến `PW_EXECUTABLE_PATH`. Lượt có `--t2` tự gọi `npm --prefix tests run test:t2` sau khi PHP và DB sẵn sàng. Cần có headless shell theo lockfile. Không chạy các lượt chiếm cùng cổng song song.
 
@@ -99,7 +147,7 @@ Remove-Item Env:NO35_IPV4, Env:NO37
 $env:NO40 = '1'
 node tests/no35.cjs
 Remove-Item Env:NO40
-node tests/no47.cjs --t2 --shots
+node tests/no47.cjs --t2 --review-shots
 git diff --check
 git diff -- PROGRESS.md
 git status --short
@@ -107,11 +155,11 @@ git status --short
 
 | Kiểm tra | Kết quả local |
 |---|---|
-| Lint PHP, helper, lịch sử, rollback, [No14](../../../tests/php/report.php) | 54/54 tệp, 116/116, 29/29, 3/3, 56/56 |
-| Cài theo hai lockfile, [Node](../../../final-frontend/tests/report.test.js) gồm [mount Vue](../../../final-frontend/tests/session-avatar.test.js), build | 2/2, 351/351, 0 bỏ qua, Vite đạt |
+| Lint PHP, helper, lịch sử, rollback, [No14](../../../tests/php/report.php) | 54/54 tệp, 116/116, 29/29, 3/3, 71/71 |
+| Cài theo hai lockfile, [Node](../../../final-frontend/tests/report.test.js) gồm [mount Vue](../../../final-frontend/tests/session-avatar.test.js), build | 2/2, 352/352, 0 bỏ qua, Vite đạt |
 | SQL và [T2](../../../tests/t2/t2.spec.js) | 3/3, 5/5 |
-| [No11 và No12/13](../../../tests/no35.cjs), [bổ sung #40](../../../tests/no40/index.cjs) | 87/87, 132/132, 69/69 ở lượt 28/12 trên `974a72f` |
-| [No14](../../../tests/no47.cjs) trên DB thử với No11 đã ghép | 45/45 nhóm, gồm UI, HTTP, SQL, lỗi và phiên |
+| [No11 và No12/13](../../../tests/no35.cjs), [bổ sung #40](../../../tests/no40/index.cjs) | 87/87, 132/132, 74/74 |
+| [No14](../../../tests/no47.cjs) trên DB thử với No11 đã ghép | 58/58 nhóm, gồm 13 nhóm mới |
 | Kiểm thay đổi | `git diff --check` đạt. Có tệp mới chưa theo dõi, chưa stage |
 
 Ngày 28/12 trên `974a72f` đã chạy thử `node tests/no47.cjs --demo` từ đăng nhập User 1 đến Báo cáo trên Chromium tiếng Việt. Tại `/#reports` có 7 thẻ, 5 tên mở No9, 12 dòng từ 01-2026 đến 12-2026. Thoát demo bằng Enter, tiến trình trả mã 0.
@@ -133,53 +181,58 @@ catch (OverflowException $e) { echo "4/4 PHP and JS bounds OK\n"; }'
 ```
 
 <a id="cases"></a>
-## Bằng chứng theo mẫu #40
+## Đối soát SQL, HTTP và Vue
 
-Số thứ tự là dòng PASS của lượt 45 nhóm. Các trường hợp chặn mạng, giữ phản hồi, trả HTML/JSON hỏng và 403 đến chậm chỉ kiểm xử lý lỗi. Đối soát nghiệp vụ dùng GET thật, DB thật và [SQL riêng](reconcile.sql). Trong các hàng kiểm trực tiếp HTTP, cột thực tế ghi rõ nếu không có thao tác Vue.
+### Bằng chứng theo mẫu #40
+
+Số thứ tự theo dòng PASS. Giữ số thứ tự 1–45 của các ca cũ. Các trường hợp chặn mạng, giữ phản hồi, trả HTML/JSON hỏng và 403 đến chậm chỉ kiểm xử lý lỗi. Đối soát nghiệp vụ dùng GET thật, DB thật và [SQL riêng](reconcile.sql). Trong các hàng kiểm trực tiếp HTTP, cột thực tế ghi rõ nếu không có thao tác Vue.
 
 | Ca | Dữ liệu và bước thực hiện | Mong đợi | Thực tế trên Vue, HTTP và DB | Kết quả và minh chứng |
 |---|---|---|---|---|
-| 1 | Guest gọi thiếu kỳ, preflight và thử 3 phương thức ghi | Kiểm quyền trước lọc, chỉ GET | HTTP 403 session_required, OPTIONS 204 đúng origin, POST/PUT/DELETE 405. Không ghi | Đạt [HTTP](../../../tests/no47.cjs#L176-L182) |
-| 2 | Admin mở Home rồi nhập #reports | Không có menu, không hủy phiên tab khác | Home không có Báo cáo, URL về đăng nhập, GET 403 wrong_role. GET phiên vẫn là Admin | Đạt [quyền](../../../tests/no47.cjs#L183-L192) |
-| 3, 8 | U1 rồi U2, GET 01–12/2026 kèm user_id của chủ kia | Mỗi chủ 24 khách, 12 chuyển, 36/48 đơn | JSON 200 khớp toàn bộ SQL, doanh thu 9.360.000, thu 3.960.000, nợ 5.400.000. Mỗi chủ có 48 dòng gồm hủy | Đạt [seed](../../../tests/no47.cjs#L193-L210) |
-| 4, 9 | Hai chủ lọc 01/01–31/12/2026 trên No11, đi hết 5 trang cỡ 10 rồi 3 trang cỡ 20 | Tổng không đổi, không thiếu hoặc lặp ID | Mã đơn từng trang trên Vue khớp API 200. Mỗi cỡ đủ 48 ID, gồm 12 hủy. Tổng 9.360.000, thu 3.960.000, nợ 5.400.000 | Đạt [trang 3/3](orders-page.png) · [kiểm từng trang](../../../tests/no47.cjs#L211-L231) |
+| 1 | Guest gọi thiếu kỳ, preflight và thử 3 phương thức ghi | Kiểm quyền trước lọc, chỉ GET | HTTP 403 session_required, OPTIONS 204 đúng origin, POST/PUT/DELETE 405. Không ghi | Đạt [HTTP](../../../tests/no47.cjs#L187-L193) |
+| 2 | Admin mở Home rồi nhập #reports | Không có menu, không hủy phiên tab khác | Home không có Báo cáo, URL về đăng nhập, GET 403 wrong_role. GET phiên vẫn là Admin | Đạt [quyền](../../../tests/no47.cjs#L194-L203) |
+| 3, 8 | U1 rồi U2, GET 01–12/2026 kèm user_id của chủ kia | Mỗi chủ 24 khách, 12 chuyển, 36/48 đơn | JSON 200 khớp toàn bộ SQL, doanh thu 9.360.000, thu 3.960.000, nợ 5.400.000. Mỗi chủ có 48 dòng gồm hủy | Đạt [seed](../../../tests/no47.cjs#L204-L222) |
+| 4, 9 | Hai chủ lọc 01/01–31/12/2026 trên No11, đi hết 5 trang cỡ 10 rồi 3 trang cỡ 20 | Tổng không đổi, không thiếu hoặc lặp ID | Mã đơn từng trang trên Vue khớp API 200. Mỗi cỡ đủ 48 ID, gồm 12 hủy. Tổng 9.360.000, thu 3.960.000, nợ 5.400.000 | Đạt [trang 3/3](orders-page.png) · [kiểm từng trang](../../../tests/no47.cjs#L223-L243) |
 | 5, 10 | Home U1 và U2 → Báo cáo → F5 | Tự tải đủ 12 tháng | GET 200, 7 thẻ, 12 dòng đúng từng ô theo SQL, 2 mới, 1 chuyển, 3 đơn mỗi tháng, lũy kế 2 tới 24 | Đạt [desktop](desktop.png) |
-| 6, 11 | Bấm 5 tên từng chủ, Back | ID tăng khi hòa, sang đúng khách | U1 ID 1,3,5,7,9. U2 ID 25,27,29,31,33. No9 HTTP 200 và Vue khớp mã, tên, 3 đơn hợp lệ, 780.000, tỷ trọng No14 8,3% | Đạt [10 link](../../../tests/no47.cjs#L242-L255) |
-| 7, 12 | Tráo 1 và 25 trên URL, GET No9 và DELETE khách có CSRF | Ẩn khách ngoài chủ | Vue báo không tìm thấy, GET và DELETE 404. Đối soát theo chủ vẫn khớp | Đạt [KT-02](../../../tests/no47.cjs#L256-L263) |
+| 6, 11 | Bấm 5 tên từng chủ, Back | ID tăng khi hòa, sang đúng khách | U1 ID 1,3,5,7,9. U2 ID 25,27,29,31,33. No9 HTTP 200 và Vue khớp mã, tên, 3 đơn hợp lệ, 780.000, tỷ trọng No14 8,3% | Đạt [10 link](../../../tests/no47.cjs#L254-L267) |
+| 7, 12 | Tráo 1 và 25 trên URL, GET No9 và DELETE khách có CSRF | Ẩn khách ngoài chủ | Vue báo không tìm thấy, GET và DELETE 404. Đối soát theo chủ vẫn khớp | Đạt [KT-02](../../../tests/no47.cjs#L268-L275) |
 | 13 | Trình duyệt tiếng Anh, mở lịch, đổi năm, chọn Tháng 2 rồi nhập 13/2024 | Nhãn Việt và lỗi tại ô | Lịch hiện Tháng 1–12, ô 02/2025, sai tháng báo MM/YYYY. Bảng hiển thị 09-2026 | Đạt [lịch](month-picker.png) |
-| 14 | 14 GET trực tiếp thiếu, mảng, 00/13, ngày đủ, rác, ngược, tương lai, 25 tháng | 422 theo trường | Mỗi lần trả 422 và data null, chỉ đúng khóa lỗi, không có dữ liệu báo cáo | Đạt [HTTP](../../../tests/no47.cjs#L284-L298) |
-| 15 | Vue thiếu từng ô, cả hai, ngược, tương lai và 25 tháng | Chặn tại ô | Đủ 6 bộ thông báo, 0 GET, không giữ bảng cũ | Đạt [Vue](../../../tests/no47.cjs#L299-L313) |
-| 16 | Xem 1, 24 tháng và 12/2023–02/2024 | Đủ mốc, không mũi tên khi bằng nhau | GET 200, Vue và SQL trùng từng dòng. Doanh thu tháng cuối bằng tháng trước, 0% | Đạt [biên](../../../tests/no47.cjs#L314-L323) |
-| 17–18 | Giữ A 12 tháng, gửi B 1 tháng rồi thả A dạng 200 hoặc 403 | Chỉ B được cập nhật | B hiện 1 dòng, 780.000 theo GET thật, không bị A ghi đè hoặc chuyển đăng nhập. Node kiểm cả khi không thể hủy HTTP | Đạt [đổi kỳ](../../../tests/no47.cjs#L325-L356) |
-| 19 | Đang tải A, bỏ trống từ tháng rồi gửi lại | Hủy A, không dùng kết quả cũ | Hiện lỗi from, không còn thẻ sau khi thả A | Đạt [lọc sai](../../../tests/no47.cjs#L357-L362) |
-| 20 | Ngắt mạng, 503, HTML 403, JSON hỏng, thiếu mảng, thử lại từng lần | Hiện lỗi tải an toàn, không coi là rỗng | 5 lần ẩn thẻ, không lộ nội dung lỗi, cả 5 GET lại 200 đúng 1 tháng | Đạt [lỗi đường truyền](../../../tests/no47.cjs#L364-L381) |
-| 21 | Đảo kỳ trên đường tới PHP | Bắt lỗi server trên Vue | PHP 422 thật, hiện “Từ tháng phải trước hoặc bằng Đến tháng.” cạnh from | Đạt [422](../../../tests/no47.cjs#L382-L385) |
-| 22 | Mất kết nối session.php khi focus, Thử lại | Ẩn tài khoản chưa xác minh | Không còn workspace. Khi kiểm phiên thành công, GET lại đúng kỳ 1 tháng | Đạt [phiên](../../../tests/no47.cjs#L386-L395) |
-| 23 | KH00001, thay tên và thêm đơn 80.000 chỉ U2 | Tách ID, top, nợ và chuỗi | GET U2 9.440.000, nợ 5.480.000. U1 không đổi. So đầy đủ JSON hai chủ với SQL | Đạt [SQL](../../../tests/no47.cjs#L397-L416) |
-| 24 | Giữ GET U1, logout tab 2 rồi đăng nhập U2, thả GET | Ẩn U1, tên chứa HTML là text | Sau logout 403 session_required. Vue khớp GET U2, không tạo thẻ img, không hiện lại U1 | Đạt [hai tab](../../../tests/no47.cjs#L417-L436) |
-| 25 | Giữ phản hồi U2, đổi sang U1 qua HTTP rồi thả phản hồi, không phát sự kiện tab | Chỉ dùng phiên vừa xác minh | Vue khớp toàn bộ GET và SQL U1. Tên, doanh thu, nợ U2 không hiện lại. Node còn thử 403 cũ và đổi phiên liên tiếp | Đạt [dấu phiên](../../../tests/no47.cjs#L437-L443) |
+| 14 | 14 GET trực tiếp thiếu, mảng, 00/13, ngày đủ, rác, ngược, tương lai, 25 tháng | 422 theo trường | Mỗi lần trả 422 và data null, chỉ đúng khóa lỗi, không có dữ liệu báo cáo | Đạt [HTTP](../../../tests/no47.cjs#L296-L310) |
+| 15 | Vue thiếu từng ô, cả hai, ngược, tương lai và 25 tháng | Chặn tại ô | Đủ 6 bộ thông báo, 0 GET, không giữ bảng cũ | Đạt [Vue](../../../tests/no47.cjs#L311-L325) |
+| 16 | Xem 1, 24 tháng và 12/2023–02/2024 | Đủ mốc, không mũi tên khi bằng nhau | GET 200, Vue và SQL trùng từng dòng. Doanh thu tháng cuối bằng tháng trước, 0% | Đạt [biên](../../../tests/no47.cjs#L326-L335) |
+| 17–18 | Giữ A 12 tháng, gửi B 1 tháng rồi thả A dạng 200 hoặc 403 | Chỉ B được cập nhật | B hiện 1 dòng, 780.000 theo GET thật, không bị A ghi đè hoặc chuyển đăng nhập. Node kiểm cả khi không thể hủy HTTP | Đạt [đổi kỳ](../../../tests/no47.cjs#L337-L368) |
+| 19 | Thử lại cùng kỳ khi chưa nhận header. Tiếp đó giữ A, bỏ trống từ tháng rồi gửi lại | Hủy A, không dùng kết quả cũ | Lượt thử lại hiện 780.000 đ. Sau khi sửa sai hiện lỗi from, không còn thẻ khi thả A | Đạt [lọc sai](../../../tests/no47.cjs#L369-L384) |
+| 20 | Ngắt mạng, 503, HTML 403, JSON hỏng, thiếu mảng, thử lại từng lần | Hiện lỗi tải an toàn, không coi là rỗng | 5 lần ẩn thẻ, không lộ nội dung lỗi, cả 5 GET lại 200 đúng 1 tháng | Đạt [lỗi đường truyền](../../../tests/no47.cjs#L386-L403) |
+| 21 | Đảo kỳ trên đường tới PHP | Bắt lỗi server trên Vue | PHP 422 thật, hiện “Từ tháng phải trước hoặc bằng Đến tháng.” cạnh from | Đạt [422](../../../tests/no47.cjs#L404-L407) |
+| 22 | Mất kết nối session.php khi focus, Thử lại | Ẩn tài khoản chưa xác minh | Không còn workspace. Khi kiểm phiên thành công, GET lại đúng kỳ 1 tháng | Đạt [phiên](../../../tests/no47.cjs#L408-L417) |
+| 23 | KH00001, thay tên và thêm đơn 80.000 chỉ U2 | Tách ID, top, nợ và chuỗi | GET U2 9.440.000, nợ 5.480.000. U1 không đổi. So đầy đủ JSON hai chủ với SQL | Đạt [SQL](../../../tests/no47.cjs#L419-L439) |
+| 24 | Giữ GET U1, logout tab 2 rồi đăng nhập U2, thả GET | Ẩn U1, tên chứa HTML là text | Sau logout 403 session_required. Vue khớp GET U2, không tạo thẻ img, không hiện lại U1 | Đạt [hai tab](../../../tests/no47.cjs#L440-L459) |
+| 25 | Giữ phản hồi U2, đổi sang U1 qua HTTP rồi thả phản hồi, không phát sự kiện tab | Chỉ dùng phiên vừa xác minh | Vue khớp toàn bộ GET và SQL U1. Tên, doanh thu, nợ U2 không hiện lại. Node còn thử 403 cũ và đổi phiên liên tiếp | Đạt [dấu phiên](../../../tests/no47.cjs#L460-L466) |
 | 26 | Tập B, 4 khách đầu kỳ, 1 mới và 4 đơn 600.000 kỳ trước. D có 2 lịch sử, đơn 2 × 100.000 thu 50.000, 300.000 đủ, 90.000 hủy. Ngày tạo đơn khác tháng đặt | 6 khách, 2 mới, 1 chuyển. Không nhân dòng | Vue, GET 200 và SQL đúng mẫu JSON trên. No9 D có 2 đơn, No11 lọc D có 3. Tính khách tại S và 23:59:59 cuối kỳ, loại khách tại E | Đạt [kỳ B](three-months.png) |
 | 27 | Xem B tại 320, 375, 390, 430, 768, 1024 và 1440 px | Đúng ô, không tràn trang | 7 độ rộng giữ thẻ và các ô trùng dữ liệu đã đối soát. Trên điện thoại mỗi dòng có nhãn | Đạt [390 px](mobile.png) |
-| 28 | Thêm đơn chưa thu 80.000 ngày 01/12 tại E | Chỉ nợ và số đơn nợ thay đổi | Vue, GET và SQL đều là 230.000 trên 2 đơn. Mọi giá trị khác trùng B | Đạt [ngoài kỳ](../../../tests/no47.cjs#L503-L509) |
-| 29 | Lọc No11 trên Vue và HTTP từ 01/09 tới 30/11, gồm cả hai ngày biên | 3 dòng gồm hủy, nợ theo kỳ | 200, Vue và API cùng doanh thu 500.000, thu 350.000, nợ 150.000. SQL xác nhận 80.000 nằm ngoài kỳ, No14 vẫn nợ 230.000 | Đạt [ảnh](orders-filter.png) · [No11](../../../tests/no47.cjs#L510-L518) |
+| 28 | Thêm đơn chưa thu 80.000 ngày 01/12 tại E | Chỉ nợ và số đơn nợ thay đổi | Vue, GET và SQL đều là 230.000 trên 2 đơn. Mọi giá trị khác trùng B | Đạt [ngoài kỳ](../../../tests/no47.cjs#L528-L534) |
+| 29 | Lọc No11 trên Vue và HTTP từ 01/09 tới 30/11, gồm cả hai ngày biên | 3 dòng gồm hủy, nợ theo kỳ | 200, Vue và API cùng doanh thu 500.000, thu 350.000, nợ 150.000. SQL xác nhận 80.000 nằm ngoài kỳ, No14 vẫn nợ 230.000 | Đạt [ảnh](orders-filter.png) · [No11](../../../tests/no47.cjs#L535-L543) |
 | 30 | Chọn riêng 10/2026 sau kỳ B | Trống, giữ lũy kế và nợ | Vue hiện đúng câu trống, 1 dòng 10-2026, 5 khách, 230.000 nợ, chuyển đổi và trung bình null, top rỗng | Đạt [ảnh trống](empty.png) |
-| 31 | Tháng 1 chỉ hủy, tháng 2/2024 có hai khách cũ chuyển ngày 01 và 29, không khách mới | Không chia 0, vẫn hiện số chuyển | SQL và GET khớp. Tháng 1 không đơn hợp lệ, tháng 2 hiện “—” và 2 khách đã chuyển, không báo trống | Đạt [nhuận](../../../tests/no47.cjs#L527-L547) |
-| 32 | Thêm 1 Lead cuối ngày 29/02 | Tỷ lệ trên 100% | Vue, GET và SQL đều 200%, top rỗng, kỳ có dữ liệu | Đạt [tỷ lệ](../../../tests/no47.cjs#L548-L552) |
-| 33 | Một đơn 0 đồng tháng 3 | Đếm đơn, không chia 0 | Trung bình 0 đ, 1 đơn, có khách trong top, tỷ trọng null trên GET và “—” trên Vue | Đạt [giá 0](../../../tests/no47.cjs#L553-L558) |
-| 34 | 5 rồi 6 khách, hòa hạng 5 và có khách chỉ hủy | Chia trên tổng trước LIMIT | GET, bảng và SQL đúng thứ tự. KH00008 hạng 5 từ 11,1% về 10%, lặp lại không đổi | Đạt [top](../../../tests/no47.cjs#L559-L573) |
-| 35 | 10.001 đơn × 998.999.999.001 tháng 4 | Không mất đơn vị đồng | SQL, chuỗi JSON và Vue đúng 9.990.998.990.009.001 đ doanh thu và nợ, trung bình 998.999.999.001 | Đạt [tiền lớn](../../../tests/no47.cjs#L574-L581) |
-| 36 | Đặt tên cũ chỉ chứa BOM và khoảng trắng | Vẫn mở được liên kết top | GET và SQL giữ tên gốc, Vue hiện mã KH00001 làm nội dung liên kết No9 | Đạt [tên trống](../../../tests/no47.cjs#L582-L585) |
-| 37 | Admin khóa tài khoản qua users.php khi đang xem rồi User gửi lại | Mất quyền ngay | users.status = 2. Vue về login, GET 403 session_required | Đạt [khóa](../../../tests/no47.cjs#L586-L593) |
-| 38 | Mở khóa qua Admin, dùng phiên thứ hai còn giữ từ trước khi khóa, sau đó đăng nhập lại | Không khôi phục quyền của phiên cũ | session_version tăng. GET cũ 403 session_required, sau đăng nhập GET 200 khớp SQL | Đạt [mở khóa](../../../tests/no47.cjs#L586-L599) |
-| 39 | No12 tạo đơn cho Lead, thử thiếu CSRF và tạo thật 2 × 100.000 thu 50.000 | Chuyển Lead 1 lần | Thiếu CSRF 403. Tạo trên Vue thành công. No9, No14, SQL và No11 trên Vue lẫn HTTP khớp 200.000 / 50.000 / 150.000, có converted_at | Đạt [tạo](../../../tests/no47.cjs#L601-L638) |
-| 40 | No13 đổi số lượng 3 và thu đủ | 300.000, nợ 0 | Vue, GET No9/14, SQL và No11 trên Vue lẫn HTTP cùng doanh thu và thu 300.000. Mốc chuyển giữ nguyên | Đạt [sửa](../../../tests/no47.cjs#L612-L638) |
-| 41 | No13 chuyển đơn sang hủy | No14 không tính đơn, không đảo chuyển đổi | 0 đơn hợp lệ, doanh thu, thu và nợ đều 0. No11 trên Vue và HTTP còn 1 dòng hủy. No9 và DB giữ converted_at | Đạt [hủy](../../../tests/no47.cjs#L612-L638) |
-| 42 | Thử xóa đơn hủy thiếu CSRF, sai chủ, sai dấu phiên rồi bấm Xóa trên No11 đúng chủ | 403, 404, 409, 200 | Đúng bốn mã. No11 hết dòng. Mở lại No14 và so SQL còn 1 chuyển đổi, No9 giữ mốc | Đạt [xóa](../../../tests/no47.cjs#L641-L653) |
-| 43 | No11 trên Vue xóa đơn 300.000 của D | Giảm đúng tổng kỳ B | No11 còn 2 dòng, thu 50.000. Vue No14, GET No9/14 và SQL cùng 200.000 doanh thu, No14 nợ 230.000 | Đạt [đối soát](../../../tests/no47.cjs#L654-L666) |
+| 31 | Tháng 1 chỉ hủy, tháng 2/2024 có hai khách cũ chuyển ngày 01 và 29, không khách mới | Không chia 0, vẫn hiện số chuyển | SQL và GET khớp. Tháng 1 không đơn hợp lệ, tháng 2 hiện “—” và 2 khách đã chuyển, không báo trống | Đạt [nhuận](../../../tests/no47.cjs#L552-L572) |
+| 32 | Thêm 1 Lead cuối ngày 29/02 | Tỷ lệ trên 100% | Vue, GET và SQL đều 200%, top rỗng, kỳ có dữ liệu | Đạt [tỷ lệ](../../../tests/no47.cjs#L573-L577) |
+| 33 | Một đơn 0 đồng tháng 3 | Đếm đơn, không chia 0 | Trung bình 0 đ, 1 đơn, có khách trong top, tỷ trọng null trên GET và “—” trên Vue | Đạt [giá 0](../../../tests/no47.cjs#L578-L583) |
+| 34 | 5 rồi 6 khách, hòa hạng 5 và có khách chỉ hủy | Chia trên tổng trước LIMIT | GET, bảng và SQL đúng thứ tự. KH00008 hạng 5 từ 11,1% về 10%, lặp lại không đổi | Đạt [top](../../../tests/no47.cjs#L584-L598) |
+| 35 | Xem 10.001 đơn × 998.999.999.001 đ tháng 04/2024, thử 14 độ rộng rồi thu đủ và kiểm lại | Đủ từng đồng và ký hiệu đ trên một dòng, không tràn thẻ | SQL, GET và Vue giữ 9.990.998.990.009.001 đ doanh thu, trung bình 998.999.999.001 đ, nợ từ bằng doanh thu về 0 đ. Đúng bố cục 4/2/1 cột | Đạt [28/28 lượt và ảnh](README.md#the-tien) · [Kiểm thử](../../../tests/no47.cjs#L599-L624) |
+| 36 | Đặt tên cũ chỉ chứa BOM và khoảng trắng | Vẫn mở được liên kết top | GET và SQL giữ tên gốc, Vue hiện mã KH00001 làm nội dung liên kết No9 | Đạt [tên trống](../../../tests/no47.cjs#L625-L628) |
+| 37 | Admin khóa tài khoản qua users.php khi đang xem rồi User gửi lại | Mất quyền ngay | users.status = 2. Vue về login, GET 403 session_required | Đạt [khóa](../../../tests/no47.cjs#L629-L636) |
+| 38 | Mở khóa qua Admin, dùng phiên thứ hai còn giữ từ trước khi khóa, sau đó đăng nhập lại | Không khôi phục quyền của phiên cũ | session_version tăng. GET cũ 403 session_required, sau đăng nhập GET 200 khớp SQL | Đạt [mở khóa](../../../tests/no47.cjs#L629-L642) |
+| 39 | No12 tạo đơn cho Lead, thử thiếu CSRF và tạo thật 2 × 100.000 thu 50.000 | Chuyển Lead 1 lần | Thiếu CSRF 403. Tạo trên Vue thành công. No9, No14, SQL và No11 trên Vue lẫn HTTP khớp 200.000 / 50.000 / 150.000, có converted_at | Đạt [tạo](../../../tests/no47.cjs#L644-L681) |
+| 40 | No13 đổi số lượng 3 và thu đủ | 300.000, nợ 0 | Vue, GET No9/14, SQL và No11 trên Vue lẫn HTTP cùng doanh thu và thu 300.000. Mốc chuyển giữ nguyên | Đạt [sửa](../../../tests/no47.cjs#L655-L681) |
+| 41 | No13 chuyển đơn sang hủy | No14 không tính đơn, không đảo chuyển đổi | 0 đơn hợp lệ, doanh thu, thu và nợ đều 0. No11 trên Vue và HTTP còn 1 dòng hủy. No9 và DB giữ converted_at | Đạt [hủy](../../../tests/no47.cjs#L655-L681) |
+| 42 | Thử xóa đơn hủy thiếu CSRF, sai chủ, sai dấu phiên rồi bấm Xóa trên No11 đúng chủ | 403, 404, 409, 200 | Đúng bốn mã. No11 hết dòng. Mở lại No14 và so SQL còn 1 chuyển đổi, No9 giữ mốc | Đạt [xóa](../../../tests/no47.cjs#L684-L696) |
+| 43 | No11 trên Vue xóa đơn 300.000 của D | Giảm đúng tổng kỳ B | No11 còn 2 dòng, thu 50.000. Vue No14, GET No9/14 và SQL cùng 200.000 doanh thu, No14 nợ 230.000 | Đạt [đối soát](../../../tests/no47.cjs#L697-L760) |
 | 44 | Đặt phiên đọc READ COMMITTED, sau SELECT đầu của model ghi thêm 12.345 từ CLI khác | Báo cáo đang đọc giữ nguyên | PHP CLI vẫn giống JSON seed U1, GET tiếp theo và SQL lên 9.372.345 doanh thu, 5.412.345 nợ | Đạt [hai kết nối](../../../tests/php/report_snapshot.php) |
-| 45 | Trỏ bản sao thử vào DB không tồn tại, khôi phục và Thử lại | Không lộ SQL, không giữ số cũ | PHP 500 thật, data null, không tên DB/trace, Vue ẩn thẻ và yêu cầu xác minh lại phiên. Đối chiếu lại dấu và GET đúng dữ liệu ca 44 | Đạt [phục hồi](../../../tests/no47.cjs#L677-L690) |
+| 45 | Trỏ bản sao thử vào DB không tồn tại, khôi phục và Thử lại | Không lộ SQL, không giữ số cũ | PHP 500 thật, data null, không tên DB/trace, Vue ẩn thẻ và yêu cầu xác minh lại phiên. Đối chiếu lại dấu và GET đúng dữ liệu ca 44 | Đạt [phục hồi](../../../tests/no47.cjs#L761-L775) |
+| 46 | Qua tháng 11, năm mới, tháng 2 thường và nhuận | Cả hai ô dùng tháng Việt Nam | Chọn được tháng mới, giữ nháp, chặn tương lai. Enter và lịch cùng 780.000 đ | Đạt [Clock](../../../tests/no47.cjs#L704-L754) |
+| 47–57 | Hai gốc 0, bằng nhau, ±1, giảm hết, tăng 50%, giảm 16,7%, ba biên làm tròn | Dấu theo gốc, màu theo chiều | —, —, 0%, ▲ 0%, ▼ 0%, ▼ -100%, ▲ 50%, ▼ -16,7%, ▲ 0%, ▲ 0,1%, ▼ -0,1% | Đạt [11 cặp](../../../tests/no47.cjs#L779-L808) |
+| 58 | Tháng 2 nhuận, gốc 3 đ, thêm đơn đúng E | 101 đơn, doanh thu bằng đã thu 99.999.999.999.998 đ, nợ 500 đ | BigInt, SQL, HTTP và Vue khớp 3.333.333.333.333.166,7% | Đạt [đối chiếu](../../../tests/no47.cjs#L810-L829) |
 
-## Chưa nghiệm thu
+## Phần còn chờ xác nhận
 
 - [#38](https://github.com/ngynneyu/team_19_no_3/issues/38), [#39](https://github.com/ngynneyu/team_19_no_3/issues/39) và [#40](https://github.com/ngynneyu/team_19_no_3/issues/40) đã đóng. #40 xác nhận phần trên máy Uyên. Đã kiểm lại No9, UI và API No11, No12/13, SQL, KT-02 và KT-07 trên nền mới. Lượt thử API riêng ngày 27/12 tại `94267e4` chỉ lưu làm lịch sử.
 - [CI nền](https://github.com/ngynneyu/team_19_no_3/actions/runs/52674560601) đạt trên `8bcdaf1`. Đã thêm [bước PHP No14](../../../.github/workflows/ci.yml) để chạy khi có PR. Nếu main đổi hoặc có chỉnh sửa sau review, nạp DB mới và chạy lại các bộ ở trên.

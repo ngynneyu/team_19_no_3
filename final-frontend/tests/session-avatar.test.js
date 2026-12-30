@@ -267,6 +267,7 @@ function emptyReport({ from, to }, debt = 0) {
     kpi: {
       total_customers: 0, new_customers: 0, converted: 0, conversion: null,
       revenue: 0, paid: 0, orders: 0, average: null, debt, debt_count: debt ? 1 : 0,
+      change_direction: { total_customers: null, new_customers: null, revenue: null, orders: null },
       change: { total_customers: null, new_customers: null, revenue: null, orders: null },
     },
   } }

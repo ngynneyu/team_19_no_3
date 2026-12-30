@@ -73,6 +73,7 @@ final class ReportModel
             'orders' => (int) $prior['orders'],
         ];
         foreach ($bases as $key => $base) {
+            $kpi['change_direction'][$key] = $base ? ($kpi[$key] <=> $base) : null;
             $kpi['change'][$key] = self::percent($kpi[$key] - $base, $base);
         }
 
@@ -147,7 +148,7 @@ final class ReportModel
         return intdiv($revenue, $orders) + (int) (2 * ($revenue % $orders) >= $orders);
     }
 
-    public static function percent(int $value, int $base): ?float
+    public static function percent(int $value, int $base): float|string|null
     {
         if (!$base) {
             return null;
@@ -174,6 +175,15 @@ final class ReportModel
         if ($remainder >= $base - $remainder) {
             $fraction++;
         }
-        return ($value < 0 ? -1 : 1) * ($whole * 100 + $fraction / 10);
+        // Carry before concatenating. Even the whole percent can exceed PHP_INT_MAX.
+        if ($fraction === 1000) {
+            $whole++;
+            $fraction = 0;
+        }
+        if ($whole >= 1000000000000) {
+            return ($value < 0 ? '-' : '') . $whole . sprintf('%02d.%d', intdiv($fraction, 10), $fraction % 10);
+        }
+        $result = $whole * 100 + $fraction / 10;
+        return $value < 0 && $result != 0 ? -$result : $result;
     }
 }

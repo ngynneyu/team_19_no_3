@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api, ApiError } from '../services/api.js'
 import { defaultPeriod, displayMonth, apiMonth, periodErrors, validReport, number, money, percent } from '../services/report.js'
 
@@ -14,13 +14,30 @@ const fields = { from: 'Từ tháng', to: 'Đến tháng' }
 const picker = ref(null)
 const picking = ref('from')
 const year = ref(null)
-const currentYear = Number(defaults.to.slice(0, 4))
+const limit = ref(defaults.to)
+const currentYear = computed(() => Number(limit.value.slice(0, 4)))
+let rollover
+
+function stopRollover() {
+  clearTimeout(rollover)
+}
+
+function refreshLimit() {
+  stopRollover()
+  const now = new Date()
+  limit.value = defaultPeriod(now).to
+  const [y, m] = limit.value.split('-').map(Number)
+  // Midnight on the first of next month in Vietnam (+07). Cap at the browser timer limit.
+  const delay = Date.UTC(y, m, 1, -7) - now.getTime()
+  rollover = setTimeout(refreshLimit, Math.min(delay, 2147483647))
+}
 
 // Native month controls follow the browser locale even on a Vietnamese page.
 async function chooseMonth(key) {
+  refreshLimit()
   picking.value = key
   const selected = Number(apiMonth(filter[key]).slice(0, 4))
-  year.value = Number.isInteger(selected) && selected >= 1000 && selected <= currentYear ? selected : currentYear
+  year.value = Number.isInteger(selected) && selected >= 1000 && selected <= currentYear.value ? selected : currentYear.value
   await nextTick()
   picker.value?.showModal()
 }
@@ -135,7 +152,10 @@ async function search() {
 }
 
 onMounted(() => { if (!props.period?.draft) return search() })
-onBeforeUnmount(() => controller?.abort())
+onBeforeUnmount(() => {
+  stopRollover()
+  controller?.abort()
+})
 </script>
 
 <template>
@@ -163,7 +183,7 @@ onBeforeUnmount(() => controller?.abort())
       </form>
     </header>
 
-    <dialog ref="picker" aria-labelledby="month-title">
+    <dialog ref="picker" @close="stopRollover" aria-labelledby="month-title">
       <h2 id="month-title">{{ fields[picking] }}</h2>
       <div class="years">
         <button type="button" aria-label="Năm trước" :disabled="year <= 1000" @click="year--">‹</button>
@@ -173,7 +193,7 @@ onBeforeUnmount(() => controller?.abort())
       <div class="months">
         <button v-for="m in 12" :key="m" type="button" @click="selectMonth(m)"
           :aria-pressed="filter[picking] === String(m).padStart(2, '0') + '/' + year"
-          :disabled="year === currentYear && m > Number(defaults.to.slice(5))">Tháng {{ m }}</button>
+          :disabled="year === currentYear && m > Number(limit.slice(5))">Tháng {{ m }}</button>
       </div>
       <button type="button" @click="picker.close()">Đóng</button>
     </dialog>
@@ -187,15 +207,17 @@ onBeforeUnmount(() => controller?.abort())
       <p v-if="!data.kpi.new_customers && !data.kpi.converted && !data.kpi.orders" class="banner" role="status">
         Chưa có dữ liệu trong khoảng thời gian này.
       </p>
-      <dl class="metrics" aria-label="Tổng quan">
+      <dl class="metrics" :class="{ 'wide-debt': String(data.kpi.debt).length > 9 }" aria-label="Tổng quan">
         <div v-for="[key, label, format] in cards" :key="key" class="panel" :data-kpi="key">
           <dt>{{ label }}</dt>
-          <dd>{{ format(data.kpi[key]) }}</dd>
+          <dd :style="format === money ? { '--digits': String(data.kpi[key]).length } : null">
+            {{ format(data.kpi[key]) }}
+          </dd>
           <dd v-if="key === 'conversion'">{{ number(data.kpi.converted) }} khách đã chuyển đổi</dd>
           <dd v-else-if="key === 'debt'">{{ number(data.kpi.debt_count) }} đơn còn nợ · Mọi thời điểm</dd>
           <dd v-else-if="key in data.kpi.change">
-            <strong :class="{ up: data.kpi.change[key] > 0, down: data.kpi.change[key] < 0 }">
-              {{ data.kpi.change[key] > 0 ? '▲' : data.kpi.change[key] < 0 ? '▼' : '' }}
+            <strong :class="{ up: data.kpi.change_direction[key] > 0, down: data.kpi.change_direction[key] < 0 }">
+              {{ data.kpi.change_direction[key] > 0 ? '▲' : data.kpi.change_direction[key] < 0 ? '▼' : '' }}
               {{ percent(data.kpi.change[key]) }}
             </strong>
             so với {{ key === 'total_customers' ? 'đầu kỳ' : 'kỳ trước' }}
@@ -264,11 +286,25 @@ dialog h2 { padding: 0 0 14px; }
 .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 14px 0; }
 .months button { padding-inline: 2px; }
 .months [aria-pressed="true"] { color: white; background: var(--primary); }
-.metrics { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
-.metrics > div { grid-column: span 3; padding: 18px; overflow-wrap: anywhere; }
-.metrics > div:nth-child(-n+3) { grid-column: span 4; }
+.metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.metrics > div { grid-column: span 3; padding: 18px; overflow-wrap: anywhere; container-type: inline-size; }
+.metrics > div:nth-child(-n+3) { grid-column: span 2; }
+@media (min-width: 1420px) {
+  .metrics { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+  .metrics > div:nth-child(-n+3), .metrics [data-kpi="revenue"] { grid-column: span 8; }
+  .metrics [data-kpi="orders"] { grid-column: span 4; }
+  .metrics [data-kpi="average"] { grid-column: span 7; }
+  .metrics [data-kpi="debt"] { grid-column: span 5; }
+  .wide-debt [data-kpi="revenue"], .wide-debt [data-kpi="debt"] { grid-column: span 7; }
+  .wide-debt [data-kpi="average"] { grid-column: span 6; }
+}
 dt { font-weight: 650; font-size: .93rem; }
 dd:first-of-type { font-weight: 750; font-size: clamp(1.3rem, 1.8vw, 1.7rem); margin: 6px 0; }
+.metrics :is([data-kpi="revenue"], [data-kpi="average"], [data-kpi="debt"]) dd:first-of-type {
+  /* Budget for tabular digits, thousands separators and the currency in the card's content width. */
+  font-size: min(clamp(1.3rem, 1.8vw, 1.7rem), 120cqi / var(--digits));
+  white-space: nowrap;
+}
 dd + dd { color: var(--muted); font-size: .85rem; }
 [data-kpi="revenue"] dd:first-of-type { color: var(--primary); }
 .up { color: var(--success); }
@@ -282,24 +318,17 @@ th, td { text-align: right; padding: 12px 16px; }
 th:first-child, .name { text-align: left; }
 tbody th { font-weight: 650; background: transparent; color: var(--ink); }
 .name { white-space: normal; overflow-wrap: anywhere; min-width: 160px; max-width: 32ch; }
-@media (max-width: 1100px) {
-  .metrics > div { grid-column: span 6; }
-}
 @media (max-width: 760px) {
   form { width: 100%; }
   form > div { max-width: none; }
   form > button { width: 100%; margin: 0; }
-  .metrics { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics { gap: 10px; grid-template-columns: 1fr; }
   .metrics > div, .metrics > div:nth-child(-n+3) { grid-column: span 1; padding: 14px; }
-  .metrics > div:last-child { grid-column: 1 / -1; }
   table, tbody, tr, tbody th, td { display: block; }
   thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   tr { border-top: 1px solid var(--line); padding: 12px 16px; }
   th, td { white-space: normal; padding: 4px 0; border: 0; overflow-wrap: anywhere; }
   td[data-label] { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   td[data-label]::before { content: attr(data-label); color: var(--muted); }
-}
-@media (max-width: 374px) {
-  .metrics { grid-template-columns: 1fr; }
 }
 </style>

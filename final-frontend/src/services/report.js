@@ -34,7 +34,19 @@ export function periodErrors({ from, to }, current = defaultPeriod().to) {
 const count = n => Number.isSafeInteger(n) && n >= 0
 const amount = n => count(n) || (typeof n === 'string' && /^[1-9]\d{15,18}$/.test(n)
   && BigInt(n) > BigInt(Number.MAX_SAFE_INTEGER) && BigInt(n) <= 9223372036854775807n)
-const rate = n => n === null || Number.isFinite(n)
+// At most 14 integer digits and one decimal as a JSON number.
+const rate = n => typeof n === 'string'
+  ? /^[1-9]\d{14,20}\.\d$/.test(n) && BigInt(n.replace('.', '')) <= 9223372036854775807000n
+  : Number.isFinite(n) && Math.abs(n) < 1e14 && /^-?\d+(\.\d)?$/.test(String(n))
+
+function validChange(value, direction) {
+  if (value === null) return direction === null
+  if (!rate(value) || ![-1, 0, 1].includes(direction)) return false
+  if (typeof value === 'string') return direction === 1
+  return value >= -100 && (value === 0 || Math.sign(value) === direction)
+}
+
+const nonNegativeRate = n => rate(n) && (typeof n === 'string' || n >= 0)
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0
 
 export function validReport(data, { from, to }) {
@@ -44,8 +56,9 @@ export function validReport(data, { from, to }) {
     || !months.every((m, i) => m === monthAt(monthIndex(from) + i))
     || !count(kpi?.debt_count) || !amount(kpi.debt)
     || !(kpi.orders === 0 ? kpi.average === null : amount(kpi.average))
-    || !(kpi.new_customers === 0 ? kpi.conversion === null : Number.isFinite(kpi.conversion) && kpi.conversion >= 0)
-    || !['total_customers', 'new_customers', 'orders', 'revenue'].every(key => rate(kpi.change?.[key]))) {
+    || !(kpi.new_customers === 0 ? kpi.conversion === null : nonNegativeRate(kpi.conversion))
+    || !['total_customers', 'new_customers', 'orders', 'revenue']
+      .every(key => validChange(kpi.change?.[key], kpi.change_direction?.[key]))) {
     return false
   }
   for (const key of ['new_customers', 'converted', 'orders', 'revenue', 'paid', 'total_customers']) {
@@ -65,11 +78,16 @@ export function validReport(data, { from, to }) {
     && top.every(c => count(c?.id) && c.id > 0 && c.id <= 2147483647 && typeof c.name === 'string' && nonEmpty(c.code)
       && count(c.orders) && c.orders > 0 && c.orders <= kpi.orders
       && amount(c.revenue) && BigInt(c.revenue) <= BigInt(kpi.revenue)
-      && (kpi.revenue === 0 ? c.share === null : Number.isFinite(c.share) && c.share >= 0 && c.share <= 100))
+      && (kpi.revenue === 0 ? c.share === null : typeof c.share === 'number' && rate(c.share) && c.share >= 0 && c.share <= 100))
     && new Set(top.map(c => c.id)).size === top.length
 }
 
 const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 export const number = value => decimal.format(typeof value === 'string' ? BigInt(value) : value)
 export const money = value => value === null ? '—' : number(value) + ' đ'
-export const percent = value => value === null ? '—' : number(value) + '%'
+export function percent(value) {
+  if (value === null) return '—'
+  if (typeof value !== 'string') return number(value === 0 ? 0 : value) + '%'
+  const [whole, tenth] = value.split('.')
+  return number(whole) + (tenth === '0' ? '' : ',' + tenth) + '%'
+}

@@ -40,7 +40,7 @@ SELECT @closing AS total_customers, @new_count AS new_customers, @converted AS c
        ROUND(@revenue / NULLIF(@orders,0)) AS average_amount, @debt AS debt, @due_count AS debt_count,
        ROUND(100 * (CAST(@closing AS SIGNED)-@opening) / NULLIF(@opening,0),1) AS change_total,
        ROUND(100 * (CAST(@new_count AS SIGNED)-CAST(@old_new AS SIGNED)) / NULLIF(@old_new,0),1) AS change_new,
-       ROUND(100 * (@revenue-@old_revenue) / NULLIF(@old_revenue,0),1) AS change_revenue,
+       ROUND(CAST(100 * (@revenue-@old_revenue) AS DECIMAL(50,24)) / NULLIF(@old_revenue,0),1) AS change_revenue,
        ROUND(100 * (CAST(@orders AS SIGNED)-CAST(@old_orders AS SIGNED)) / NULLIF(@old_orders,0),1) AS change_orders;
 
 -- Lịch độc lập. Đếm lũy kế đến từng mốc thay vì cộng chuỗi khách mới.

@@ -14,7 +14,7 @@ const month = (ym, offset) => {
 const money = n => BigInt(n).toLocaleString('vi-VN') + ' đ'
 const displayMonth = ym => ym ? ym.slice(5) + '/' + ym.slice(0, 4) : ''
 const integer = v => v === 'NULL' ? null : BigInt(v) > BigInt(Number.MAX_SAFE_INTEGER) ? v : Number(v)
-const percent = v => v === 'NULL' ? null : Number(v)
+const percent = v => v === 'NULL' ? null : v.split('.')[0].length > 14 ? v : Number(v)
 const series = ['new_customers', 'converted', 'total_customers', 'revenue', 'paid', 'orders']
 
 function expected(sql, owner, from, to) {
@@ -32,6 +32,11 @@ function expected(sql, owner, from, to) {
   }
   kpi.change = {}
   for (const key of ['total_customers', 'new_customers', 'revenue', 'orders']) kpi.change[key] = percent(values.shift())
+  kpi.change_direction = {}
+  for (const [key, base] of Object.entries({ total_customers: opening, new_customers: prevNew, revenue: prevRevenue, orders: prevOrders })) {
+    const delta = BigInt(kpi[key]) - BigInt(base)
+    kpi.change_direction[key] = !base ? null : delta > 0n ? 1 : delta < 0n ? -1 : 0
+  }
   const data = { kpi, months: [] }
   for (let ym = from; ym <= to; ym = month(ym, 1)) {
     const row = rows.shift()
@@ -149,6 +154,12 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
       await page.screenshot({ path: docs + name + '.png', fullPage: true, animations: 'disabled' })
     }
   }
+  async function reviewShot(page, name) {
+    if (process.argv.includes('--review-shots')) {
+      await page.evaluate(() => document.fonts.ready)
+      await page.locator('main.report').screenshot({ path: docs + name + '.png', animations: 'disabled' })
+    }
+  }
   async function period(page, from, to) {
     await page.locator('#from').fill(displayMonth(from))
     await page.locator('#to').fill(displayMonth(to))
@@ -200,6 +211,7 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
       assert.deepEqual(data.kpi, {
         total_customers: 24, new_customers: 24, converted: 12, conversion: 50,
         orders: 36, revenue: 9360000, paid: 3960000, average: 260000, debt: 5400000, debt_count: 24,
+        change_direction: { total_customers: null, new_customers: null, revenue: null, orders: null },
         change: { total_customers: null, new_customers: null, revenue: null, orders: null },
       })
       for (const [key, n] of Object.entries({ new_customers: 2, converted: 1, revenue: 780000, paid: 330000, orders: 3 }))
@@ -354,12 +366,22 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
       await expect(kpi(page, 'revenue')).toHaveText('780.000 đ')
       pass('Delayed ' + status + ' after a newer successful filter')
     }
+    // Leave the first request unanswered, including headers, until the retry succeeds.
+    const pending = Promise.withResolvers()
+    await page.route(reportPattern, route => pending.resolve(route), { times: 1 })
+    await button(page, 'Xem báo cáo')
+    await page.getByText('Đang tải báo cáo…').waitFor()
+    const stalled = await pending.promise
+    await expect(page.locator('.metrics')).toHaveCount(0)
+    await button(page, 'Xem báo cáo')
+    await expect(kpi(page, 'revenue')).toHaveText('780.000 đ')
+    await stalled.abort()
     const releaseInvalid = await hold(200)
     await period(page, '', now)
     await releaseInvalid()
     await expect(page.locator('#from-error')).toBeVisible()
     await expect(page.locator('.metrics')).toHaveCount(0)
-    pass('Invalid filter cancels pending report')
+    pass('Same-period retry without headers, invalid filter cancels pending report')
 
     const headers = { 'Access-Control-Allow-Origin': web.slice(0, -1), 'Access-Control-Allow-Credentials': 'true' }
     for (const failure of [
@@ -411,6 +433,7 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
     const changed = (await compare(owners[2], 2)).data
     assert.equal(changed.kpi.revenue, 9440000)
     assert.equal(changed.kpi.debt, 5480000)
+    assert.deepEqual([changed.kpi.orders, changed.kpi.paid], [37, 3960000])
     assert.equal(changed.top_customers[0].code, seed[1].top_customers[0].code)
     assert.deepEqual((await compare(ctx, 1)).data, seed[1])
     pass('Same code, different owner, name, ID, amounts and series. U1 unchanged')
@@ -474,6 +497,7 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
       revenue: [200000, 0, 300000], paid: [50000, 0, 300000], orders: [1, 0, 1],
       kpi: { total_customers: 6, new_customers: 2, converted: 1, conversion: 50, orders: 2,
         revenue: 500000, paid: 350000, average: 250000, debt: 150000, debt_count: 1,
+        change_direction: { total_customers: 1, new_customers: 1, orders: -1, revenue: -1 },
         change: { total_customers: 50, new_customers: 100, orders: -50, revenue: -16.7 } },
       top_customers: [{ id: d, code: 'KH00004', name: 'Khách D', orders: 2, revenue: 500000, share: 100 }],
     })
@@ -482,6 +506,7 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
     await ready(bPage)
     await period(bPage, m1, m3)
     await checkVue(bPage, before)
+    await expect(bPage.locator('[data-kpi] strong')).toHaveText(['▲ 50%', '▲ 100%', '▼ -16,7%', '▼ -50%'])
     await expect(bPage.locator('strong.up')).toHaveCount(2)
     await expect(bPage.locator('strong.down')).toHaveCount(2)
     await expect(bPage.locator('[data-kpi="revenue"] strong')).toHaveText('▼ -16,7%')
@@ -578,7 +603,16 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
     assert.equal(large.kpi.revenue, '9990998990009001')
     assert.equal(large.kpi.debt, '9990998990009001')
     assert.equal(large.kpi.average, 998999999001)
-    pass('10001 orders, exact JSON and UI 9990998990009001, no JS rounding')
+    await checkMetricLayout(edgePage)
+    await shot(edgePage, 'large-debt')
+    await verify()
+    sql("UPDATE orders SET payment_status=3, paid_amount=total_amount WHERE user_id=" + edgeId +
+      " AND order_date='2024-04-01' AND payment_status=1")
+    const paid = await edge('2024-04')
+    assert.equal(paid.kpi.paid, large.kpi.revenue)
+    assert.equal(paid.kpi.debt, 0)
+    await checkMetricLayout(edgePage, shot)
+    pass('10001 orders, exact amounts on one line in 4/2/1 columns without overflow')
     sql("UPDATE customers SET name=CONVERT(0xEFBBBF20EFBBBF USING utf8mb4) WHERE id=" + zero)
     await edge('2024-03')
     await expect(edgePage.locator(top + ' a')).toHaveText('KH00001')
@@ -667,6 +701,57 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
     }
     await edit.close()
     await verify()
+    // Keep the same component alive across midnight in Vietnam.
+    const storageState = await ctx.storageState()
+    for (const [day, next] of [['2026-11-30', 12], ['2026-12-31', 1], ['2025-02-28', 3], ['2024-02-29', 3]]) {
+      const clockCtx = await browser.newContext({ timezoneId: 'America/Los_Angeles', storageState })
+      const tab = await clockCtx.newPage()
+      tab.on('pageerror', e => errors.push(e.message))
+      tab.setDefaultTimeout(6500)
+      await tab.clock.install({ time: new Date(day + 'T16:59:00Z') })
+      await tab.goto(web + '#reports')
+      await ready(tab)
+      const ym = day.slice(0, 7)
+      const nextMonth = month(ym, 1)
+      await expect(tab.locator('#from')).toHaveValue(displayMonth(month(ym, -11)))
+      await expect(tab.locator('#to')).toHaveValue(displayMonth(ym))
+      if (next === 3) await tab.locator('#from').fill('01/' + ym.slice(0, 4))
+      const months = tab.locator('.months button')
+      const forward = tab.getByRole('button', { name: 'Năm sau' })
+      if (next !== 12) {
+        await button(tab, 'Chọn đến tháng')
+        await expect(next === 1 ? forward : months.nth(next - 1)).toBeDisabled()
+      }
+      await tab.clock.fastForward(120000)
+      if (next === 12) await button(tab, 'Chọn đến tháng')
+      if (next === 1) await forward.click()
+      await expect(months.nth(next - 1)).toBeEnabled()
+      if (next === 12 || next === 1) await reviewShot(tab, 'rollover-' + next)
+      await button(tab, 'Đóng')
+      if (next === 3) await expect(tab.locator('#from')).toHaveValue('01/' + ym.slice(0, 4))
+      await expect(tab.locator('#to')).toHaveValue(displayMonth(ym))
+      const december = next === 12 && money(expected(sql, 1, nextMonth, nextMonth).data.kpi.revenue)
+      if (next === 12) {
+        await tab.locator('#from').fill('12/2026')
+        await tab.locator('#to').fill('12/2026')
+        await tab.locator('#to').press('Enter')
+        await expect(kpi(tab, 'revenue')).toHaveText(december)
+      }
+      for (const field of ['từ', 'đến']) {
+        await button(tab, 'Chọn ' + field + ' tháng')
+        for (let i = 0; i < 2 && await forward.isEnabled(); i++) await forward.click()
+        if (next < 12) await expect(months.nth(next)).toBeDisabled()
+        await months.nth(next - 1).click()
+      }
+      await expect(tab.locator('#from')).toHaveValue(displayMonth(nextMonth))
+      await expect(tab.locator('#to')).toHaveValue(displayMonth(nextMonth))
+      if (next === 12) {
+        await button(tab, 'Xem báo cáo')
+        await expect(kpi(tab, 'revenue')).toHaveText(december)
+      }
+      await clockCtx.close()
+      console.log('FIX-01 ' + day + ' → ' + nextMonth + ' both pickers in Los Angeles')
+    }
     const fresh = await signed(user(1))
     const frozen = await snapshot(first, now, () => insert(1, 1, now + '-01', 'DH000049', 12345, 1, 0))
     assert.deepEqual(frozen, seed[1])
@@ -689,11 +774,98 @@ async function run({ api, web, verify, sql, snapshot, unavailable }) {
     await failurePage.close()
     pass('Real PHP 500 on missing private DB, no internal data, retry restored')
 
+    pass('FIX-01 calendar boundaries, both fields, manual input and Enter')
+    await verify()
+    const rates = addUser('rates47@example.test')
+    const client = addCustomer(rates, 'KH00001', '2020-01-01', '2020-01-01')
+    const rateCtx = await signed('rates47@example.test')
+    const report = await open(rateCtx)
+    await ready(report)
+    const trend = report.locator('[data-kpi="revenue"] strong')
+    const cases = [
+      [0, 0, null], [0, 100000, null], [100000, 100000, 0],
+      [100000, 100001, 0], [100001, 100000, 0], [100000, 0, -100],
+      [100000, 150000, 50], [600000, 500000, -16.7],
+      [100000000, 100049999, 0], [100000000, 100050000, 0.1], [100000000, 99950000, -0.1],
+    ]
+    for (const [i, [base, current, rate]] of cases.entries()) {
+      const ym = month('2021-02', i * 2)
+      const code = n => 'DH' + String(i * 2 + n).padStart(6, '0')
+      insert(rates, client, month(ym, -1) + '-01', code(1), base)
+      insert(rates, client, ym + '-01', code(2), current)
+      const { data } = await compare(rateCtx, rates, ym, ym)
+      assert.equal(data.kpi.change.revenue, rate)
+      await period(report, ym, ym)
+      await checkVue(report, data)
+      const direction = base ? Math.sign(current - base) : null
+      const arrow = direction === 1 ? '▲ ' : direction === -1 ? '▼ ' : ''
+      const label = rate === null ? '—' : arrow + rate.toLocaleString('vi-VN') + '%'
+      assert.equal((await trend.innerText()).trim(), label)
+      assert.equal(await trend.getAttribute('class'), direction === 1 ? 'up' : direction === -1 ? 'down' : '')
+      assert.equal(data.kpi.change_direction.revenue, direction)
+      if ([2, 3, 4].includes(i)) await reviewShot(report, ['equal', 'increase', 'decrease'][i - 2])
+      pass('FIX-02 ' + base + ' → ' + current + ' ' + label)
+    }
+
+    insert(rates, client, '2024-01-31', 'DH000100', 3)
+    sql("INSERT INTO orders (user_id,customer_id,order_code,order_date,product_name,quantity,unit_price," +
+      "total_amount,payment_status,paid_amount) SELECT " + rates + "," + client +
+      ",CONCAT('DH',LPAD(100+seq,6,'0')),'2024-02-01','Large',1000,999999999,999999999000,3,999999999000 FROM seq_1_to_100")
+    insert(rates, client, '2024-02-29', 'DH000201', 99998)
+    insert(rates, client, '2024-03-01', 'DH000202', 500, 1, 0)
+    const feb = '2024-02'
+    const tenths = ((99999999999998n - 3n) * 1000n + 1n) / 3n
+    const exact = String(tenths / 10n) + '.' + tenths % 10n
+    const febKpi = (await http(rateCtx, url(feb, feb))).data.kpi
+    await period(report, feb, feb)
+    await ready(report)
+    assert.deepEqual([febKpi.revenue, febKpi.orders, febKpi.paid, febKpi.debt], [99999999999998, 101, 99999999999998, 500])
+    assert.equal(febKpi.change.revenue, exact)
+    await expect(trend).toHaveText('▲ 3.333.333.333.333.166,7%')
+    await expect(trend).toHaveClass('up')
+    await checkVue(report, (await compare(rateCtx, rates, feb, feb)).data)
+    await reviewShot(report, 'exact-percent')
+    await report.close()
+    pass('FIX-03 101 orders, BigInt = SQL = GET = Vue 3.333.333.333.333.166,7%')
     assert.deepEqual(errors, [])
     console.log('No14', passed, 'groups passed, no browser errors')
   } finally {
     await browser.close()
   }
+}
+
+async function checkMetricLayout(page, shot) {
+  const viewport = page.viewportSize()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, columns] of [
+    [1440, 4], [1920, 4], [1420, 4], [1419, 2], [1280, 2], [1024, 2], [901, 2],
+    [768, 2], [761, 2], [760, 1], [430, 1], [390, 1], [375, 1], [320, 1],
+  ]) {
+    await page.setViewportSize({ width, height: 900 })
+    const layout = await page.locator('[data-kpi]').evaluateAll(cards => {
+      const lastFour = cards.slice(3)
+      const values = lastFour.map(card => {
+        const value = card.querySelector('dd')
+        const range = document.createRange()
+        range.selectNodeContents(value)
+        const box = value.getBoundingClientRect()
+        const text = range.getBoundingClientRect()
+        return {
+          key: card.dataset.kpi,
+          row: card.getBoundingClientRect().top,
+          fits: text.height <= parseFloat(getComputedStyle(value).lineHeight) + 1
+            && text.left >= box.left - 1 && text.right <= box.right + 1,
+        }
+      })
+      return { values, overflow: document.documentElement.scrollWidth > innerWidth }
+    })
+    assert.equal(layout.overflow, false, 'page overflow at ' + width)
+    for (const { key, fits } of layout.values) assert.ok(fits, key + ' wrapped or clipped at ' + width)
+    const rows = Object.values(Object.groupBy(layout.values, item => item.row))
+    assert.deepEqual(rows.map(row => row.length), Array(4 / columns).fill(columns), 'columns at ' + width)
+    if ([1440, 1024, 390].includes(width)) await shot?.(page, 'large-' + width)
+  }
+  await page.setViewportSize(viewport)
 }
 
 isolated(run).catch(error => {

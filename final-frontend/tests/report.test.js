@@ -49,11 +49,23 @@ test('No14 từ chối phản hồi lệch kỳ, thiếu KPI, sai kiểu, thiế
     kpi: {
       total_customers: 2, new_customers: 1, converted: 2, conversion: 200,
       orders: 10001, revenue: value, paid: 0, average: 998999999001, debt: value, debt_count: 10001,
+      change_direction: { total_customers: 1, new_customers: null, orders: 0, revenue: -1 },
       change: { total_customers: 100, new_customers: null, orders: 0, revenue: -10 },
     },
     top_customers: [{ id: 9, name: '<b>', code: 'KH00001', orders: 10001, revenue: value, share: 100 }],
   }
   assert.ok(validReport(data, period))
+  const exact = '3333333333333166.7'
+  const changed = (revenue, direction) => ({ ...data, kpi: { ...data.kpi,
+    change: { ...data.kpi.change, revenue },
+    change_direction: { ...data.kpi.change_direction, revenue: direction },
+  } })
+  assert.ok(validReport(changed(exact, 1), period))
+  for (const [rate, direction] of [[exact, -1], [null, 0], [0, null], [1, 0], [-1, 1], [0, 2],
+    [0, undefined], ['1.2', 1], [exact + 'x', 1], [exact + '0', 1], [Infinity, 1], [NaN, 0],
+    [1e14, 1], [-101, -1], [0.01, 1], ['922337203685477580700.1', 1]]) {
+    assert.equal(validReport(changed(rate, direction), period), false)
+  }
   assert.equal(money(value), '9.990.998.990.009.001 đ')
   assert.equal(percent(-16.7), '-16,7%')
   assert.equal(percent(null), '—')
@@ -65,4 +77,10 @@ test('No14 từ chối phản hồi lệch kỳ, thiếu KPI, sai kiểu, thiế
     ...[{ id: undefined }, { id: '1' }, { share: 101 }, { revenue: -1 }]
       .map(values => ({ top_customers: [{ ...data.top_customers[0], ...values }] })),
   ]) assert.equal(validReport({ ...data, ...change }, period), false)
+})
+
+test('No14 giữ phần mười lớn và không hiện âm 0', () => {
+  assert.equal(percent('3333333333333166.7'), '3.333.333.333.333.166,7%')
+  assert.equal(percent('922337203685477580700.0'), '922.337.203.685.477.580.700%')
+  assert.equal(percent(-0), '0%')
 })
