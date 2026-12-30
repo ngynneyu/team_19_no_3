@@ -5,13 +5,15 @@ import { formatOrderDate, parseOrderDate, orderErrorStatus, orderFilterErrors, p
 import { api } from '../services/api.js'
 
 const props = defineProps({
+  debtOnly: Boolean,
   sessionMarker: { type: String, required: true },
   retryVersion: { type: Number, default: 0 },
 })
 const emit = defineEmits(['access-denied', 'session-changed', 'session-confirmed', 'invalid-session', 'session-unavailable', 'recheck-session'])
 const blank = () => ({ customer: '', product: '', payment_status: [], order_date_from: '', order_date_to: '' })
-const draft = ref(blank())
-const applied = ref({ ...blank(), page: 1, per_page: 10 })
+const initial = () => ({ ...blank(), payment_status: props.debtOnly ? ['1', '2'] : [] })
+const draft = ref(initial())
+const applied = ref({ ...initial(), page: 1, per_page: 10 })
 const result = ref(null)
 const pages = computed(() => Math.max(1, Math.ceil((result.value?.total ?? 0) / applied.value.per_page)))
 const loading = ref(true)

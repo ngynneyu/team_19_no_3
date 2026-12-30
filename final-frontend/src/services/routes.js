@@ -20,6 +20,15 @@ export function parseHashRoute(hash) {
   return { route, params }
 }
 
+// Only the two Home shortcuts are presets. Never forward arbitrary hash parameters to the API.
+export function reminderPreset({ route, params }) {
+  const care = params.getAll('needs_care')
+  if (route === 'customers' && care.length === 1 && care[0] === '1') return 'care'
+  const statuses = params.getAll('payment_status[]')
+  if (route === 'orders' && statuses.length === 2 && statuses.includes('1') && statuses.includes('2')) return 'debt'
+  return ''
+}
+
 export function routeCustomerId({ route, params }) {
   const ids = params.getAll(route === 'activity-new' ? 'customer_id' : 'id')
   if (ids.length !== 1 || !/^[1-9]\d{0,9}$/.test(ids[0]) || Number(ids[0]) > 2147483647) return null

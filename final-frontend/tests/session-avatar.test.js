@@ -165,6 +165,8 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   let scriptCode = scriptCompiled.content
     .replace(/^import OrderDateInput from .*$/gm, 'const OrderDateInput = __deps.OrderDateInput')
     .replace(/^import ActivityForm from .*$/gm, 'const ActivityForm = __deps.ActivityForm')
+    .replace(/^import Reminders from '\.\/components\/Reminders\.vue'/gm, 'const Reminders = __deps.Reminders ?? { render: () => null }')
+    .replace(/^import \{([^}]+)\} from '\.\.\/services\/reminders\.js'/gm, 'const {$1} = __deps.reminders')
     .replace(/^import \{([^}]+)\} from '\.\.\/services\/activity\.js'/gm, 'const {$1} = __deps.activity')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)
     .replace(/^import\s+AppHeader\s+from\s+["\x27]\.\/components\/AppHeader\.vue["\x27]/gm, 'const AppHeader = __deps.AppHeader')
@@ -192,7 +194,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   )
 }
 
-async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub(), fullDetail = false, fullOrders = false) {
+async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowStub(), fullDetail = false, fullOrders = false, home = false) {
   const { doc, win } = browser
   const events = {}
   win.addEventListener = (name, handler) => { events[name] = handler }
@@ -232,6 +234,11 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
   if (fullOrders) deps.OrderList = await load('components/OrderList')
   if (hash.startsWith('#customers/')) deps.CustomerForm = await load('components/CustomerForm')
   if (hash === '#users') deps.UserManagement = await load('components/UserManagement')
+  if (home) {
+    deps.reminders = await import('../src/services/reminders.js')
+    deps.Reminders = await load('components/Reminders')
+    deps.CustomerList = await load('components/CustomerList')
+  }
   const app = createHeadlessApp(await load('App'))
   const root = makeRootContainer()
   t.after(() => {
@@ -246,6 +253,142 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
+
+const mountHome = (t, api, hash = '#home') => mountNo9(t, api, hash, undefined, false, false, true)
+const homeSession = marker => ({ data: { role: 'user', name: 'Cùng tên', session_marker: marker } })
+function homeResponse(marker, id = 25) {
+  return { status: 200, success: true, code: 200, message: 'OK', errors: {}, data: {
+    session_marker: marker, today: '2027-01-01', server_time: '2027-01-01 00:01:00',
+    due_count: 1, overdue_count: 1, debt_count: 0, debt: '0', orders: [],
+    customers: [{ id, code: 'KH00001', name: `Khách số ${id}`, next_contact_at: '2026-12-31 23:59:00',
+      activity_type: 3, days: 1 }],
+  } }
+}
+
+test('Home gắn component thật tại đường dẫn mặc định, nạp lại khi quay về, không gọi ngoài Home', async t => {
+  let calls = 0
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => homeResponse('A', ++calls),
+  }, '')
+  assert.match(page.html(), /Nhắc việc hôm nay/)
+  assert.match(page.html(), /href="#customer\?id=1"/)
+  assert.match(page.html(), /Nhắn tin/)
+  assert.match(page.html(), /Quá hạn 1 ngày/)
+  assert.match(page.html(), /Không có đơn hàng còn nợ\./)
+  for (const hash of ['#profile', '#reports', '#unknown', '#login']) {
+    page.win.location.hash = hash
+    await page.events.hashchange()
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /Nhắc việc hôm nay|Khách số/)
+    assert.equal(calls, 1)
+  }
+  page.win.location.hash = '#home'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.match(page.html(), /Khách số 2/)
+})
+
+for (const status of [200, 403]) {
+  test(`Home bỏ cả kết quả ${status} và finally cũ khi người cùng tên đăng nhập`, async t => {
+    const a = Promise.withResolvers()
+    const b = Promise.withResolvers()
+    let marker = 'A'
+    let oldSignal
+    const page = await mountHome(t, {
+      getSession: async () => homeSession(marker),
+      getReminders({ signal }) {
+        if (marker === 'B') return b.promise
+        oldSignal = signal
+        return a.promise
+      },
+    })
+    marker = 'B'
+    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+    assert.equal(oldSignal.aborted, true)
+    if (status === 200) a.resolve(homeResponse('A', 1))
+    else a.reject(new ApiError('http', { status, code: status, errors: { reason: 'wrong_role' } }))
+    await settleNo9()
+    assert.match(page.html(), /Đang tải nhắc việc/)
+    assert.doesNotMatch(page.html(), /Khách số|Thử lại|id="identifier"/)
+    b.resolve(homeResponse('B'))
+    await settleNo9()
+    assert.match(page.html(), /Khách số 25/)
+  })
+}
+
+test('Home không giữ giao diện tài khoản cũ khi dấu phiên thay đổi và xác minh thất bại', async t => {
+  let reads = 0
+  const page = await mountHome(t, {
+    getSession: async () => {
+      if (++reads === 1) return homeSession('A')
+      throw new ApiError('network', { message: 'Offline' })
+    },
+    getReminders: async () => homeResponse('B'),
+  })
+  assert.equal(reads, 2)
+  assert.doesNotMatch(page.html(), /Khách số|Nhắc việc hôm nay|Đang tải nhắc việc|menu-grid/)
+  assert.match(page.html(), /Thử lại/)
+})
+
+test('Home không tự tải lặp nếu API và phiên tiếp tục trả hai dấu khác nhau', async t => {
+  let requests = 0
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => {
+      if (++requests > 1) throw new Error('GET lặp')
+      return homeResponse('B')
+    },
+  })
+  assert.equal(requests, 1)
+  assert.doesNotMatch(page.html(), /Khách số|Đang tải nhắc việc/)
+  assert.match(page.html(), /Thử lại/)
+})
+
+test('Home qua giao thừa chỉ GET một lần theo giờ server, hủy timer khi rời trang', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let reads = 0
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => {
+      const result = homeResponse('A')
+      if (++reads === 1) {
+        Object.assign(result.data, { today: '2026-12-31', server_time: '2026-12-31 23:59:59', overdue_count: 0 })
+        result.data.customers[0].days = 0
+      }
+      return result
+    },
+  })
+  assert.match(page.html(), /Hôm nay/)
+  t.mock.timers.tick(999)
+  assert.equal(reads, 1)
+  t.mock.timers.tick(1)
+  await settleNo9()
+  assert.equal(reads, 2)
+  assert.match(page.html(), /Quá hạn 1 ngày/)
+  page.win.location.hash = '#reports'
+  await page.events.hashchange()
+  t.mock.timers.tick(86400000)
+  assert.equal(reads, 2)
+})
+
+test('No6 chọn và áp dụng Cần chăm sóc từ GET đầu, đổi query trên cùng route', async t => {
+  const calls = []
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    searchCustomers: async query => {
+      calls.push([query.needsCare, query.page, query.perPage, query.user_id])
+      return { data: { items: [], today: '2027-01-01', total: 0, page: 1, per_page: 10 } }
+    },
+  }, '#customers?needs_care=1&user_id=2&page=9')
+  assert.match(page.html(), /Không tìm thấy khách hàng khớp với bộ lọc/)
+  for (const hash of ['#customers', '#customers?needs_care=1']) {
+    page.win.location.hash = hash
+    await page.events.hashchange()
+    await settleNo9()
+  }
+  assert.deepEqual(calls, [[true, 1, 10, undefined], [false, 1, 10, undefined], [true, 1, 10, undefined]])
+})
 
 function detailFixture(id, name) {
   return {

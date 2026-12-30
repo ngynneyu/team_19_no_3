@@ -1,0 +1,54 @@
+{
+  "ok": {
+    "success": true,
+    "code": 200,
+    "message": "OK",
+    "data": {
+      "today": "2026-12-30",
+      "server_time": "2026-12-30 11:18:54",
+      "due_count": 1,
+      "overdue_count": 1,
+      "debt_count": 1,
+      "debt": "150000",
+      "customers": [
+        {
+          "id": 66,
+          "code": "KH00001",
+          "name": "Khách thử nghiệm",
+          "next_contact_at": "2026-12-29 14:45:23",
+          "activity_type": 4,
+          "days": 1
+        }
+      ],
+      "orders": [
+        {
+          "id": 109,
+          "order_code": "DH000001",
+          "customer_id": 66,
+          "customer_name": "Khách thử nghiệm",
+          "order_date": "2025-09-30",
+          "total_amount": "200000",
+          "remaining": "150000"
+        }
+      ],
+      "session_marker": "[đã che]"
+    },
+    "errors": {}
+  },
+  "denied": {
+    "success": false,
+    "code": 403,
+    "message": "Vui lòng đăng nhập lại.",
+    "data": null,
+    "errors": {
+      "reason": "session_required"
+    }
+  },
+  "failure": {
+    "success": false,
+    "code": 500,
+    "message": "Server error. Please check the database settings and PHP logs.",
+    "data": null,
+    "errors": {}
+  }
+}

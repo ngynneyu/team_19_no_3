@@ -13,6 +13,23 @@ function respond(payload, status = 200) {
   return Response.json(envelope(payload), { status })
 }
 
+test('Home chỉ gửi cookie phiên và signal, không nhận chủ, mốc ngày hoặc giới hạn từ Vue', async () => {
+  const { signal } = new AbortController()
+  const client = createApiClient({
+    fetcher(url, request) {
+      assert.equal(url.pathname, '/app/controller/reminders.php')
+      assert.equal(url.search, '')
+      assert.equal(request.method, 'GET')
+      assert.equal(request.body, undefined)
+      assert.equal(request.credentials, 'include')
+      assert.equal(request.signal, signal)
+      return respond({ data: { debt: '9990998990009001' } })
+    },
+  })
+  const result = await client.getReminders({ signal, user_id: 2, today: '2027-01-01', limit: 20 })
+  assert.equal(result.data.debt, '9990998990009001')
+})
+
 test('No9 gọi chi tiết với ID và cookie phiên từ client chung', async () => {
   const client = createApiClient({
     fetcher(url, request) {
