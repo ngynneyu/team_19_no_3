@@ -1,5 +1,11 @@
 # Kết quả máy Uyên · 28/12/2026
 
+**30/12 · #40 · Kiểm lại trên `18cb892`** · [Log](t4-3012.txt) · PHP lint 50/50, tài khoản 356/356, Node 322/322, build đạt, NO40 74/74, No12/13 132/132 gồm hai đơn đồng thời DH000052 và DH000053. Đã bổ sung [cấu hình Mailpit và URL](t4-3012.md#mailpit), kiểm lại Vue đạt 2/2 thư nội bộ. Không gửi thêm Gmail.
+
+**30/12 · KT-03 Gmail thật · Uyên đã nhận đủ 2/2 thư** · [Bằng chứng và giới hạn](t4-3012.md#kt-03--gmail-ngoài) · [HTTP, SQL và dọn DB](gmail-3012.txt). Lượt dùng Mailpit được ghi riêng.
+
+**30/12/2026** · [Kiểm bổ sung No1–4 và tích hợp trên 18cb892](t4-3012.md) · [Kết quả HTTP/SQL và hai tab](t4-3012.txt). Các mục dưới giữ theo ngày chạy cũ.
+
 **29/12/2026** · [Đối chứng 503 và kiểm phiên trên 5173](no11-2912.md#ca-503-trên-5173) · [No11 và J8b sau #74 · bằng chứng và cách kiểm lại](no11-2912.md). Phần dưới lưu hồ sơ No13 của #74. Kiểm thêm Ngày đặt từ / đến, bảng đơn, bước nhập và xác nhận theo `dd-mm-yyyy`.
 
 [Góp ý của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8147308145) · `974a72f` + nháp local · [Lệnh và môi trường](README.md) · [Log trước/sau và danh sách tệp](review-2812.txt)

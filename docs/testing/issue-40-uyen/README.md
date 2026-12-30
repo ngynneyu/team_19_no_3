@@ -1,5 +1,9 @@
 # #40 · Máy Uyên (C) · Nghiệm thu T4
 
+**30/12 · KT-03 Gmail thật · Uyên đã nhận đủ 2/2 thư** · [Bằng chứng và giới hạn](t4-3012.md#kt-03--gmail-ngoài) · [HTTP, SQL và dọn DB](gmail-3012.txt). Lượt dùng Mailpit được ghi riêng.
+
+**30/12/2026 · Máy Uyên** · [Bảng tổng hợp A/B/C, review và checklist bàn giao](t4-3012.md) · [Kết quả](t4-3012.txt) · [Demo](DEMO.md). [Đối chiếu 14 mục trên `18cb892`](t4-3012.md#đối-chiếu-14-mục-trên-bản-thử). Chờ xác nhận trên SHA main cuối.
+
 **29/12/2026 · Máy Uyên · [`acc2dcf`](https://github.com/ngynneyu/team_19_no_3/commit/acc2dcfeb149f122aaa3bd4b89c446309109e875)** · Nền [main `9cf9fe8`](https://github.com/ngynneyu/team_19_no_3/commit/9cf9fe8a9d4c32726bfda3002dbf97586de8cfa3) sau #75 và #74. [Hai phát hiện mới của Hưng](https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8156058260) · [Kết quả, lệnh tái hiện và ảnh No11/J8b](no11-2912.md) · [Log ngày 29/12](no11-2912.txt). Ngày đặt ở No9/11/12/13 và cả hai đầu bộ lọc dùng `dd-mm-yyyy`. Không đổi API hoặc cấu trúc DB. [Ca 503 trên 5173, cách tái hiện và giới hạn kết luận](no11-2912.md#ca-503-trên-5173).
 
 ## Lịch sử #74 · No13

@@ -1,0 +1,57 @@
+KT-03 · 30/12/2026 · máy Uyên (+07) · 18cb892bfdc7422dd7702d2b7d6e492627b10751
+Gmail SMTP 587 STARTTLS · DB tạm crm_ci · PHP 8000/18000 · Vue 5173
+Chỉ ghi tên endpoint, HTTP và trạng thái. SQL theo thứ tự status/reset_requested.
+Các dòng guest và activation bridge lúc 10:12:36–37 là kiểm tra trước demo.
+“SQL pending” được in sau khi runner kiểm status = 0 và reset_requested = 0.
+activate 1/0 là phép đọc DB sau khi mở liên kết ngoài trình duyệt chạy test.
+
+10:12:27 PASS 1 CLI + both PHP workers match random datadir and crm_ci, 10.4.32-MariaDB
+10:12:28 SQL OK 01_admins_users
+10:12:28 SQL OK 02_customers
+10:12:28 SQL OK tests/02_customers.test 3	2	1	3	0
+10:12:28 SQL OK 03_orders_activities
+10:12:29 SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+10:12:29 SQL OK tests/04_integration.test PASS	12	5	14	8
+10:12:36 Chromium 149.0.7827.55
+10:12:36 guest session.php GET 401
+10:12:36 guest activate.php GET 422
+10:12:37 guest users.php GET 403
+10:12:37 guest users.php POST 403
+10:12:37 activation bridge GET 302
+10:12:37 activation bridge POST 405
+10:12:37 session.php 401
+10:12:37 csrf.php 200
+10:12:38 register.php 200
+10:12:42 register.php 201
+10:12:43 REGISTER 201 SQL pending. Waiting for inbox activation
+10:13:13 “SQL pending” được in sau khi runner kiểm status = 0 và reset_requested = 0.
+activate 1/0
+10:13:13 forgot 1/1
+10:13:13 csrf.php 200
+10:13:13 forgot_password.php 200
+10:13:14 session.php 401
+10:13:14 login.php 200
+10:13:14 session.php 200
+10:13:15 session.php 200
+10:13:15 session.php 200
+10:13:15 users.php 200
+10:13:15 csrf.php 200
+10:13:20 users.php 200
+10:13:20 users.php 200
+10:13:20 Reset 1	0
+10:13:20 csrf.php 200
+10:13:21 users.php 200
+10:13:21 Khóa 2	0
+10:13:21 users.php 200
+10:13:21 csrf.php 200
+10:13:21 users.php 200
+10:13:21 Mở khóa 1	0
+10:13:21 users.php 200
+10:13:21 csrf.php 200
+10:13:21 users.php 200
+10:13:22 Xóa absent
+10:13:22 PASS No1-4 Vue, Gmail transport only, FK/counts 1	1	4	48	96	48
+10:13:22 users.php 200
+10:13:23 Removed private instance, sessions and test build
+
+Xác nhận riêng sau lượt chạy · Uyên xác nhận đã thấy đủ 2/2 thư Gmail gồm thư kích hoạt và thư cấp lại mật khẩu. Phản hồi trực tiếp “đã thấy 2 thư”. Không lưu ảnh hộp thư.

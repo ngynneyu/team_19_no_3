@@ -1,0 +1,47 @@
+30/12/2026 +07 · Máy Uyên · 18cb892bfdc7422dd7702d2b7d6e492627b10751
+Thao tác trực tiếp bằng Computer Use trên hai tab trong trình duyệt Codex.
+Đối chiếu PHP ghi giờ, endpoint, phương thức và HTTP status, không ghi payload.
+SQL theo thứ tự order_code, total_amount, paid_amount, edit_version.
+Các dòng PHP và SQL là hai chuỗi riêng, ghép theo giờ.
+PASS 1 CLI + both PHP workers match random datadir and crm_ci, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+READY http://127.0.0.1:5173/#orders/edit?id=2
+10:01:00 SQL DH000002	240000	50000	0
+10:01:44 SQL DH000002	240000	60000	1
+10:02:23 SQL DH000002	240000	70000	2
+10:01:19 login.php OPTIONS 204
+10:01:20 login.php POST 200
+10:01:27 order-edit.php GET 200
+10:01:27 order-edit.php GET 200
+10:01:36 order-edit.php OPTIONS 204
+10:01:36 order-edit.php POST 200
+10:01:40 order-edit.php POST 200
+10:01:43 order-edit.php OPTIONS 204
+10:01:43 order-edit.php POST 200
+10:01:46 order-edit.php POST 409
+10:02:12 order-edit.php GET 200
+10:02:19 order-edit.php OPTIONS 204
+10:02:19 order-edit.php POST 200
+10:02:22 order-edit.php POST 200
+10:02:26 order-edit.php GET 200
+10:02:26 order-edit.php GET 200
+
+Removed private instance, sessions and test build
+
+Đọc độc lập từ MariaDB 33356, crm_ci.orders với id=2 AND user_id=1
+10:02:07 sau 409, trước khi tải lại    DH000002  240000  60000  1
+10:02:35 sau làm mới cả hai tab       DH000002  240000  70000  2
+
+Quan sát giao diện, lược thông tin tài khoản
+A và B lúc mở · Sửa đơn hàng DH000002 · Trà sen · 3 × 80.000 · đã thu 50.000
+B xác nhận 70.000, A xác nhận 60.000. A cập nhật thành công trước.
+B · Đơn hàng đã thay đổi. Bản nháp chưa được lưu. Hãy sao chép nội dung cần giữ trước khi tải bản mới nhất.
+B · Số tiền đã thanh toán 70.000 · Tải bản mới nhất · không còn nút Cập nhật
+B sau tải lại · paid_amount 60000
+B nhập lại 70000, xác nhận và cập nhật thành công.
+A và B sau reload · DH000002 · paid_amount 70000
