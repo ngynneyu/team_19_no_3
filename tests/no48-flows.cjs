@@ -1,7 +1,7 @@
 // D/E: the CLI runner owns the verified disposable DB, test account and cleanup.
 const assert = require('node:assert/strict')
 
-module.exports = async function ({ page, sql, home, check, shot, api, uid, customerId, today, orderId }) {
+module.exports = async function ({ page, displayDate, sql, home, check, shot, api, uid, customerId, today, orderId }) {
   for (const id of [uid, customerId, orderId]) assert.ok(Number.isSafeInteger(id) && id > 0)
   assert.match(today, /^\d{4}-\d{2}-\d{2}$/)
   const customer = `user_id=${uid} AND id=${customerId}`
@@ -100,7 +100,7 @@ module.exports = async function ({ page, sql, home, check, shot, api, uid, custo
     if (due) {
       assert.deepEqual(data.customers, [{ id: customerId, code: 'KH00001', name,
         next_contact_at: latest.next, activity_type: latest.type, days: latest.days }])
-      assert.deepEqual(await text(dueRow.locator('th,td')), ['KH00001', name, latest.next, type(latest), status(latest)])
+      assert.deepEqual(await text(dueRow.locator('th,td')), ['KH00001', name, displayDate(latest.next), type(latest), status(latest)])
       await dueRow.locator(customerLink).waitFor()
     } else {
       assert.deepEqual(data.customers, [])
@@ -112,7 +112,7 @@ module.exports = async function ({ page, sql, home, check, shot, api, uid, custo
     } else {
       assert.deepEqual(data.orders, [{ id: orderId, order_code: 'DH000001', customer_id: customerId,
         customer_name: name, order_date: orderDate, total_amount: '200000', remaining: '150000' }])
-      assert.deepEqual(await text(debtRow.locator('th,td')), ['DH000001', name, orderDate, '200.000 đ', '150.000 đ'])
+      assert.deepEqual(await text(debtRow.locator('th,td')), ['DH000001', name, displayDate(orderDate), '200.000 đ', '150.000 đ'])
       await debtRow.locator(customerLink).waitFor()
     }
     return data

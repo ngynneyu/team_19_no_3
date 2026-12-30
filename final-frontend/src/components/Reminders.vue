@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError, api } from '../services/api.js'
+import { formatOrderDate } from '../services/order.js'
 import { activityTypes } from '../services/activity.js'
 import { validReminders, money, untilMidnight } from '../services/reminders.js'
 
@@ -17,7 +18,7 @@ function cancel() {
   clearTimeout(midnight)
 }
 
-async function load(previousDay) {
+async function load(previousDay, retried = false) {
   cancel()
   data.value = null
   loading.value = true
@@ -33,10 +34,13 @@ async function load(previousDay) {
       loading.value = false
       return emit('session-changed')
     }
-    // A stale response at midnight must not schedule the same refresh in a loop.
-    if (result.today === previousDay) return
     data.value = result
-    midnight = setTimeout(() => load(result.today), untilMidnight(result.server_time))
+    // A timer can fire just before the server changes day. Allow one extra
+    // clock tick, then rely on the next Home refresh if the server stays frozen.
+    const sameDay = result.today === previousDay
+    if (sameDay && retried) return
+    const delay = untilMidnight(result.server_time) + (sameDay ? 1000 : 0)
+    midnight = setTimeout(() => load(result.today, sameDay), delay)
   } catch (error) {
     if (signal.aborted) return
     if (error instanceof ApiError && error.kind === 'http' && error.status === 403 && error.code === 403
@@ -57,7 +61,7 @@ onBeforeUnmount(cancel)
   <section class="reminder-section" aria-labelledby="reminders-title" :aria-busy="loading">
     <header>
       <h2 id="reminders-title"><span class="icon i-bell" aria-hidden="true"></span>Nhắc việc hôm nay</h2>
-      <time v-if="data" :datetime="data.today">{{ data.today }}</time>
+      <time v-if="data" :datetime="data.today">{{ formatOrderDate(data.today) }}</time>
     </header>
     <p v-if="loading" class="panel feedback" role="status">Đang tải nhắc việc…</p>
     <div v-else-if="!data" class="banner banner--error" role="alert">
@@ -90,7 +94,7 @@ onBeforeUnmount(cancel)
               <tr v-for="customer in data.customers" :key="customer.id">
                 <td data-label="Mã">{{ customer.code }}</td>
                 <td data-label="Tên"><a :href="'#customer?id=' + customer.id">{{ customer.name }}</a></td>
-                <td data-label="Hẹn lúc">{{ customer.next_contact_at }}</td>
+                <td data-label="Hẹn lúc">{{ formatOrderDate(customer.next_contact_at.slice(0, 10)) }} {{ customer.next_contact_at.slice(11) }}</td>
                 <td data-label="Hình thức lần chăm sóc trước">{{ activityTypes[customer.activity_type - 1] ?? '—' }}</td>
                 <td data-label="Tình trạng">
                   <span v-if="customer.days" class="badge overdue">Quá hạn {{ customer.days }} ngày</span>
@@ -120,7 +124,7 @@ onBeforeUnmount(cancel)
               <tr v-for="order in data.orders" :key="order.id">
                 <td data-label="Mã đơn"><a :href="'#orders/edit?id=' + order.id">{{ order.order_code }}</a></td>
                 <td data-label="Khách hàng"><a :href="'#customer?id=' + order.customer_id">{{ order.customer_name }}</a></td>
-                <td data-label="Ngày đặt">{{ order.order_date }}</td>
+                <td data-label="Ngày đặt">{{ formatOrderDate(order.order_date) }}</td>
                 <td data-label="Thành tiền" class="number">{{ money(order.total_amount) }}</td>
                 <td data-label="Còn phải thu" class="number">{{ money(order.remaining) }}</td>
               </tr>

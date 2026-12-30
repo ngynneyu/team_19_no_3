@@ -7,6 +7,7 @@ const isolated = require('./no48-env.cjs')
 const evidence = 'docs/testing/issue-48-home'
 const password = fs.readFileSync('database/01_admins_users.sql', 'utf8').match(/local: (\S+)/)[1]
 const compare = fs.readFileSync(evidence + '/reconcile.sql', 'utf8')
+const displayDate = iso => iso.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3-$2-$1')
 const vn = value => BigInt(value).toLocaleString('vi-VN') + ' đ'
 const text = async locator => (await locator.allTextContents()).map(t => t.trim())
 const ids = rows => rows.map(r => r.id)
@@ -78,7 +79,8 @@ async function run({ browser, web, api, sql, today, tag, verify, unavailableData
         fs.writeFileSync(path.join(evidence, 'http.json'), JSON.stringify({ ok, denied, failure }, null, 2) + '\n')
       }
       const block = page.locator('.reminder-section')
-      await expect(block.locator('header time')).toHaveText(today)
+      await expect(block.locator('header time')).toHaveAttribute('datetime', today)
+      await expect(block.locator('header time')).toHaveText(displayDate(today))
       await expect(block.locator('.reminder-summary dd')).toHaveText([
         d.due_count.toLocaleString('vi-VN'), d.overdue_count.toLocaleString('vi-VN'), d.debt_count.toLocaleString('vi-VN'), vn(d.debt),
       ])
@@ -87,11 +89,11 @@ async function run({ browser, web, api, sql, today, tag, verify, unavailableData
       assert.equal(await customers.count(), d.customers.length)
       assert.equal(await orders.count(), d.orders.length)
       const types = ['—', 'Gọi điện', 'Gặp mặt', 'Nhắn tin', 'Email', 'Khác']
-      const expected = d.customers.flatMap(c => [c.code, c.name, c.next_contact_at, types[c.activity_type ?? 0],
+      const expected = d.customers.flatMap(c => [c.code, c.name, displayDate(c.next_contact_at), types[c.activity_type ?? 0],
         c.days ? `Quá hạn ${c.days} ngày` : 'Hôm nay'])
       assert.deepEqual(await text(customers.locator('td')), expected)
       assert.deepEqual(await text(orders.locator('td')), d.orders.flatMap(o =>
-        [o.order_code, o.customer_name, o.order_date, vn(o.total_amount), vn(o.remaining)]))
+        [o.order_code, o.customer_name, displayDate(o.order_date), vn(o.total_amount), vn(o.remaining)]))
       const links = await block.locator('a').evaluateAll(a => a.map(el => el.hash))
       assert.deepEqual(links, [careHash, ...d.customers.map(c => '#customer?id=' + c.id), debtHash,
         ...d.orders.flatMap(o => ['#orders/edit?id=' + o.id, '#customer?id=' + o.customer_id])])
@@ -200,7 +202,7 @@ async function run({ browser, web, api, sql, today, tag, verify, unavailableData
     (${e.uid},${customerId},'DH000003',CURRENT_DATE,'Sổ',1,90000,90000,4,0); SELECT LAST_INSERT_ID()`))
   const flow = await login(e.uid, e.email)
   assert.deepEqual(reconcile(e.uid, flow.data).at(-1), '2\t500000\t350000\t150000')
-  await require('./no48-flows.cjs')({ ...flow, sql, check, api, uid: e.uid, customerId, orderId, today })
+  await require('./no48-flows.cjs')({ ...flow, displayDate, sql, check, api, uid: e.uid, customerId, orderId, today })
   await flow.close()
   await verify()
   const big = account('XL')

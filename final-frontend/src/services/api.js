@@ -154,6 +154,9 @@ export function createApiClient({
     getCustomerDetail(id, { signal } = {}) {
       return request('customer-detail.php', { query: { id }, signal })
     },
+    getReport({ from, to, signal } = {}) {
+      return request('report.php', { query: { from, to }, signal })
+    },
     openCustomerForm({ customerId = null, signal } = {}) {
       return request(customerId === null ? 'customer-create.php' : 'customer-edit.php', {
         query: { id: customerId }, signal,
