@@ -164,6 +164,7 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
   }
   let scriptCode = scriptCompiled.content
     .replace(/^import Report from '\.\/components\/Report\.vue'/gm, 'const Report = __deps.Report')
+    .replace(/^import Profile from '\.\/components\/Profile\.vue'/gm, 'const Profile = __deps.Profile ?? { name: "Profile", render: () => null }')
     .replace(/^import \{([^}]+)\} from '\.\.\/services\/report\.js'/gm, 'const {$1} = __deps.reportModule')
     .replace(/^import OrderDateInput from .*$/gm, 'const OrderDateInput = __deps.OrderDateInput')
     .replace(/^import ActivityForm from .*$/gm, 'const ActivityForm = __deps.ActivityForm')
@@ -211,6 +212,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     apiModule: { ...await import('../src/services/api.js'), api },
     activity: await import('../src/services/activity.js'),
     AppHeader: stub, CustomerList: stub, OrderList: stub,
+    Profile: defineComponent({ render: () => h('main', 'Hồ sơ cá nhân') }),
     OrderCreate: defineComponent({
       props: { orderId: Number },
       render() { return h('div', 'Order form ' + (this.orderId ?? 'new')) },

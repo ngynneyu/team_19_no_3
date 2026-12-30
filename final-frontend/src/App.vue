@@ -13,6 +13,7 @@ import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import Report from './components/Report.vue'
 import Reminders from './components/Reminders.vue'
+import Profile from './components/Profile.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -117,6 +118,12 @@ function notifyOtherTabsSessionChanged() {
 
 const isAdmin = computed(() => currentAccount.value?.role === 'admin')
 const isUser = computed(() => currentAccount.value?.role === 'user')
+
+function updateProfileAccount(profile) {
+  if (!currentAccount.value || !profile || typeof profile !== 'object') return
+  currentAccount.value.name = profile.name
+  currentAccount.value.avatar_url = profile.avatar_url
+}
 
 function clearUrlHash() {
   activitySessionError.value = false
@@ -1023,6 +1030,14 @@ onBeforeUnmount(() => {
       @period="reportPeriod = { ...$event, marker: currentAccount.session_marker }"
       @access-denied="handleAccessDenied"
     />
+    <Profile
+      v-else-if="isUser && currentRoute === 'profile' && !loggingOut"
+      :key="`profile-${sessionVersion}-${currentAccount.session_marker}`"
+      :session-marker="currentAccount.session_marker"
+      @profile-updated="updateProfileAccount"
+      @session-changed="fetchCurrentSession(true, currentAccount.session_marker)"
+      @access-denied="handleAccessDenied"
+    />
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel panel-body">
         <p class="banner banner--error">
@@ -1087,7 +1102,6 @@ onBeforeUnmount(() => {
         </a>
       </div>
 
-      <p v-if="currentRoute === 'profile'" class="banner">Hồ sơ cá nhân chưa được triển khai.</p>
       <Reminders
         v-if="isUser && currentRoute === 'home' && !loggingOut"
         :key="sessionVersion"

@@ -121,6 +121,26 @@ export function createApiClient({
     getSession({ signal } = {}) {
       return request('session.php', { signal })
     },
+    getProfile({ sessionMarker, signal } = {}) {
+      return request('profile.php', { query: { session_marker: sessionMarker }, signal })
+    },
+    updateProfile({ name, avatarFile, removeAvatar = false, sessionMarker }, { signal, csrfToken } = {}) {
+      const formData = new FormData()
+      formData.set('name', name)
+      formData.set('session_marker', sessionMarker)
+      if (removeAvatar) formData.set('remove_avatar', 'true')
+      if (avatarFile) formData.set('avatar', avatarFile)
+      return request('profile.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    changeProfilePassword({ currentPassword, newPassword, passwordConfirm, sessionMarker }, { signal, csrfToken } = {}) {
+      return request('profile-password.php', {
+        method: 'POST',
+        json: { current_password: currentPassword, new_password: newPassword,
+          password_confirm: passwordConfirm, session_marker: sessionMarker },
+        signal,
+        csrfToken,
+      })
+    },
     getReminders({ signal } = {}) {
       return request('reminders.php', { signal })
     },
