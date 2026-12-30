@@ -1,0 +1,253 @@
+30/12/2026 +07 · Uyên · 18cb892bfdc7422dd7702d2b7d6e492627b10751 · kiểm tự động, dữ liệu thử
+
+Cách đọc · checks đếm dòng có [PASS]. Với bộ có ALL PASSED, dùng số assertions của PHP.
+0 checks nghĩa là không có dòng [PASS]. Tổng 90 + 90 + 53 + 123 = 356 assertion.
+
+account
+PASS 1 CLI + both PHP workers match random datadir and crm_ci, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Mailpit received the test email
+auth_session  11 checks
+logout_home  6 checks
+customer_edit No8 HTTP/SQL suite passed. Run fixtures cleaned.
+customer_list exit 0 (không in bộ đếm [PASS])
+forgot_password ALL PASSED: 90 assertions on DB crm_ci 0 checks
+register ALL PASSED: 90 assertions on DB crm_ci 0 checks
+activate ALL PASSED: 53 assertions on DB crm_ci 0 checks
+admin_users ALL PASSED: 123 assertions on DB crm_ci 123 checks
+end FK/counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+demo
+PASS 1 CLI + both PHP workers match random datadir and crm_ci, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Chromium 149.0.7827.55
+guest session.php GET 401
+guest activate.php GET 422
+guest users.php GET 403
+guest users.php POST 403
+activation bridge GET 302
+activation bridge POST 405
+session.php 401
+csrf.php 200
+register.php 200
+register.php 201
+register pending 0/0, local activation mail 1
+activate.php 302
+activate.php 200
+activate 1/0
+session.php 401
+csrf.php 200
+forgot_password.php 200
+forgot 1/1
+session.php 401
+login.php 200
+session.php 200
+session.php 200
+session.php 200
+users.php 200
+csrf.php 200
+users.php 200
+Reset 1	0
+users.php 200
+csrf.php 200
+users.php 200
+users.php 200
+Khóa 2	0
+csrf.php 200
+users.php 200
+Mở khóa 1	0
+users.php 200
+csrf.php 200
+users.php 200
+Xóa absent
+PASS No1-4 Vue, 2 messages to local Mailpit, FK/counts 1	1	4	48	96	48
+users.php 200
+Removed private instance, sessions and test build
+
+no40
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+DB0 D:/xampp/mysql/bin/mysql.exe  Ver 15.1 Distrib 10.4.32-MariaDB, 2026-12-30 09:55:18	2026-12-30	10.4.32-MariaDB	test35	33355	1	utf8mb4	utf8mb4_unicode_ci	+07:00
+DB0 SHOW TABLES = 0
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+DB1 FK/table counts 1	1	4	48	96	48 status 1/1/0/2, password 64/255, session_version unsigned 0 ×4
+DB2 orphan/owner/contact/amount/duplicates 0	0	0	0	0	0
+DB3 U1 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 1 CS 2 4/3/780000/330000/450000 IDs 4,3,2,1
+DB3 U2 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 25 CS 2 4/3/780000/330000/450000 IDs 52,51,50,49
+DB4 old40 dd2751b → 031 + 040 ×1, edit_version 0 ×96, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields and orders schema equal 1	1	4	48	96	48
+START 2026-12-30 09:55:29 149.0.7827.55 http://127.0.0.1:5173/ http://127.0.0.1:18351/app/controller/
+09:55:32 PASS MA2 U5/KH00001#49 SQL=HTTP=Vue 2/1/200000/50000/150000 p1/10 [98,97]
+09:55:33 PASS MA69 No11 → No9 (2 rows) → No6 valid 1 revenue 200000
+09:55:34 PASS MA4 U5/KH00001#49 SQL=HTTP=Vue 1/0/0/0/0 p1/10 [98]
+09:55:34 PASS MA0 U5/KH00001#49 SQL=HTTP=Vue 0/0/0/0/0 p1/10 []
+09:55:34 PASS MA409 Valid CSRF, stale marker → 409 session_changed, SQL unchanged
+09:55:35 PASS MB2 U6/KH00001#50 SQL=HTTP=Vue 2/1/240000/40000/200000 p1/10 [100,99]
+09:55:36 PASS MB69 No11 → No9 (2 rows) → No6 valid 1 revenue 240000
+09:55:36 PASS MB4 U6/KH00001#50 SQL=HTTP=Vue 1/0/0/0/0 p1/10 [100]
+09:55:36 PASS MB0 U6/KH00001#50 SQL=HTTP=Vue 0/0/0/0/0 p1/10 []
+09:55:37 PASS MB409 Valid CSRF, stale marker → 409 session_changed, SQL unchanged
+09:55:37 PASS MAP10-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/10 [121,120,119,118,117,116,115,114,113,112]
+09:55:37 PASS MAP10-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/10 [111,110,109,108,107,106,105,104,103,102]
+09:55:38 PASS MAP10-3 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p3/10 [101,98,97]
+09:55:38 PASS MAP20-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+09:55:38 PASS MAP20-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/20 [101,98,97]
+09:55:39 PASS MAS1 U5/KH00001#49 SQL=HTTP=Vue 21/21/2100000/0/2100000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+09:55:39 PASS MAS12 U5/KH00001#49 SQL=HTTP=Vue 22/22/2300000/50000/2250000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+09:55:40 PASS MAAND U5/KH00001#49 SQL=HTTP=Vue 1/1/200000/50000/150000 p1/20 [97]
+09:55:41 PASS MAFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/2300000/50000/2250000
+09:55:41 PASS MBSame U6/KH00001#50 SQL=HTTP=Vue 2/1/240000/40000/200000 p1/10 [100,99]
+09:55:42 PASS MBP10-1 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p1/10 [142,141,140,139,138,137,136,135,134,133]
+09:55:42 PASS MBP10-2 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p2/10 [132,131,130,129,128,127,126,125,124,123]
+09:55:42 PASS MBP10-3 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p3/10 [122,100,99]
+09:55:43 PASS MBP20-1 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+09:55:43 PASS MBP20-2 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p2/20 [122,100,99]
+09:55:43 PASS MBS1 U6/KH00001#50 SQL=HTTP=Vue 21/21/1680000/0/1680000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+09:55:44 PASS MBS12 U6/KH00001#50 SQL=HTTP=Vue 22/22/1920000/40000/1880000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+09:55:44 PASS MBAND U6/KH00001#50 SQL=HTTP=Vue 1/1/240000/40000/200000 p1/20 [99]
+09:55:44 PASS MBFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/1920000/40000/1880000
+09:55:46 PASS B8-1 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 1	NULL
+09:55:47 PASS B8-2 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2026-12-30 09:55:47
+09:55:48 PASS B8-3 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2026-12-30 09:55:47
+09:55:56 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, offline draft=70000, retry reload 60000, confirm again 200, both F5=70000, B unchanged
+09:55:59 PASS Edit-parallel No13 two sessions / PHP workers, note only, SLEEP + FOR UPDATE, 200 + 409 order_changed, SQL winner only, paid=70000
+09:55:59 PASS Edit-time updated alone changed, validate 409, SQL unchanged, metadata absent from GET
+09:56:04 PASS Edit-ABA A → B → A, identical updated, version +2 including two receipt replays, stale update 409, row unchanged
+09:56:04 PASS Edit-preview stale validate 409, draft visible, no save, row unchanged
+09:56:07 PASS Edit-missing No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+09:56:13 PASS Edit-missing-confirmed No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+09:56:16 PASS P-status Users 3/4 denied 403, User → Admin 403 wrong_role, removed cookie 401/403
+09:56:17 PASS S1 No11 statuses 1…4, each 12, SQL IDs + amounts = HTTP
+09:56:18 PASS S2 No11 statuses 1…4, each 12, SQL IDs + amounts = HTTP
+09:56:19 PASS P-guest 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+09:56:19 PASS P-admin 8 GET + CS POST/DELETE 403 wrong_role, DB unchanged
+09:56:20 PASS P-logout 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+09:56:21 PASS P-1 KH1 → KH25/order#49/CS#25, wrong customer CS#3 404, selection 422, CSRF 403, DB unchanged
+09:56:22 PASS P-25 KH25 → KH1/order#1/CS#1, wrong customer CS#27 404, selection 422, CSRF 403, DB unchanged
+09:56:23 PASS B6-page Vue 24…1, 10/10/4 + 20/4
+09:56:23 PASS B9-route Missing, invalid, foreign No9/8/CS → No6, logout + F5 + Back → login
+09:56:25 PASS B7-contact Missing 422, duplicate phone + email 422 twice, two owners 201 KH00001, leading 0
+09:56:30 PASS B7-parallel Two PHP workers, two sessions, SLEEP / FOR UPDATE → 201 KH00002, KH00003
+09:56:30 PASS B6-filter types[] + q + created same day Lead=3 Customer=0, No8 duplicate code 422
+09:56:30 PASS C-input 7 × 422 field errors, 1000 Unicode 200, owner from session
+09:56:31 PASS C-rollback Failed appointment update 500 ×2, add/delete rolled back, retry 200
+09:56:32 PASS C-lost Lost POST/DELETE 200, no replay, failed GET invalidated → retry synced, literal HTML
+09:56:36 PASS C-parallel Two POST 200, SLEEP / FOR UPDATE, newest NULL → DELETE restores prior appointment
+09:56:37 PASS B6-delete History only → DELETE 200, customer=0 history=0
+09:56:38 PASS P-lock Admin delete 409, lock 2/1, unlock 1	1, two old sessions 403/401, fresh 200
+09:56:41 PASS J1 No7 201 → No6 name/email/phone/code → No9 U9/KH00001#55 Lead NULL, 0/0
+09:56:43 PASS J2 No12 201 143	DH000001	9	2026-12-30 09:56:42 conversion 2026-12-30 09:56:42, No6/9/11 SQL 1/1/200000/50000/150000
+09:56:45 PASS J3 No13 422 ×2 (50000/40000), 200 same ID/code/owner/created/conversion, No6/9/11 SQL 1/1/200000/75000/125000
+09:56:46 PASS J-cancel BB Hủy → No9, 0 POST
+09:56:47 PASS J+A 2026-12-30 09:56:46 POST 200 #55 A 2026-12-26 08:15:11 → 2026-12-28 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+09:56:48 PASS J+B 2026-12-30 09:56:47 POST 200 #56 BA 2026-12-27 10:30:17 → 2026-12-30 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+09:56:49 PASS J+C 2026-12-30 09:56:48 POST 200 #57 BAC 2026-12-27 10:30:17 → 2026-12-30 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+09:56:50 PASS J-C 2026-12-30 09:56:49 DELETE 200 #57 BA 2026-12-27 10:30:17 → 2026-12-30 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+09:56:51 PASS J+D 2026-12-30 09:56:50 POST 200 #58 DBA 2026-12-29 16:12:15 → null SQL=Vue+F5 1/200000/75000/125000
+09:56:52 PASS J-D 2026-12-30 09:56:51 DELETE 200 #58 BA 2026-12-27 10:30:17 → 2026-12-30 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+09:56:53 PASS J-B 2026-12-30 09:56:52 DELETE 200 #56 A 2026-12-26 08:15:11 → 2026-12-28 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+09:56:54 PASS J+E 2026-12-30 09:56:53 POST 200 #59 EA 2026-12-26 08:15:11 → 2026-12-30 18:30:22 SQL=Vue+F5 1/200000/75000/125000
+09:56:55 PASS J-E 2026-12-30 09:56:54 DELETE 200 #59 A 2026-12-26 08:15:11 → 2026-12-28 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+09:56:55 PASS J-A 2026-12-30 09:56:55 DELETE 200 #55 empty null → null SQL=Vue+F5 1/200000/75000/125000
+09:56:57 PASS J8a No13 cancel → 1/0/0/0/0, No6 DELETE 409, conversion 2026-12-30 09:56:42
+09:56:58 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2026-12-30 09:56:42
+NO40 74 passed
+CLEAN 09:56:59 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+Kiểm lại ngày 30/12/2026 (+07) · 18cb892 · trích log, không cộng dồn với lượt trên
+Lượt thiếu MAILPIT_URL, SMTP_ENCRYPTION=none và MAIL_FROM_ADDRESS theo CI
+admin_users 104 assertions, register.php 200 rồi 502, demo dừng khi chờ .done-box.
+Đã đặt đủ biến theo tests/ci/run.sh và khởi động lại PHP, DB và Mailpit riêng.
+
+PHP và Mailpit · node tests/verify40.cjs · exit 0
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Mailpit received the test email
+auth_session  11 checks
+logout_home  6 checks
+customer_edit No8 HTTP/SQL suite passed. Run fixtures cleaned. 0 checks
+customer_list  0 checks
+forgot_password ALL PASSED: 90 assertions on DB crm_ci 0 checks
+register ALL PASSED: 90 assertions on DB crm_ci 0 checks
+activate ALL PASSED: 53 assertions on DB crm_ci 0 checks
+admin_users ALL PASSED: 123 assertions on DB crm_ci 123 checks
+end FK/counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+NO40=1 · node tests/no35.cjs · exit 0
+10:19:36 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, offline draft=70000, retry reload 60000, confirm again 200, both F5=70000, B unchanged
+10:19:39 PASS Edit-parallel No13 two sessions / PHP workers, note only, SLEEP + FOR UPDATE, 200 + 409 order_changed, SQL winner only, paid=70000
+10:20:07 PASS B7-parallel Two PHP workers, two sessions, SLEEP / FOR UPDATE → 201 KH00002, KH00003
+10:20:35 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2026-12-30 10:20:20
+NO40 74 passed
+CLEAN 10:20:36 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+PHP lint · php -l từng tệp trong git ls-files '*.php' · 47 final-api + 3 tests/php, 50/50
+npm.cmd --prefix final-frontend test · exit 0
+ℹ tests 322
+ℹ suites 0
+ℹ pass 322
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16116.0867
+npm.cmd --prefix final-frontend run build -- --outDir <thư mục tạm> · exit 0, built in 892ms
+
+NO37=1 NO35_IPV4=1 · node tests/no35.cjs · exit 0
+PROCESSLIST at +512ms 178	User sleep	DO SLEEP(1.5)
+179	Statistics	SELECT id FROM users WHERE id = ? AND status = 1 FOR UPDATE POST start ms 0 / 160 end [ [ 'DH000052', 1543 ], [ 'DH000053', 3056 ] ]
+PASS 61 two workers two sessions same user same fields, 1 paid 0
+PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2026-12-30	<b>No37</b>	2	100000	200000	2	50000	NULL
+PASS 88 B validate/update 422 paid_amount x2
+PASS 132 No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0
+132/132 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+Vue · node tests/demo40.cjs · Mailpit, không gửi thêm Gmail
+Thiếu APP_API_BASE_URL → 201 nhưng link không khớp API 127.0.0.1:8000.
+Đặt API, thiếu APP_FRONTEND_URL → 302, chờ banner thành công quá 10 giây.
+Đặt cả hai URL theo cấu hình trong t4-3012.md, khởi động lại → exit 0
+register.php 200
+register.php 201
+register pending 0/0, local activation mail 1
+activate.php 302
+activate.php 200
+activate 1/0
+forgot_password.php 200
+forgot 1/1
+users.php 200
+users.php 200
+Reset 1	0
+users.php 200
+users.php 200
+users.php 200
+Khóa 2	0
+users.php 200
+Mở khóa 1	0
+users.php 200
+users.php 200
+Xóa absent
+PASS No1-4 Vue, 2 messages to local Mailpit, FK/counts 1	1	4	48	96	48
+users.php 200
+Removed private instance, sessions and test build

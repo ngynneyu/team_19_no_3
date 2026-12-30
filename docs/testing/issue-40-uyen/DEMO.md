@@ -1,5 +1,24 @@
 # Demo T4 · Vinh và Uyên
 
+**30/12 · KT-03 Gmail thật · Uyên đã nhận đủ 2/2 thư** · [Bằng chứng và giới hạn](t4-3012.md#kt-03--gmail-ngoài) · [HTTP, SQL và dọn DB](gmail-3012.txt). Lượt dùng Mailpit được ghi riêng.
+
+## 30/12 · Demo No1–4, No13 và nghiệm thu chung
+
+[Bảng bàn giao, môi trường và bằng chứng](t4-3012.md). Dùng dữ liệu thử, hai phiên trình duyệt riêng cho User và Admin, hộp thư nội bộ trống. [Cấu hình Mailpit trước khi chạy PHP](t4-3012.md#mailpit). Không chiếu mật khẩu, token hoặc liên kết kích hoạt.
+
+1. No3 · Mở `/#register`, nhập tài khoản thử mới, xác nhận và đăng ký. Đối chiếu 201 và User chưa hoạt động. Mở thư thứ nhất trong Mailpit.
+2. No4 · Dùng nút kích hoạt từ thư. Cầu nối chuyển về Vue, tài khoản hoạt động. Thử lại theo bộ activate_test trên DB riêng.
+3. No1 · Từ quên mật khẩu, gửi yêu cầu cho tài khoản vừa kích hoạt. Kiểm cờ reset = 1. No2 · Admin vào Quản lý user, reset đúng dòng. Kiểm cờ về 0 và thư thứ hai. Khóa, mở khóa, xóa tài khoản thử chưa có khách. Đối chiếu [trạng thái](t4-3012.txt).
+4. KT-03 · Dùng register_test và admin_users_test để minh họa lỗi gửi 502 và rollback. Khi kiểm thư ngoài, thay địa chỉ thử bằng hộp thư được phép sử dụng, dùng cấu hình SMTP ngoài repo. Ghi thời điểm, SHA và xác nhận của người nhận. Nếu bổ sung ảnh, chỉ để lại tiêu đề và thời điểm nhận. Lượt 30/12 có xác nhận của Uyên, chưa có ảnh hộp thư. Kiểm thư kích hoạt trước khi yêu cầu reset. Dọn tài khoản sau khi lưu bằng chứng.
+5. No13 · Trong cùng phiên User mở hai tab sửa một đơn đang thu 50.000. Xác nhận cả hai nháp trước, lưu 60.000 ở tab A rồi 70.000 ở tab B. Kiểm 409, không ghi đè, bản B còn 70.000. Tải bản mới nhất phải có 60.000, nhập lại 70.000 rồi xác nhận và F5 hai tab. Hưng ghi kết quả kiểm tay riêng.
+6. Vinh và Uyên chạy hai lượt tiền và chăm sóc bên dưới trên cùng SHA. Ghi người thao tác, người đối soát SQL và mốc dọn vào #40. Những SHA cũ bên dưới chỉ là lịch sử.
+
+**29/12/2026** · [No11 và J8b sau #74 · bằng chứng và cách kiểm lại](no11-2912.md). Phần dưới lưu hồ sơ No13 của #74. Kiểm thêm Ngày đặt từ / đến, bảng đơn, bước nhập và xác nhận theo `dd-mm-yyyy`.
+
+## No11 · kiểm lỗi 503
+
+Trên bản sao kiểm thử, chạy [lượt ghép 5173/8000](no11-2912.md#ca-503-trên-5173). Đối chiếu mốc 53 trong [log](no11-2912.txt). Chỉ trình bày nút Thử lại trong lỗi danh sách sau khi kiểm tra phiên. Khi thử lại, khớp 8 đơn và tổng nợ 800.000 đ. Không cần ngắt API thật.
+
 ## No13 sau góp ý ngày 28/12 · 974a72f + nháp
 
 1. Trên [DB thử đã có edit_version](../../../database/README.md#no13), mở cùng một đơn ở hai tab. Nhập ghi chú “Nháp cần giữ” ở tab thứ hai. Lưu thay đổi ở tab đầu.

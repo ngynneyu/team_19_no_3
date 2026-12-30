@@ -217,7 +217,11 @@ module.exports = async function journey({ sql, actor, ref, http, csrf, api, toda
   const del = yes => confirm(() => click('Xóa'), [dh, name], yes)
   await del(false)
   assert.equal(dels.length, 0)
-  await response('orders.php', () => del(true), 200, 'DELETE')
+  // Loading also clears the rows. Wait for the refresh and Vue's committed result.
+  const refreshed = await response('orders.php', () => response('orders.php', () => del(true), 200, 'DELETE'))
+  assert.equal(refreshed.total, 0)
+  await expect(el('p.notice[role="status"]')).toHaveText(`Đã xóa đơn hàng ${dh}.`)
+  await expect(el('.result-count strong')).toHaveText('0')
   await expect(el('tbody tr')).toHaveCount(0)
   assert.equal(dels.length, 1)
   assert.ok(dels[0].headers()['x-csrf-token'])
@@ -226,5 +230,5 @@ module.exports = async function journey({ sql, actor, ref, http, csrf, api, toda
   await go('home')
   await compare(zero)
   await shot('deleted')
-  check('J8b', 'No11 dismiss 0 DELETE, confirm 1 DELETE 200, SQL=No6/9/11 0/0/0/0/0, conversion ' + converted)
+  check('J8b', 'No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion ' + converted)
 }

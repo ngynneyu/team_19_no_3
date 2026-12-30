@@ -1,7 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../services/api.js'
-import { orderErrorStatus } from '../services/order.js'
+import { formatOrderDate, orderErrorStatus, parseOrderDate } from '../services/order.js'
 import OrderForm from './OrderForm.vue'
 
 const props = defineProps({ customerId: String, orderId: Number })
@@ -73,7 +73,7 @@ async function request(action) {
       const order = data.order
       draft.value = editing ? {
         customer_id: String(order.customer_id),
-        order_date: order.order_date,
+        order_date: formatOrderDate(order.order_date),
         product_name: order.product_name,
         quantity: String(order.quantity),
         unit_price: String(order.unit_price),
@@ -82,7 +82,7 @@ async function request(action) {
         note: order.note ?? '',
       } : {
         customer_id: data.customer_id ?? '',
-        order_date: data.today,
+        order_date: formatOrderDate(data.today),
         payment_status: '1',
         product_name: '',
         quantity: '',
@@ -92,10 +92,15 @@ async function request(action) {
       }
       return
     }
+    const orderDate = parseOrderDate(draft.value.order_date)
+    if (orderDate === null) {
+      errors.value = { order_date: 'Ngày đặt không hợp lệ. Nhập theo dd-mm-yyyy.' }
+      return
+    }
     const { data } = await api.submitOrderForm({
       orderId: props.orderId,
       action,
-      fields: draft.value,
+      fields: { ...draft.value, order_date: orderDate },
       formId: context.value.form_id,
       csrfToken: context.value.csrf_token,
       signal,

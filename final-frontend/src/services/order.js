@@ -10,6 +10,17 @@ export function orderErrorStatus(error) {
   return error.kind === 'http' && error.code === error.status ? error.status : null
 }
 
+export function formatOrderDate(iso) {
+  return validDate(iso) ? iso.split('-').reverse().join('-') : ''
+}
+
+export function parseOrderDate(text) {
+  if (text === '') return ''
+  if (typeof text !== 'string' || !/^\d{2}-\d{2}-\d{4}$/.test(text)) return null
+  const iso = text.split('-').reverse().join('-')
+  return validDate(iso) ? iso : null
+}
+
 function validDate(value) {
   if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00Z')

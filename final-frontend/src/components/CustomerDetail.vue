@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CustomerActivities from './CustomerActivities.vue'
 import { ApiError, api } from '../services/api.js'
 import { facebookLink } from '../services/customer.js'
-import { paymentStatusLabels } from '../services/order.js'
+import { formatOrderDate, paymentStatusLabels } from '../services/order.js'
 
 const props = defineProps({ customerId: { type: Number, default: null } })
 const emit = defineEmits(['access-denied', 'not-found', 'ready'])
@@ -168,7 +168,7 @@ onBeforeUnmount(() => request?.abort())
             <tbody>
               <tr v-for="order in detail.orders" :key="order.id">
                 <td class="row-title"><a :href="'#orders/edit?id=' + order.id">{{ order.order_code }}</a></td>
-                <td class="row-note">{{ order.order_date }}</td>
+                <td class="row-note">{{ formatOrderDate(order.order_date) }}</td>
                 <td data-label="Sản phẩm">{{ order.product_name }}</td>
                 <td data-label="SL">{{ order.quantity }}</td>
                 <td data-label="Thành tiền">{{ money(order.total_amount) }}</td>

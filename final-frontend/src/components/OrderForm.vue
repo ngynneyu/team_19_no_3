@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { paymentStatusLabels } from '../services/order.js'
+import OrderDateInput from './OrderDateInput.vue'
+import { formatOrderDate, paymentStatusLabels } from '../services/order.js'
 
 const draft = defineModel({ required: true })
 const props = defineProps({
@@ -36,6 +37,7 @@ function amount(value) {
 function display(key) {
   const values = props.preview || draft.value
   if (key === 'customer_id') return customerLabel(props.customers.find((c) => c.id === Number(values.customer_id)))
+  if (key === 'order_date') return props.preview ? formatOrderDate(values[key]) : values[key]
   if (key === 'payment_status') return paymentStatusLabels[values[key]]
   if (key === 'total_amount' && !props.preview) {
     const quantity = amount(values.quantity)
@@ -69,11 +71,12 @@ function display(key) {
           <option v-for="(name, status) in paymentStatusLabels" :key="status" :value="status">{{ name }}</option>
         </select>
         <textarea v-else-if="key === 'note'" :id="key" v-model="draft[key]" rows="3"></textarea>
+        <OrderDateInput v-else-if="key === 'order_date'" :id="key" v-model="draft[key]" :label="label" :invalid="!!errors[key]" />
         <input
           v-else
           :id="key"
           v-model="draft[key]"
-          :type="key === 'order_date' ? 'date' : 'text'"
+          type="text"
           :inputmode="['quantity', 'unit_price', 'paid_amount'].includes(key) ? 'numeric' : undefined"
         />
         <small v-if="errors[key]" role="alert">{{ errors[key] }}</small>

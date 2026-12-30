@@ -158,7 +158,12 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
 
   const renderFn = new Function('__deps', `${renderCode}; return render;`)(extraDeps)
 
+  if (scriptCompiled.content.includes('import OrderDateInput from')) {
+    const dateInput = fileURLToPath(new URL('../src/components/OrderDateInput.vue', import.meta.url))
+    extraDeps = { ...extraDeps, OrderDateInput: await loadSfcComponent(dateInput, 'order-date', extraDeps) }
+  }
   let scriptCode = scriptCompiled.content
+    .replace(/^import OrderDateInput from .*$/gm, 'const OrderDateInput = __deps.OrderDateInput')
     .replace(/^import ActivityForm from .*$/gm, 'const ActivityForm = __deps.ActivityForm')
     .replace(/^import \{([^}]+)\} from '\.\.\/services\/activity\.js'/gm, 'const {$1} = __deps.activity')
     .replace(/^import\s+\{([^}]+)\}\s+from\s+["\x27]vue["\x27]/gm, (_, m) => `const {${m.replace(/\s+as\s+/g, ": ")}} = __deps.vue`)

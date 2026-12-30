@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
-import { orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
+import OrderDateInput from './OrderDateInput.vue'
+import { formatOrderDate, parseOrderDate, orderErrorStatus, orderFilterErrors, paymentStatusLabels, validOrderPage } from '../services/order.js'
 import { api } from '../services/api.js'
 
 const props = defineProps({
@@ -129,11 +130,15 @@ async function load(query = applied.value) {
 
 function search() {
   if (deleting.value) return
-  fieldErrors.value = orderFilterErrors(draft.value)
+  const filters = { ...draft.value,
+    order_date_from: parseOrderDate(draft.value.order_date_from),
+    order_date_to: parseOrderDate(draft.value.order_date_to),
+  }
+  fieldErrors.value = orderFilterErrors(filters)
   if (Object.keys(fieldErrors.value).length) return
   notice.value = ''
   const { customer, product, payment_status } = draft.value
-  return load({ ...draft.value, customer: customer.trim(), product: product.trim(),
+  return load({ ...filters, customer: customer.trim(), product: product.trim(),
     payment_status: [...payment_status], page: 1, per_page: applied.value.per_page })
 }
 
@@ -259,16 +264,16 @@ onBeforeUnmount(() => {
             :aria-invalid="!!fieldErrors.product" />
           <small v-if="fieldErrors.product" class="error">{{ fieldErrors.product }}</small>
         </label>
-        <label>
-          Ngày đặt từ
-          <input v-model="draft.order_date_from" type="date" :aria-invalid="!!fieldErrors.order_date_from" />
+        <div>
+          <label for="order_date_from">Ngày đặt từ</label>
+          <OrderDateInput id="order_date_from" v-model="draft.order_date_from" label="Ngày đặt từ" :invalid="!!fieldErrors.order_date_from" />
           <small v-if="fieldErrors.order_date_from" class="error">{{ fieldErrors.order_date_from }}</small>
-        </label>
-        <label>
-          Ngày đặt đến
-          <input v-model="draft.order_date_to" type="date" :aria-invalid="!!fieldErrors.order_date_to" />
+        </div>
+        <div>
+          <label for="order_date_to">Ngày đặt đến</label>
+          <OrderDateInput id="order_date_to" v-model="draft.order_date_to" label="Ngày đặt đến" :invalid="!!fieldErrors.order_date_to" />
           <small v-if="fieldErrors.order_date_to" class="error">{{ fieldErrors.order_date_to }}</small>
-        </label>
+        </div>
         <fieldset>
           <legend>Trạng thái thanh toán</legend>
           <div class="choices">
@@ -324,7 +329,7 @@ onBeforeUnmount(() => {
               <tr v-for="(order, index) in result.items" :key="order.id">
                 <td class="row-index" data-label="STT">{{ (result.page - 1) * result.per_page + index + 1 }}</td>
                 <td class="row-title"><a :href="`#orders/edit?id=${order.id}`" title="Sửa đơn hàng">{{ order.order_code }}</a></td>
-                <td class="row-note">{{ order.order_date }}</td>
+                <td class="row-note">{{ formatOrderDate(order.order_date) }}</td>
                 <td data-label="Khách hàng">
                   <a :href="`#customer?id=${order.customer_id}`" :title="order.customer_code">{{ customerLabel(order) }}</a>
                 </td>

@@ -94,7 +94,7 @@ module.exports = async function money({ sql, actor, today, ref, check, expect, c
     await view('S12', [22, ...all.slice(1)], filter, { size: 20, states: '1,2' })
     await page.getByPlaceholder('Mã hoặc tên khách hàng').fill('KH00001')
     await page.getByPlaceholder('Tên sản phẩm').fill('!%_')
-    for (const box of await el('input[type=date]').all()) await box.fill(day)
+    for (const id of ['order_date_from', 'order_date_to']) await el('#' + id).fill(day.split('-').reverse().join('-'))
     await view('AND', [1, ...two.slice(1)], filter, { size: 20, states: '1,2', customer: 'KH00001', product: '!%_', day })
     // Reset the No11 filters before comparing with lifetime totals on No9 and No6.
     const full = await view('', all, () => button('Bỏ lọc').click(), { size: 20 })
@@ -108,6 +108,8 @@ module.exports = async function money({ sql, actor, today, ref, check, expect, c
     await expect(el('.detail-totals dd')).toHaveText(['22', ...all.slice(2).map(n => n.toLocaleString('vi-VN') + ' đ'),
       'Chưa chăm sóc', '—'])
     await expect(el('[aria-labelledby="customer-orders-title"] tbody tr')).toHaveCount(23)
+    await expect(el('[aria-labelledby="customer-orders-title"] tbody .row-note'))
+      .toHaveText(detail.orders.map(o => o.order_date.split('-').reverse().join('-')))
     const list = await u.response('customers.php', () => el('.customer-detail .back-link').click())
     assert.deepEqual(list.items.map(k => [k.id, k.order_count, Number(k.revenue)]), [[cid, 22, all[2]]])
     await expect(el('[data-label="Số đơn"]')).toHaveText('22')

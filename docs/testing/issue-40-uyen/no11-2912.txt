@@ -1,0 +1,362 @@
+#40 · 29/12/2026 (+07) · Máy Uyên · fix/40-no11-checkbox-j8b
+Nền 9cf9fe8a9d4c32726bfda3002dbf97586de8cfa3 · mã và kiểm thử acc2dcfeb149f122aaa3bd4b89c446309109e875. SHA-256 theo byte trong clone kiểm thử đầy đủ.
+2ffec641723ed97da4e16d40d16fa84feec97737e3a1ea8a80e094eda3e9572d  final-frontend/src/components/OrderDateInput.vue
+5b845f4bbd5e46e035202dda6801638b741ba05d0b3d66f4191fbe7ed62508b4  final-frontend/tests/order-date.test.js
+50dcc13860c3fbef428919967ccc9ba87b3ad142d986ff0a13587e6889d96927  final-frontend/src/assets/css/global.css
+e86d9ec2ba2371b212db91178c9438e3b2d345cc3f32dfe62aaa84ddfcc29c16  final-frontend/src/components/CustomerDetail.vue
+f08d125e849337170a89461a3632fa756710a40afebd19f44e2820c2a82e764b  final-frontend/src/components/OrderCreate.vue
+17e7281664ad445825facecc4d13ad91484f42e876197b22a8b1668b138b43ca  final-frontend/src/components/OrderForm.vue
+47939488c2e40f5e21b061be963e79c4e97c2e49b98d45e1d75c5ba98f8eca46  final-frontend/src/components/OrderList.vue
+87072a0bb621a465c9b8d9608f72a881d150e6d062ecd14f853e6f26231b4574  final-frontend/src/services/order.js
+2f33478ae0dfe8cf908b1f02b02038b3dc34d73ea7005ad0715c53132682723d  final-frontend/tests/session-avatar.test.js
+ba877bcb603d469989a36e738a7e5a2a3807f26f80e6ded605ca2fdbe5d7a673  tests/no35.cjs
+5e434ba8f43766a2ad878717ec32383fe735d350ad7c2a00957407cd4f8a7be8  tests/no37.cjs
+d63f076bf28203b16fe3494236093809dfb4c6b7d39d3a54ffe0504110d8ce39  tests/no39.cjs
+92aa22f85b4ac44e5c6cbc108715072b6e031e9e65edf224dda576a87833a277  tests/no40/journey.cjs
+3cdeabc5470a00e67bcf3f67df842ff01a0a919c9d9da315e6211b2952137bb1  tests/no40/money.cjs
+
+Chẩn đoán mã nền · journey riêng, GET chậm 1200 ms. Dừng có chủ đích tại phép đo trước Home.
+START 2026-12-29 16:16:38 149.0.7827.55 http://127.0.0.1:5173/ http://127.0.0.1:18351/app/controller/
+PROBE before [ 300.1953125, 17, 17, '0px', '0px' ]
+PROBE down [ 300.1953125, 28, 20, '9px 13px', '1px' ]
+PROBE checked true
+PROBE before home: zero rows, loaded total count 0 notice 0
+CLEAN 16:16:59 FK + counts 1	1	4	48	96	48
+locator.textContent: Timeout 100ms exceeded.
+Removed private instance, sessions and test build
+
+Chẩn đoán sau sửa · journey riêng · GET chậm 1200 ms · [x, rộng, cao, padding, viền] trước và trong khi nhấn, trạng thái sau thả
+START 2026-12-29 16:30:08 149.0.7827.55 http://127.0.0.1:5177/ http://127.0.0.1:18357/app/controller/
+PROBE 375 1 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 2 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 3 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 4 [ 166.5703125, 17, 17, '0px', '0px' ] [ 166.5703125, 17, 17, '0px', '0px' ] true
+PROBE 1440 1 [ 300.1953125, 17, 17, '0px', '0px' ] [ 300.1953125, 17, 17, '0px', '0px' ] true
+PROBE 1440 2 [ 450.8125, 17, 17, '0px', '0px' ] [ 450.8125, 17, 17, '0px', '0px' ] true
+PROBE 1440 3 [ 630.6171875, 17, 17, '0px', '0px' ] [ 630.6171875, 17, 17, '0px', '0px' ] true
+PROBE 1440 4 [ 764.1875, 17, 17, '0px', '0px' ] [ 764.1875, 17, 17, '0px', '0px' ] true
+PROBE before home: GET delayed 1200ms, total 0 notice Đã xóa đơn hàng DH000001.
+16:30:32 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2026-12-29 16:30:12
+NO40 16 passed
+CLEAN 16:30:33 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+Chẩn đoán sau sửa · journey riêng · GET chậm 1200 ms · [x, rộng, cao, padding, viền] trước và trong khi nhấn, trạng thái sau thả
+START 2026-12-29 16:31:14 156.0.8078.4 http://127.0.0.1:5177/ http://127.0.0.1:18357/app/controller/
+PROBE 375 1 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 2 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 3 [ 33, 17, 17, '0px', '0px' ] [ 33, 17, 17, '0px', '0px' ] true
+PROBE 375 4 [ 166.5703125, 17, 17, '0px', '0px' ] [ 166.5703125, 17, 17, '0px', '0px' ] true
+PROBE 1440 1 [ 300.1953125, 17, 17, '0px', '0px' ] [ 300.1953125, 17, 17, '0px', '0px' ] true
+PROBE 1440 2 [ 450.8125, 17, 17, '0px', '0px' ] [ 450.8125, 17, 17, '0px', '0px' ] true
+PROBE 1440 3 [ 630.6171875, 17, 17, '0px', '0px' ] [ 630.6171875, 17, 17, '0px', '0px' ] true
+PROBE 1440 4 [ 764.1875, 17, 17, '0px', '0px' ] [ 764.1875, 17, 17, '0px', '0px' ] true
+PROBE before home: GET delayed 1200ms, total 0 notice Đã xóa đơn hàng DH000001.
+16:31:37 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2026-12-29 16:31:18
+NO40 16 passed
+CLEAN 16:31:37 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+PHP (không thay đổi)
+lint 50
+helpers 116 OK  No8 chấp nhận và chuẩn hóa các trường ở giới hạn tối đa của No7
+customer_activity 1 OK 29 cases
+customer_activity_model 1 OK 3 rollback cases
+
+Vue
+✔ Ngày đặt hiển thị ngày trước, gửi ISO và giữ ngày nhuận (3.8616ms)
+✔ Ngày đặt sai không trở thành bộ lọc rỗng (0.475ms)
+ℹ tests 322
+ℹ suites 0
+ℹ pass 322
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13563.2885
+
+Vue build
+✓ built in 807ms
+
+NO39 + T2 · lần đầu dừng khi chờ Thử lại ở ca 503, sau mốc 52. Không cộng vào lượt sau.
+PASS 5 U1 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 11 U2 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 52 offline → GET lại với bộ lọc đã áp dụng
+Error: expect(locator).toBeVisible() failed
+Locator: getByRole('button', { name: 'Thử lại', exact: true })
+Timeout: 5000ms
+Error: element(s) not found
+Removed private instance, sessions and test build
+
+NO40 · Chromium 149.0.7827.55 · trước thay đổi riêng tests/no39.cjs
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+DB1 FK/table counts 1	1	4	48	96	48 status 1/1/0/2, password 64/255, session_version unsigned 0 ×4
+DB2 orphan/owner/contact/amount/duplicates 0	0	0	0	0	0
+DB3 U1 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 1 CS 2 4/3/780000/330000/450000 IDs 4,3,2,1
+DB3 U2 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 25 CS 2 4/3/780000/330000/450000 IDs 52,51,50,49
+DB4 old40 dd2751b → 031 + 040 ×1, edit_version 0 ×96, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields and orders schema equal 1	1	4	48	96	48
+START 2026-12-29 16:31:00 149.0.7827.55 http://127.0.0.1:5173/ http://127.0.0.1:18351/app/controller/
+16:31:04 PASS MA69 No11 → No9 (2 rows) → No6 valid 1 revenue 200000
+16:31:07 PASS MB69 No11 → No9 (2 rows) → No6 valid 1 revenue 240000
+16:31:25 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, offline draft=70000, retry reload 60000, confirm again 200, both F5=70000, B unchanged
+16:31:28 PASS Edit-parallel No13 two sessions / PHP workers, note only, SLEEP + FOR UPDATE, 200 + 409 order_changed, SQL winner only, paid=70000
+16:31:28 PASS Edit-time updated alone changed, validate 409, SQL unchanged, metadata absent from GET
+16:31:33 PASS Edit-ABA A → B → A, identical updated, version +2 including two receipt replays, stale update 409, row unchanged
+16:31:34 PASS Edit-preview stale validate 409, draft visible, no save, row unchanged
+16:31:36 PASS Edit-missing No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+16:31:43 PASS Edit-missing-confirmed No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+16:31:53 PASS B6-page Vue 24…1, 10/10/4 + 20/4
+16:31:54 PASS B9-route Missing, invalid, foreign No9/8/CS → No6, logout + F5 + Back → login
+16:32:00 PASS B6-filter types[] + q + created same day Lead=3 Customer=0, No8 duplicate code 422
+16:32:07 PASS B6-delete History only → DELETE 200, customer=0 history=0
+16:32:12 PASS J1 No7 201 → No6 name/email/phone/code → No9 U9/KH00001#55 Lead NULL, 0/0
+16:32:14 PASS J2 No12 201 143	DH000001	9	2026-12-29 16:32:12 conversion 2026-12-29 16:32:12, No6/9/11 SQL 1/1/200000/50000/150000
+16:32:16 PASS J3 No13 422 ×2 (50000/40000), 200 same ID/code/owner/created/conversion, No6/9/11 SQL 1/1/200000/75000/125000
+16:32:17 PASS J-cancel BB Hủy → No9, 0 POST
+16:32:18 PASS J+A 2026-12-29 16:32:17 POST 200 #55 A 2026-12-25 08:15:11 → 2026-12-27 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+16:32:19 PASS J+B 2026-12-29 16:32:18 POST 200 #56 BA 2026-12-26 10:30:17 → 2026-12-29 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+16:32:20 PASS J+C 2026-12-29 16:32:20 POST 200 #57 BAC 2026-12-26 10:30:17 → 2026-12-29 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+16:32:21 PASS J-C 2026-12-29 16:32:21 DELETE 200 #57 BA 2026-12-26 10:30:17 → 2026-12-29 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+16:32:22 PASS J+D 2026-12-29 16:32:21 POST 200 #58 DBA 2026-12-28 16:12:15 → null SQL=Vue+F5 1/200000/75000/125000
+16:32:23 PASS J-D 2026-12-29 16:32:22 DELETE 200 #58 BA 2026-12-26 10:30:17 → 2026-12-29 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+16:32:24 PASS J-B 2026-12-29 16:32:23 DELETE 200 #56 A 2026-12-25 08:15:11 → 2026-12-27 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+16:32:25 PASS J+E 2026-12-29 16:32:24 POST 200 #59 EA 2026-12-25 08:15:11 → 2026-12-29 18:30:22 SQL=Vue+F5 1/200000/75000/125000
+16:32:26 PASS J-E 2026-12-29 16:32:25 DELETE 200 #59 A 2026-12-25 08:15:11 → 2026-12-27 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+16:32:27 PASS J-A 2026-12-29 16:32:26 DELETE 200 #55 empty null → null SQL=Vue+F5 1/200000/75000/125000
+16:32:28 PASS J8a No13 cancel → 1/0/0/0/0, No6 DELETE 409, conversion 2026-12-29 16:32:12
+16:32:29 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2026-12-29 16:32:12
+NO40 74 passed
+CLEAN 16:32:30 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+NO39 ghép T2 · lần hai trước khi đổi ngày, API 8000
+  5 passed (17.1s)
+PASS 52 offline → GET lại với bộ lọc đã áp dụng
+Error: expect(locator).toBeVisible() failed
+Locator: getByRole('button', { name: 'Thử lại', exact: true })
+Timeout: 5000ms
+Error: element(s) not found
+Removed private instance, sessions and test build
+
+NO39 riêng · API 18351 · bản có thay đổi ngày
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+PASS 2 T2 1/4/48/96/48, FK bật
+PASS 5 U1 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 11 U2 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 33 Hủy 90000 → 1/0/0/0, bỏ lọc
+PASS 35 order_date 2025-03-02 →  3,500000,350000,150000
+PASS 36 order_date  → 2025-03-02 12,1400000,300000,1100000
+PASS 37 order_date 2025-03-03 → 2025-03-03 2,200000,50000,150000
+PASS 38 order_date 2025-03-01 → 2025-03-02 12,1400000,300000,1100000
+PASS 39 order_date 2099-01-01 →  0,0,0,0
+PASS 40 Tất cả nhóm AND, ngày đặt khác ngày tạo
+PASS 41 Vue chặn 2 từ khóa dài + khoảng đảo, không GET
+PASS 43 Mobile DELETE 200 ID 108 → 13,1400000,300000,1100000 No6/9 12, No9 13 dòng
+PASS 47 Xóa đơn hợp lệ cuối, chặn xóa khách còn đơn hủy 409, xóa đến rỗng giữ phân loại
+PASS 50 404 khi tab khác đã xóa, GET lại còn 9
+PASS 51 Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn
+PASS 52 offline → GET lại với bộ lọc đã áp dụng
+PASS 53 503 → GET lại với bộ lọc đã áp dụng
+PASS 54 HTML 403 → GET lại với bộ lọc đã áp dụng
+PASS 55 JSON lỗi → GET lại với bộ lọc đã áp dụng
+PASS 56 thiếu totals → GET lại với bộ lọc đã áp dụng
+PASS 87 No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi
+87/87 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+T2 riêng · Vue 5177, API 8000 · sau sửa ngày
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+  5 passed (20.5s)
+Removed private instance, sessions and test build
+
+NO37 lần đầu · kỳ vọng ngày ISO cũ trên giao diện, đã sửa
+PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-29 16:33:17 52	2026-12-29	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
++ '29-12-2026'
+- '2026-12-29'
+Removed private instance, sessions and test build
+
+NO37 gồm No12 và No13
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+PASS 2 Vue No7 Lead 1 NULL
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors, total limit hint
+PASS 4 foreign URL rejected, no fallback
+PASS 5 validate 200 count=0 unchanged 1	NULL
+PASS 6 201 SQL 1	DH000049	4	90000	0 customer 1	NULL
+PASS 7 replay 201, count=1
+PASS 8 validate 200 count=1 unchanged 1	NULL
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2026-12-29 16:34:21
+PASS 74 A No7 → No12 SQL before 106	DH000056	1	2026-12-29 16:34:44 52	2026-12-29	Gói bảo trì	2	100000	200000	4	0	Đợi xác nhận Lead 1	NULL
+PASS 75 A No11 → orders/edit?id=106 DB defaults
+PASS 76 B partial = total, clear hidden amount, upper limit
+PASS 77 A read-only preview, back, SQL unchanged
+PASS 78 A/C retry after invalid_csrf HTTP 200 SQL after 106	DH000056	1	2026-12-29 16:34:44 52	2026-12-28	Bảo trì mở rộng	3	120000	360000	3	360000	Đã nghiệm thu Customer 2	2026-12-29 16:34:47
+PASS 79 A Home and No11 same code DH000056
+PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2026-12-29	<b>No37</b>	2	100000	200000	2	50000	NULL
+PASS 81 B validate/update 422 customer_id x2
+PASS 132 No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0
+132/132 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+T2 + NO39 · Vue 5177, API 8000 · sau sửa ngày
+  5 passed (19.3s)
+PASS 52 offline → GET lại với bộ lọc đã áp dụng
+PASS 53 503 → GET lại với bộ lọc đã áp dụng
+PASS 54 HTML 403 → GET lại với bộ lọc đã áp dụng
+87/87 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+Trước sửa mốc 53 · 5173/8000 · lượt đo không ép chậm, mili giây từ lúc bắt đầu theo dõi
+  5 passed (17.7s)
+OBS 364 response session.php 200
+OBS 780 response session.php 200
+OBS 831 start 503
+OBS 885 intercept 503 GET
+OBS 891 response orders.php 503
+OBS 906 response session.php 200
+OBS 928 visible 503
+OBS 1295 response session.php 200
+OBS 1429 response session.php 200
+OBS 1792 response session.php 200
+OBS 1936 response session.php 200
+OBS 2303 response session.php 200
+OBS 2423 response session.php 200
+OBS 2813 response session.php 200
+87/87 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+Đối chứng riêng trên 5173/8000 · 8 đơn · giữ GET session.php 5250 ms ở cả hai lượt trước và sau. Phép đo trước khi thêm đếm GET/DELETE. Không tính vào 87 ca.
+OBS 338 CASE before
+OBS 403 response orders.php 503
+OBS 413 hold session 5250ms
+OBS 5433 old timeout Đang kiểm tra phiên đăng nhập...
+OBS 5718 response session.php 200
+OBS 5750 visible after session
+OBS 5814 response orders.php 200
+OBS 6136 response session.php 200
+OBS 6180 CASE after
+OBS 6235 response orders.php 503
+OBS 6240 hold session 5250ms
+OBS 11520 response session.php 200
+OBS 11667 response orders.php 200
+OBS 11949 response session.php 200
+PASS 2 503 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+Removed private instance, sessions and test build
+
+Sau sửa · lượt 1 · NO39=1 NO39_T2=1 · 127.0.0.1 Vue 5173, API 8000, worker 18352, MariaDB 33355
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+  5 passed (16.6s)
+PASS 2 T2 1/4/48/96/48, FK bật
+PASS 5 U1 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 11 U2 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 35 order_date 2025-03-02 →  3,500000,350000,150000
+PASS 36 order_date  → 2025-03-02 12,1400000,300000,1100000
+PASS 37 order_date 2025-03-03 → 2025-03-03 2,200000,50000,150000
+PASS 38 order_date 2025-03-01 → 2025-03-02 12,1400000,300000,1100000
+PASS 39 order_date 2099-01-01 →  0,0,0,0
+PASS 40 Tất cả nhóm AND, ngày đặt khác ngày tạo
+PASS 41 Vue chặn 2 từ khóa dài + khoảng đảo, không GET
+PASS 43 Mobile DELETE 200 ID 108 → 13,1400000,300000,1100000 No6/9 12, No9 13 dòng
+PASS 47 Xóa đơn hợp lệ cuối, chặn xóa khách còn đơn hủy 409, xóa đến rỗng giữ phân loại
+PASS 50 404 khi tab khác đã xóa, GET lại còn 9
+PASS 51 Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn
+PASS 52 offline → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 53 503 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 54 HTML 403 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 55 JSON lỗi → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 56 thiếu totals → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 87 No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi
+87/87 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+Sau sửa · lượt 2 · NO39=1 NO39_T2=1 · 127.0.0.1 Vue 5173, API 8000, worker 18352, MariaDB 33355
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+  5 passed (16.7s)
+PASS 2 T2 1/4/48/96/48, FK bật
+PASS 5 U1 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 11 U2 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 35 order_date 2025-03-02 →  3,500000,350000,150000
+PASS 36 order_date  → 2025-03-02 12,1400000,300000,1100000
+PASS 37 order_date 2025-03-03 → 2025-03-03 2,200000,50000,150000
+PASS 38 order_date 2025-03-01 → 2025-03-02 12,1400000,300000,1100000
+PASS 39 order_date 2099-01-01 →  0,0,0,0
+PASS 40 Tất cả nhóm AND, ngày đặt khác ngày tạo
+PASS 41 Vue chặn 2 từ khóa dài + khoảng đảo, không GET
+PASS 43 Mobile DELETE 200 ID 108 → 13,1400000,300000,1100000 No6/9 12, No9 13 dòng
+PASS 47 Xóa đơn hợp lệ cuối, chặn xóa khách còn đơn hủy 409, xóa đến rỗng giữ phân loại
+PASS 50 404 khi tab khác đã xóa, GET lại còn 9
+PASS 51 Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn
+PASS 52 offline → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 53 503 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 54 HTML 403 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 55 JSON lỗi → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 56 thiếu totals → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 87 No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi
+87/87 passed, Chromium 149.0.7827.55
+Removed private instance, sessions and test build
+
+Đối chiếu date40 · KT-01/02/04/05/07
+16:31:04 PASS MA2 U5/KH00001#49 SQL=HTTP=Vue 2/1/200000/50000/150000 p1/10 [98,97]
+16:31:09 PASS MAP10-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/10 [121,120,119,118,117,116,115,114,113,112]
+16:31:09 PASS MAP10-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/10 [111,110,109,108,107,106,105,104,103,102]
+16:31:09 PASS MAP10-3 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p3/10 [101,98,97]
+16:31:09 PASS MAP20-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+16:31:10 PASS MAP20-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/20 [101,98,97]
+16:31:11 PASS MAAND U5/KH00001#49 SQL=HTTP=Vue 1/1/200000/50000/150000 p1/20 [97]
+16:31:11 PASS MAFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/2300000/50000/2250000
+16:31:47 PASS P-status Users 3/4 denied 403, User → Admin 403 wrong_role, removed cookie 401/403
+16:31:49 PASS P-guest 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+16:31:49 PASS P-admin 8 GET + CS POST/DELETE 403 wrong_role, DB unchanged
+16:31:50 PASS P-logout 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+16:31:51 PASS P-1 KH1 → KH25/order#49/CS#25, wrong customer CS#3 404, selection 422, CSRF 403, DB unchanged
+16:31:52 PASS P-25 KH25 → KH1/order#1/CS#1, wrong customer CS#27 404, selection 422, CSRF 403, DB unchanged
+16:31:56 PASS B7-contact Missing 422, duplicate phone + email 422 twice, two owners 201 KH00001, leading 0
+16:32:00 PASS B7-parallel Two PHP workers, two sessions, SLEEP / FOR UPDATE → 201 KH00002, KH00003
+16:32:09 PASS P-lock Admin delete 409, lock 2/1, unlock 1	1, two old sessions 403/401, fresh 200
+
+Đối chiếu done37 · KT-01/02/04/05/07
+PASS 54 409 changed valid payload, no new row
+PASS 61 two workers two sessions same user same fields, 1 paid 0
+PASS 88 B validate/update 422 paid_amount x2
+
+Đối chiếu stable39 · KT-01/02/04/05/07
+  ok 1 t2\t2.spec.js:26:1 › Admin có Home riêng, bị chặn ở API khách hàng và đơn hàng (2.2s)
+  ok 2 t2\t2.spec.js:60:3 › No6 và No11 cùng mã KH00001 nhưng đúng chủ · [user thử] (3.0s)
+  ok 3 t2\t2.spec.js:60:3 › No6 và No11 cùng mã KH00001 nhưng đúng chủ · [user thử] (2.7s)
+  ok 4 t2\t2.spec.js:83:1 › No6 giữ bộ lọc Lead khi đổi trang và số dòng (2.0s)
+  ok 5 t2\t2.spec.js:101:1 › No9 mở từ No6 và No11, hiển thị đủ thẻ và chặn ID của User khác (2.6s)
+PASS 61 Tab B đăng nhập → GET A đến muộn bị bỏ qua, B chỉ thấy ID 96…87
+PASS 62 Logout ở tab khác, không còn bảng và tổng
+PASS 63 GET thật 403 session_required về đăng nhập
+PASS 64 DELETE thật 403 wrong_role, Admin giữ phiên, U1/2 giữ tiền
+PASS 65 Admin F5 #orders về đăng nhập cục bộ và giữ nguyên phiên máy chủ
+PASS 66 Hai chủ cùng tên, không có storage, focus mất mạng → thử lại theo session_marker → B
+PASS 67 Home B → đổi cookie A, lỗi kiểm phiên khi mở No11 → không gọi orders.php tới khi thử lại
+PASS 68 Tìm kiếm sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
+PASS 69 Sau sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
+PASS 70 Xóa sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
