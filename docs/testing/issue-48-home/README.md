@@ -1,6 +1,19 @@
 # No1 · Nhắc việc trên Home User · 30/12/2026
 
-[Issue #48](https://github.com/ngynneyu/team_19_no_3/issues/48) · Uyên (C) · CV-T5-03 · C-BB-06 · hạn 07/01/2027. Nhánh `feature/48-home-reminders` trên main `8bcdaf1a67541058823d6d7468bf7ff3122c234d`. Cả 7 issue phụ thuộc đã đóng. Chờ Hưng review.
+[Issue #48](https://github.com/ngynneyu/team_19_no_3/issues/48) · Uyên (C) · CV-T5-03 · C-BB-06 · hạn 07/01/2027. Nhánh `feature/48-home-reminders` trên main `8bcdaf1a67541058823d6d7468bf7ff3122c234d`. Cả 7 issue phụ thuộc đã đóng. [PR #79](https://github.com/ngynneyu/team_19_no_3/pull/79) đã ghép vào main tại `7d6117f`. Issue #48 đã đóng.
+
+## Xử lý hai góp ý sau merge
+
+[Hưng review](https://github.com/ngynneyu/team_19_no_3/pull/79#pullrequestreview-6558894229) ghi nhận hai điểm không chặn merge. Bản sửa ngày 30/12 dựa trên `b8ed162`, đã đưa vào [nhánh tích hợp #47 tại e779146](https://github.com/ngynneyu/team_19_no_3/commit/e779146363b7e677b27df954c8a61b192747d9dc). Ảnh review-dates ghi nhận giao diện mới. Các ảnh trong biên bản ban đầu giữ nguyên để đối chiếu.
+
+| Ca | Trước sửa | Sau sửa | Kiểm chứng |
+|---|---|---|---|
+| Giao thừa, GET vẫn trả 23:59:59 | Phản hồi hợp lệ bị bỏ, hiện lỗi | Hiện dữ liệu mới đã kiểm phiên. Hẹn lại theo thời gian còn đến nửa đêm cộng một giây. Nếu server vẫn đứng yên, dừng tự thử cho tới khi Home tải lại | [Test Vue](../../../final-frontend/tests/session-avatar.test.js) kiểm ngày cũ → ngày mới, giờ đứng yên, hủy khi rời trang |
+| Ngày hôm nay, hẹn và ngày đặt | Hiện năm trước | Hiện dd-mm-yyyy, giữ HH:mm:ss của hẹn. ISO trong JSON và thuộc tính datetime được giữ nguyên | [Ảnh seed U1](review-dates.png) · [Ô trong bảng](../../../tests/no48.cjs) · [Luồng chăm sóc và thu nợ](../../../tests/no48-flows.cjs) |
+
+Trên nhánh #48 riêng, hai test mới thất bại trước sửa. Sau sửa các lệnh đều trả 0. PHP reminders 9/9, Node 340/340 gồm 4 ca thời gian và định dạng đã kiểm riêng, Vite build đạt. Chạy `node tests/no48.cjs --t2` đạt SQL 3/3, T2 5/5 và Home 51/51 trên DB thử. Kiểm hai múi giờ, đổi phiên và lỗi mạng. Demo riêng với U1 kiểm ba vị trí ngày trên Chromium, thoát bằng Enter và dọn instance.
+
+Trên nhánh tích hợp #47, kiểm lại PHP Nhắc việc 9/9, frontend 370/370, build, SQL 3/3, T2 5/5, Home 51/51. Ca F kiểm không phát GET nhắc việc khi đang xem báo cáo, kể cả khi báo cáo có số nợ và liên kết No9 của chính User. [Kết quả tích hợp](../issue-47-no14/README.md#review78).
 
 [17 mục kiểm tra](acceptance.md) · [SQL đối chiếu](reconcile.sql) · [HTTP đã che](http.json) · [No11](no11.md) · [Tiến độ](../../../PROGRESS.md)
 

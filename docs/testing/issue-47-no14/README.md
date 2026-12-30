@@ -2,16 +2,22 @@
 
 **30/12/2026, giờ Việt Nam** · [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) · CV-T5-02 · C-BB-05 · KT-02, KT-07. Uyên (C) phụ trách, hạn nội bộ 06/01/2027. Codex chạy kiểm tra trên Windows sau khi cả ba phụ thuộc đã đóng. Chờ Hưng (A) kiểm tra lại.
 
-Nhánh `feature/47-report` lấy từ `origin/main` tại `8bcdaf1a67541058823d6d7468bf7ff3122c234d`. Kết quả dưới đây gồm thay đổi #47. Không coi SHA nền là SHA của bản nháp. [Sổ tiến độ](../../../PROGRESS.md) · [Mô tả PR và bảng bằng chứng từng ca](PR-DRAFT.md) · [SQL cho #50](reconcile.sql).
+Nhánh `feature/47-report` tách từ `8bcdaf1`, đã đồng bộ `main` tại `7d6117f`. [Sổ tiến độ](../../../PROGRESS.md) · [Mô tả PR và bảng bằng chứng từng ca](PR-DRAFT.md) · [SQL cho #50](reconcile.sql).
 
 <a id="review78"></a>
 ## Xử lý góp ý review
 
-[PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78) · [Issue #47](https://github.com/ngynneyu/team_19_no_3/issues/47) · 30/12/2026 (+07). Kiểm trên working tree chưa commit của `feature/47-report`, gồm cả chỉnh sửa thẻ tiền đã có. Base `8bcdaf1a67541058823d6d7468bf7ff3122c234d`, head gốc `030955de7f634a4561abaac3c097cf9ea85eb0a0`. [CI cũ](https://github.com/ngynneyu/team_19_no_3/actions/runs/52676022318) đạt 5/5. CI bản sửa chờ push. Hưng kiểm tra lại sau khi Uyên cập nhật SHA và bằng chứng.
+[PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78) · [Issue #47](https://github.com/ngynneyu/team_19_no_3/issues/47) · 30/12/2026 (+07). [Hưng đã review bản 030955d](https://github.com/ngynneyu/team_19_no_3/pull/78#pullrequestreview-6559132318). Phần sửa báo cáo ở `af1df80`. Đã đồng bộ [main sau #79](https://github.com/ngynneyu/team_19_no_3/commit/7d6117fa47df6f30a71ffbac56c1d95ad5924636) vào `feature/47-report` tại `8c3396c`. Mã nguồn và test tích hợp ở [e779146](https://github.com/ngynneyu/team_19_no_3/commit/e779146363b7e677b27df954c8a61b192747d9dc). Xem kết quả CI theo head trong PR.
 
-**Phiên bản và phạm vi kiểm.** Trong lúc chạy, #79 đã ghép vào `main` tại `7d6117fa47df6f30a71ffbac56c1d95ad5924636`. GitHub trả `mergeable=false` cho #78. Đối chiếu ba phía cho thấy xung đột tại `PROGRESS.md`, `App.vue` và `session-avatar.test.js`. Hai nhánh cùng sửa `api.js`. Chưa ghép main vào nhánh. Kết quả dưới đây chỉ áp dụng cho working tree #47. Khi được phép đồng bộ, giữ xử lý phiên cho cả Home và Báo cáo, kiểm hai bộ test và chạy lại CI trên SHA mới.
+Đã giải quyết xung đột `App.vue`, `session-avatar.test.js` và `PROGRESS.md`. Giữ Home với `Reminders`, preset No6/11, kiểm tra `staleMarker` và Báo cáo với `Report`, kỳ theo phiên, hủy GET cũ. Client giữ cả hai API. Tránh kiểm tra phiên trùng khi focus.
 
-**Kết quả local.** Lint 54/54, helpers 116/116, lịch sử 29/29, rollback 3/3, PHP No14 71/71, Node 352/352, build đạt. SQL 3/3, T2 5/5, No14 58/58, No11 87/87, No12/13 132/132 và #40 74/74. Các lệnh kiểm cuối trả mã 0. Demo Chromium 390 × 844, vi-VN, U1 mở Home → Báo cáo, 7 thẻ, 12 dòng tháng, 5 khách. Nhập 09–11/2026 rồi Enter, GET 200 và Vue cùng 2.340.000 đ. Thoát bằng Enter, đã dọn phiên và DB. Chưa kiểm bản tích hợp #48, MySQL 8.4 và điện thoại vật lý.
+- [#48 sau review](../issue-48-home/README.md) giữ dữ liệu hợp lệ nếu server chưa đổi ngày và chỉ hẹn thử lại thêm một lần. Hiển thị dd-mm-yyyy, giữ nguyên giờ và dữ liệu ISO. Ca 36 kiểm trang Báo cáo có nợ 5.400.000 đ và 5 liên kết khách nhưng không tải Nhắc việc. Ca 5 và 10 của #47 đối chiếu nợ Home với KPI theo từng chủ.
+- Hưng đã đồng ý giữ số chuyển khi không có khách mới, cho phép tỷ lệ trên 100%, tính đơn 0 đ, tỷ trọng null khi tổng bằng 0 và xếp ID tăng khi hòa. #45 cần đọc cả hai kiểu tiền. #47 dùng số nguyên an toàn hoặc chuỗi chữ số khi lớn hơn. #48 luôn trả tiền dạng chuỗi. Dùng `BigInt(raw)` để đối chiếu chính xác.
+- [Kiểm MySQL 8.4 ở #49](https://github.com/ngynneyu/team_19_no_3/issues/49) hoặc [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) cho riêng API và truy vấn No14. Docker daemon local không hoạt động. CI E2E chạy T2. Hai bộ tích hợp chuyên biệt chạy riêng trên MariaDB.
+
+**Kết quả sau đồng bộ #79, 30/12/2026.** PHP lint 57/57, helpers 116/116, lịch sử 29/29, rollback 3/3, No14 71/71, Nhắc việc 9/9. Cài hai lockfile thành công. Node 370/370, không bỏ qua. Lần build đầu trùng tiến trình Vite của bộ tích hợp, chạy lại riêng đạt. Chạy tuần tự `node tests/no48.cjs --t2` và `node tests/no47.cjs --t2`. Mỗi lượt SQL 3/3 và T2 5/5. Home 51/51, Báo cáo 58/58. Hai DB riêng đều đã được dọn. Cả hai User có 24 đơn nợ, 5.400.000 đ trên Home và Báo cáo. Xem kết quả kiểm tra bổ sung trên [PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78).
+
+**Mốc local trước khi ghép #48.** Lint 54/54, helpers 116/116, lịch sử 29/29, rollback 3/3, PHP No14 71/71, Node 352/352, build đạt. SQL 3/3, T2 5/5, No14 58/58, No11 87/87, No12/13 132/132 và #40 74/74. Các lệnh kiểm cuối trả mã 0. Demo Chromium 390 × 844, vi-VN, U1 mở Home → Báo cáo, 7 thẻ, 12 dòng tháng, 5 khách. Nhập 09–11/2026 rồi Enter, GET 200 và Vue cùng 2.340.000 đ. Thoát bằng Enter, đã dọn phiên và DB. Các lượt demo và ảnh FIX-01–03 ở mốc này dùng dữ liệu thử trước khi ghép #48.
 
 **Thử lại khi GET treo (ô 13, ca 19).** Giữ yêu cầu đầu chưa trả header, bấm Xem báo cáo lần nữa cùng kỳ. Trước khi thả yêu cầu đầu, Vue đã hiện 780.000 đ từ yêu cầu sau. Có thể chủ động khôi phục. Không thêm thời hạn tự hủy truy vấn. Nếu không thao tác và kết nối không kết thúc thì trạng thái tải tiếp tục.
 
@@ -46,7 +52,7 @@ Một User thử riêng có đơn 3 đ ngày 31/01/2024, 100 đơn ngày 01/02 m
 
 - `change` và `conversion` trả số đến 14 chữ số phần nguyên và tối đa một chữ số thập phân. Từ 100.000.000.000.000% dùng chuỗi thập phân có dấu chấm và đúng một số lẻ. Tỷ trọng top tối đa 100% nên luôn là số nếu có mẫu số. Mẫu số 0 trả null. Không ép chuỗi qua Number.
 - Tiền nguyên đồng trong KPI, chuỗi tháng và top dùng số tới 9.007.199.254.740.991, sau đó dùng chuỗi chữ số tới PHP_INT_MAX. Trung bình không vượt giá trị đơn lớn nhất của schema. #45 giữ nguyên dữ liệu gốc cho tooltip và #50. Với `v = BigInt(raw)`, chỉ tọa độ triệu đồng dùng `Number(v / 1000000n) + Number(v % 1000000n) / 1000000`. Không tính ngược đồng từ tọa độ.
-- Đây là đề xuất biểu diễn JSON để nhóm xác nhận. Đề quy định đơn vị đồng, công thức, ngày đặt, bỏ hủy, gốc 0 và trung bình khi không có đơn. #47 tính chuyển đổi khách cũ. Cần chốt hiển thị khi không có khách mới, tỷ lệ trên 100%, đơn 0 đồng, tỷ trọng khi tổng 0, hòa theo ID, làm tròn trung bình và tỷ trọng. Không thêm biểu đồ hay đổi schema.
+- Đây là đề xuất biểu diễn JSON để nhóm xác nhận. Đề quy định đơn vị đồng, công thức, ngày đặt, bỏ hủy, gốc 0 và trung bình khi không có đơn. #47 tính chuyển đổi khách cũ. Quy ước làm tròn trung bình và tỷ trọng được ghi riêng để nhóm đối chiếu. Không thêm biểu đồ hay đổi schema.
 
 ## Phạm vi và trạng thái
 
@@ -65,7 +71,7 @@ Từ `crm-draft` chỉ dùng ý tưởng chia chuỗi tháng, tên trường, so
 <a id="the-tien"></a>
 ## Thẻ tiền trên các cỡ màn hình trước lượt sửa review
 
-Bản sửa local ngày 30/12/2026 trên `030955de7f634a4561abaac3c097cf9ea85eb0a0` của [PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78), chưa commit. Ở 1440 px, giao diện cũ ngắt doanh thu giữa nhóm chữ số và đẩy ký hiệu đ của giá trị đơn trung bình xuống dòng riêng. Ca 35 bổ sung tái hiện lỗi trước khi sửa với thông báo `revenue wrapped or clipped at 1440`.
+Bản sửa local ngày 30/12/2026 trên `030955de7f634a4561abaac3c097cf9ea85eb0a0` của [PR #78](https://github.com/ngynneyu/team_19_no_3/pull/78), đã ghi trong `af1df80`. Ở 1440 px, giao diện cũ ngắt doanh thu giữa nhóm chữ số và đẩy ký hiệu đ của giá trị đơn trung bình xuống dòng riêng. Ca 35 bổ sung tái hiện lỗi trước khi sửa với thông báo `revenue wrapped or clipped at 1440`.
 
 [Report.vue](../../../final-frontend/src/components/Report.vue) dành thêm chiều rộng cho Doanh thu và Giá trị đơn trung bình. Nếu Còn phải thu có từ 10 chữ số, thẻ này được chia thêm chỗ. Cỡ chữ được giới hạn theo chiều rộng bên trong thẻ và số chữ số của tiền gốc. Giữ cách định dạng nguyên đồng và không thay đổi API. Bảng tháng vẫn cuộn ngang khi thiếu chỗ.
 
@@ -75,7 +81,7 @@ Bản sửa local ngày 30/12/2026 trên `030955de7f634a4561abaac3c097cf9ea85eb0
 | 761, 768, 901, 1024, 1280, 1419 | 2 hàng, mỗi hàng 2 thẻ | 12/12 · [1024 px](large-1024.png) |
 | 320, 375, 390, 430, 760 | Mỗi thẻ một hàng, kể cả ba thẻ đầu | 10/10 · [390 px](large-390.png) |
 
-Chạy `node tests/no47.cjs --t2` với môi trường bên dưới. [Ca 35](../../../tests/no47.cjs#L599-L624) tạo 10.001 đơn tháng 04/2024, mỗi đơn 998.999.999.001 đ trên DB thử. Đối chiếu SQL, GET 200 và Vue trước và sau khi cập nhật các đơn này thành đã thu đủ. Doanh thu luôn là 9.990.998.990.009.001 đ. Nợ từ đúng số đó về 0 đ. [Kiểm tra hiển thị](../../../tests/no47.cjs#L837-L868) chờ phông chữ, đo khung chữ của từng giá trị, đếm số thẻ cùng hàng và kiểm tràn trang. Cả 28 lượt đạt, nằm trong 45 nhóm ban đầu của No14.
+Chạy `node tests/no47.cjs --t2` với môi trường bên dưới. [Ca 35](../../../tests/no47.cjs#L603-L628) tạo 10.001 đơn tháng 04/2024, mỗi đơn 998.999.999.001 đ trên DB thử. Đối chiếu SQL, GET 200 và Vue trước và sau khi cập nhật các đơn này thành đã thu đủ. Doanh thu luôn là 9.990.998.990.009.001 đ. Nợ từ đúng số đó về 0 đ. [Kiểm tra hiển thị](../../../tests/no47.cjs#L841-L872) chờ phông chữ, đo khung chữ của từng giá trị, đếm số thẻ cùng hàng và kiểm tràn trang. Cả 28 lượt đạt, nằm trong 45 nhóm ban đầu của No14.
 
 Đã thử riêng kỳ 11/2026 với một khách cũ chuyển ngày 01/11 và cùng 10.001 đơn. Dùng bộ kiểm hiển thị trên cả hai trạng thái thu đủ và chưa thu. Chromium 161.0.8219.4, Firefox 157.0 và WebKit 27.2 đều đạt 28/28 lượt mỗi trình duyệt. Đây là lượt bổ sung trên Windows, dùng Playwright 1.66.1 cho Chromium và WebKit, 1.62.1 cho Firefox trong thư mục tạm. Các độ rộng điện thoại được mô phỏng bằng cửa sổ trình duyệt.
 
@@ -155,7 +161,7 @@ No9 cộng cả đời khách. Phạm vi trùng với No14 cho D và từng khá
 
 [Ví dụ JSON đầy đủ](PR-DRAFT.md#json) cho #45 dùng cùng chỉ số tăng dần của `months` và sáu mảng số liệu. `months` là chuỗi `YYYY-MM`, các trường đếm và ID là số nguyên. Phía server kiểm tổng 5 chuỗi phát sinh và giá trị lũy kế cuối. [Client](../../../final-frontend/src/services/api.js) chỉ gửi `from` và `to` qua GET có cookie. [Vue](../../../final-frontend/src/components/Report.vue) và [hàm kiểm](../../../final-frontend/src/services/report.js) từ chối phản hồi sai kiểu, sai kỳ hoặc thiếu dữ liệu. Thay đổi bộ lọc hủy request cũ. [App](../../../final-frontend/src/App.vue) ẩn màn hình khi kiểm phiên, giữ cả kỳ đang nhập và kỳ đã gửi nếu dấu phiên vẫn khớp. Trước khi hiển thị kết quả, Vue kiểm lại dấu phiên qua `session.php`. Nếu cookie đổi mà không có sự kiện đổi tab, Vue bỏ phản hồi cũ và xác minh lại. Khi đổi liên tiếp, màn hình yêu cầu thử lại. Tên khách cũ chỉ gồm khoảng trắng được thay bằng mã trên liên kết No9. Không lưu số liệu vào storage.
 
-**Các quy ước cần xác nhận** cùng nhóm trước nghiệm thu
+**Quy ước bàn giao sau review**
 
 - Chưa có khách mới thì `conversion = null` và hiện “—” kèm số đã chuyển. Không giới hạn 100%. Chuyển đổi khách cũ được tính theo #47. Chưa có xác nhận của giảng viên cho trường hợp mẫu số 0.
 - Tỷ lệ chuyển đổi và tỷ trọng làm tròn 1 chữ số thập phân. Trung bình làm tròn đồng gần nhất, đúng nửa đồng làm tròn lên. Không có đơn thì `average = null`. Gốc so sánh 0 trả `null` theo đề. Gốc dương bằng kỳ hiện tại trả 0%, không mũi tên.
@@ -169,23 +175,23 @@ Số ca tham chiếu lượt đầy đủ `--t2 --review-shots` trong [bảng b�
 | Ô | Yêu cầu | Tệp và ca | Trạng thái |
 |---:|---|---|---|
 | 1 | Home, mặc định, kiểm tháng | App.vue, Report.vue, report.php · 5, 10, 13–16, 21, 46 | Đạt local |
-| 2 | GET, mảng, tiền, ID | api.js, model/report.php, report.js · 3–12, 35 | Đạt local, chờ thống nhất kiểu tiền lớn |
-| 3 | Thẻ 1–3 | model/report.php · 26, 30–32 | Đạt local, chờ quy ước chia 0 |
+| 2 | GET, mảng, tiền, ID | api.js, model/report.php, report.js · 3–12, 35 | Đạt local, đã ghi hai kiểu tiền cho #45 |
+| 3 | Thẻ 1–3 | model/report.php · 26, 30–32 | Đạt local, Hưng đồng ý cách xử lý mẫu số 0 |
 | 4 | Thẻ 4–7 | model/report.php · 26–30, 33, 39–41 | Đạt local |
 | 5 | % thay đổi và bảng tháng | Report.vue · 16, 26, 30, 47–58 | Đạt local |
-| 6 | Top, tỷ trọng, rỗng | Report.vue, reconcile.sql · 6, 11, 26, 30–34, 36 | Đạt local, chờ xác nhận hòa và 0 đồng |
+| 6 | Top, tỷ trọng, rỗng | Report.vue, reconcile.sql · 6, 11, 26, 30–34, 36 | Đạt local, Hưng đồng ý quy tắc hòa và 0 đồng |
 | 7 | Auth, PDO, lỗi, helper | controller/report.php, api.js · 1, 2, 14, 23, 37–38, 44–45 | Đạt local |
 | 8 | Biên tháng, đổi kỳ nhanh | [PHP](../../../tests/php/report.php), [Node](../../../final-frontend/tests/report.test.js) · 13–19, 26, 46 | Đạt local |
 | 9 | D chuyển sau khi tạo, tháng trống, gốc 0 | reconcile.sql · 3, 8, 26, 30–32 | Đạt local |
-| 10 | Ba đơn, thêm nợ 80.000 | [Tập B](../../../tests/no47.cjs#L469-L549) · 26–29 | Đạt local trên No11 đã ghép |
+| 10 | Ba đơn, thêm nợ 80.000 | [Tập B](../../../tests/no47.cjs#L473-L553) · 26–29 | Đạt local trên No11 đã ghép |
 | 11 | Top, hòa, tách chủ | [Trình duyệt](../../../tests/no47.cjs) · 3–12, 23–25, 30–36 | Đạt local |
 | 12 | KT-02, 403, ID, CSRF | no47.cjs · 1–2, 7, 12, 23–25, 37–43 | Đạt local, xóa qua No11 |
 | 13 | Mạng, phiên, F5, màn hẹp, HTML | [Mount Vue](../../../final-frontend/tests/session-avatar.test.js) · 5, 10, 17–25, 27, 45 | Đạt local |
 | 14 | Hồi quy và hợp đồng | [Mô tả PR](PR-DRAFT.md), ảnh, SQL, test PHP/Node/Playwright | Có bản local |
 | 15 | DB thử, dấu nhận diện và dọn | [Môi trường](../../../tests/report-env.cjs), [đọc đồng thời](../../../tests/php/report_snapshot.php) | Đạt cả khi sai dấu và khi có lỗi |
-| 16 | Lint, helper, Node, build, CI | [Lệnh và số đạt](PR-DRAFT.md#lenh) | Local đạt, chờ CI #47 |
+| 16 | Lint, helper, Node, build, CI | [Lệnh và số đạt](PR-DRAFT.md#lenh) | Local đạt, xem CI đúng SHA trên #78 |
 | 17 | Bằng chứng theo #40 | [Bảng từng ca](PR-DRAFT.md#cases) | Đã soạn local, phải cập nhật sau mỗi thay đổi |
-| 18 | Hưng review, ghép và đóng | [PROGRESS](../../../PROGRESS.md) | Chờ Hưng review và CI |
+| 18 | Hưng review, ghép và đóng | [PROGRESS](../../../PROGRESS.md) | Chờ kiểm lại bản tích hợp và ghép PR |
 
 ## Kiểm lại sau khi các phụ thuộc đóng
 
