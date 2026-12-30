@@ -121,6 +121,9 @@ export function createApiClient({
     getSession({ signal } = {}) {
       return request('session.php', { signal })
     },
+    getReminders({ signal } = {}) {
+      return request('reminders.php', { signal })
+    },
     logout({ signal, csrfToken } = {}) {
       return request('logout.php', { method: 'POST', signal, csrfToken })
     },
