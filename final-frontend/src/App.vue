@@ -11,6 +11,7 @@ import CustomerForm from './components/CustomerForm.vue'
 import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
+import Report from './components/Report.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -65,14 +66,16 @@ const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(c
 const isOrderRoute = computed(() => currentRoute.value === 'orders' || isOrderFormRoute.value)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
 const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
-const isListRoute = computed(() => ['customers', 'orders', 'users'].includes(currentRoute.value))
+const isReport = computed(() => currentRoute.value === 'reports')
+const reportPeriod = ref(null)
+const isListRoute = computed(() => ['customers', 'orders', 'users', 'reports'].includes(currentRoute.value))
 const canRetrySession = computed(() => isEditRoute.value || isListRoute.value || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
 const orderId = computed(() => currentRoute.value === 'orders/edit' ? recordId.value : undefined)
 const sessionVersion = ref(0)
-const orderResyncPending = ref(false)
+const listResyncPending = ref(false)
 const orderRetryVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
@@ -152,7 +155,7 @@ function redirectIfLocalLoginRequired(role) {
   const starting = isActivityRoute.value && (!currentAccount.value || initialActivityPending.value)
   const leftDuringCheck = !isActivityRoute.value && checkingSession.value &&
     (checkingActivitySession || localLoginReason)
-  if (!isOrderRoute.value && !starting && !leftDuringCheck) return false
+  if (!isOrderRoute.value && !isReport.value && !starting && !leftDuringCheck) return false
   if (canRoleAccessRoute(role, currentRoute.value)) return false
   handleAccessDenied(wrongRoleMessageFor(currentRoute.value), 'wrong_role')
   return true
@@ -273,6 +276,7 @@ function redirectToLogin(message, type = 'error') {
   checkingSession.value = false
   currentAccount.value = null
   form.identifier = ''
+  reportPeriod.value = null
   form.password = ''
   clearUrlHash()
   bannerType.value = type
@@ -433,11 +437,12 @@ async function updateRoute() {
   orderCustomerId.value = nextCustomer
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
+  if (!isReport.value) reportPeriod.value = null
   recordId.value = id
   customerMissing.value = false
   if (changed) {
     initialActivityPending.value = isActivityRoute.value
-    orderResyncPending.value = false
+    listResyncPending.value = false
   }
   if (!currentAccount.value && prevRoute !== currentRoute.value) {
     clearErrors()
@@ -481,7 +486,7 @@ async function updateRoute() {
   if (!checkingSession.value) {
     // A different tab may have changed the cookie without a storage or focus event.
     // Verify before mounting the list, unless a session check already covers this navigation.
-    if (prevRoute !== 'orders' && parsed.route === 'orders' && currentAccount.value && !loggingOut.value) {
+    if (prevRoute !== parsed.route && (parsed.route === 'orders' || isReport.value) && currentAccount.value && !loggingOut.value) {
       return fetchCurrentSession(true)
     }
     await syncActiveSession()
@@ -497,28 +502,28 @@ function customerNotFound() {
   bannerMessage.value = ''
 }
 
-function pauseOrderSession() {
+function pauseListSession() {
   invalidatePendingSessionChecks()
   formSessionCheck += 1
-  orderResyncPending.value = false
+  listResyncPending.value = false
   formSessionState.value = 'failed'
 }
 
-function showOrderSessionRetry() {
+function showListSessionRetry() {
   currentAccount.value = null
-  pauseOrderSession()
+  pauseListSession()
 }
 
-function handleOrderSessionChange() {
-  // Checking the session remounts OrderList, so the retry limit must live here.
-  if (orderResyncPending.value) return showOrderSessionRetry()
-  orderResyncPending.value = true
+function handleListSessionChange() {
+  // Checking the session remounts the active list or report, so the retry limit must live here.
+  if (listResyncPending.value) return showListSessionRetry()
+  listResyncPending.value = true
   return fetchCurrentSession(true)
 }
 
 function handleAccessDenied(message, reason) {
   // A role check or the order API can reject Admin before the storage event arrives.
-  if (isOrderRoute.value && reason === 'wrong_role') localLoginReason = 'local'
+  if ((isOrderRoute.value || isReport.value) && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -560,6 +565,15 @@ async function fetchCurrentSession(sessionChanged = false) {
     const { data } = await api.getSession({ signal: controller.signal })
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
     if (currentRoute.value === 'activate') return
+    if (isReport.value) {
+      if (data?.role !== 'admin' && (data?.role !== 'user' || !/^[a-f0-9]{32}$/.test(data.session_marker))) {
+        throw new Error('Invalid session')
+      }
+      if (reportPeriod.value?.marker !== data.session_marker) {
+        reportPeriod.value = null
+        sessionVersion.value += 1
+      }
+    }
     activitySessionError.value = false
     setLogoutPending(false)
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
@@ -676,7 +690,7 @@ async function handleLogout() {
   // F5 can interrupt the POST after PHP has already ended the session.
   setLogoutPending(true)
   // Hide No9 immediately. PHP may end the session even if the response is lost.
-  if (isActivityRoute.value) {
+  if (isActivityRoute.value || isReport.value) {
     initialActivityPending.value = false
     checkingSession.value = true
   }
@@ -706,6 +720,7 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
+  if (isReport.value && currentAccount.value && !loggingOut.value) return fetchCurrentSession(true)
   // Recheck even when the tab missed the storage event. Hide cached content until verified.
   if (canPreserveSession.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
     return recheckFormSession()
@@ -956,10 +971,10 @@ onBeforeUnmount(() => {
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
           :session-marker="currentAccount.session_marker"
           :retry-version="orderRetryVersion"
-          @session-changed="handleOrderSessionChange"
-          @session-confirmed="orderResyncPending = false"
-          @invalid-session="showOrderSessionRetry"
-          @session-unavailable="pauseOrderSession"
+          @session-changed="handleListSessionChange"
+          @session-confirmed="listResyncPending = false"
+          @invalid-session="showListSessionRetry"
+          @session-unavailable="pauseListSession"
           @recheck-session="recheckFormSession"
           @access-denied="handleAccessDenied" />
         <OrderCreate v-else-if="formSessionState === 'ready'"
@@ -974,6 +989,17 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <Report
+      v-else-if="isUser && isReport && !loggingOut"
+      :key="`report-${sessionVersion}`"
+      :period="reportPeriod"
+      :session-marker="currentAccount.session_marker"
+      @session-changed="handleListSessionChange"
+      @session-confirmed="listResyncPending = false"
+      @session-unavailable="showListSessionRetry"
+      @period="reportPeriod = { ...$event, marker: currentAccount.session_marker }"
+      @access-denied="handleAccessDenied"
+    />
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel panel-body">
         <p class="banner banner--error">
@@ -1030,9 +1056,14 @@ onBeforeUnmount(() => {
           <p>Tìm đơn theo khách hàng hoặc sản phẩm.</p>
           <span class="icon i-chevron-right" aria-hidden="true"></span>
         </a>
+        <a class="panel menu-card" href="#reports">
+          <span class="menu-icon" aria-hidden="true"><span class="icon i-file-text"></span></span>
+          <h2>Báo cáo</h2>
+          <p>Xem doanh thu, chuyển đổi và công nợ.</p>
+          <span class="icon i-chevron-right" aria-hidden="true"></span>
+        </a>
       </div>
 
-      <p v-if="currentRoute === 'reports'" class="banner">Chức năng báo cáo chưa được triển khai.</p>
       <p v-if="currentRoute === 'profile'" class="banner">Hồ sơ cá nhân chưa được triển khai.</p>
       <section class="panel reminder-section" aria-label="Nhắc việc">
         <span class="icon i-bell" aria-hidden="true"></span>

@@ -163,6 +163,8 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     extraDeps = { ...extraDeps, OrderDateInput: await loadSfcComponent(dateInput, 'order-date', extraDeps) }
   }
   let scriptCode = scriptCompiled.content
+    .replace(/^import Report from '\.\/components\/Report\.vue'/gm, 'const Report = __deps.Report')
+    .replace(/^import \{([^}]+)\} from '\.\.\/services\/report\.js'/gm, 'const {$1} = __deps.reportModule')
     .replace(/^import OrderDateInput from .*$/gm, 'const OrderDateInput = __deps.OrderDateInput')
     .replace(/^import ActivityForm from .*$/gm, 'const ActivityForm = __deps.ActivityForm')
     .replace(/^import \{([^}]+)\} from '\.\.\/services\/activity\.js'/gm, 'const {$1} = __deps.activity')
@@ -222,6 +224,10 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
   )
   deps.CustomerActivities = await load('components/CustomerActivities')
+  if (hash === '#reports') {
+    deps.reportModule = await import('../src/services/report.js')
+    deps.Report = await load('components/Report')
+  }
   deps.customerModule = await import('../src/services/customer.js')
   deps.orderModule = await import('../src/services/order.js')
   // Existing history-only cases exercise the #34 contract in isolation.
@@ -246,6 +252,142 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
 
 const settleNo9 = () => new Promise(resolve => setImmediate(resolve))
 const userSession = { data: { role: 'user', name: 'User A' } }
+
+const reportSession = marker => ({ data: { ...userSession.data, session_marker: marker.repeat(32) } })
+
+function emptyReport({ from, to }, debt = 0) {
+  const months = []
+  for (const d = new Date(from + '-01'); d.toISOString().slice(0, 7) <= to; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    months.push(d.toISOString().slice(0, 7))
+  }
+  const zeros = months.map(() => 0)
+  return { status: 200, code: 200, data: {
+    months, new_customers: zeros, converted: zeros, total_customers: zeros,
+    revenue: zeros, paid: zeros, orders: zeros, top_customers: [],
+    kpi: {
+      total_customers: 0, new_customers: 0, converted: 0, conversion: null,
+      revenue: 0, paid: 0, orders: 0, average: null, debt, debt_count: debt ? 1 : 0,
+      change: { total_customers: null, new_customers: null, revenue: null, orders: null },
+    },
+  } }
+}
+
+for (const status of [200, 403]) {
+  test('No14 đổi phiên bỏ phản hồi ' + status + ' cũ kể cả khi không hủy được HTTP', async t => {
+    const first = Promise.withResolvers()
+    let request
+    let marker = 'a'
+    const page = await mountNo9(t, {
+      getSession: async () => reportSession(marker),
+      getReport: args => {
+        if (request) return emptyReport(args, 230000)
+        request = args
+        return first.promise
+      },
+    }, '#reports')
+    assert.match(page.html(), /Đang tải báo cáo/)
+    marker = 'b'
+    await page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: '1' })
+    await settleNo9()
+    assert.ok(request.signal.aborted)
+    if (status === 200) first.resolve(emptyReport(request, 150000))
+    else first.reject(new ApiError('http', { status, code: status, errors: { reason: 'session_required' } }))
+    await settleNo9()
+    assert.match(page.html(), /230.000 đ/)
+    assert.doesNotMatch(page.html(), /150.000 đ|Đăng nhập|Đang tải báo cáo/)
+  })
+}
+
+for (const status of [200, 403, 500]) {
+  test('No14 kiểm lại phiên sau HTTP ' + status + ' kể cả khi thiếu sự kiện đổi tab', async t => {
+    let marker = 'a'
+    const page = await mountNo9(t, {
+      getSession: async () => reportSession(marker),
+      getReport: async args => {
+        if (marker === 'b') return emptyReport(args, 230000)
+        marker = 'b'
+        if (status !== 200) throw new ApiError('http', { status, code: status, errors: { reason: 'session_required' } })
+        return emptyReport(args, 150000)
+      },
+    }, '#reports')
+    await settleNo9()
+    assert.match(page.html(), /230.000 đ/)
+    assert.doesNotMatch(page.html(), /150.000 đ|Đăng nhập|Đang tải báo cáo/)
+  })
+}
+
+test('No14 dừng tự tải nếu đổi phiên liên tiếp, cho thử lại khi phiên ổn định', async t => {
+  let calls = 0
+  let marker = 'a'
+  const page = await mountNo9(t, {
+    getSession: async () => reportSession(marker),
+    getReport: async args => {
+      if (++calls <= 2) marker = marker === 'a' ? 'b' : 'a'
+      return emptyReport(args, 123000)
+    },
+  }, '#reports')
+  await settleNo9()
+  assert.equal(calls, 2)
+  assert.match(page.html(), /Chưa thể kiểm tra phiên/)
+  assert.doesNotMatch(page.html(), /123.000 đ/)
+  await findNode(page.root, node => node.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /123.000 đ/)
+})
+
+test('No14 finally của yêu cầu cũ không tắt trạng thái tải, rời trang hủy yêu cầu mới', async t => {
+  const pending = []
+  const page = await mountNo9(t, {
+    getSession: async () => reportSession('a'),
+    getReport: args => {
+      const request = { ...Promise.withResolvers(), args }
+      pending.push(request)
+      return request.promise
+    },
+  }, '#reports')
+  findNode(page.root, node => node.type === 'form').props.onSubmit({ preventDefault() {} })
+  assert.equal(pending.length, 2)
+  assert.ok(pending[0].args.signal.aborted)
+  pending[0].resolve(emptyReport(pending[0].args, 120000))
+  await settleNo9()
+  assert.match(page.html(), /Đang tải báo cáo/)
+  assert.doesNotMatch(page.html(), /120.000 đ/)
+  page.win.location.hash = '#home'
+  await page.events.hashchange()
+  assert.ok(pending[1].args.signal.aborted)
+  pending[1].reject(new ApiError('http', { status: 403, code: 403, errors: { reason: 'session_required' } }))
+  await settleNo9()
+  assert.match(page.html(), /Trang chủ Nhân viên/)
+})
+
+test('No14 mất dấu phiên khi focus ẩn báo cáo và cho kiểm lại', async t => {
+  let valid = true
+  const page = await mountNo9(t, {
+    getSession: async () => valid ? reportSession('a') : userSession,
+    getReport: async args => emptyReport(args, 123000),
+  }, '#reports')
+  assert.match(page.html(), /123.000 đ/)
+  valid = false
+  await page.events.focus()
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /123.000 đ/)
+  assert.match(page.html(), /Chưa thể kiểm tra phiên/)
+  valid = true
+  await findNode(page.root, node => node.type === 'button').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /123.000 đ/)
+})
+
+test('No14 403 đúng lý do chuyển về đăng nhập tại tab hiện tại', async t => {
+  const page = await mountNo9(t, {
+    getSession: async () => reportSession('a'),
+    getReport: async () => {
+      throw new ApiError('http', { status: 403, code: 403, errors: { reason: 'wrong_role' } })
+    },
+  }, '#reports')
+  assert.equal(page.win.location.hash, '')
+  assert.match(page.html(), /Vui lòng đăng nhập bằng tài khoản User/)
+})
 
 function detailFixture(id, name) {
   return {
