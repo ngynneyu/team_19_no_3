@@ -226,7 +226,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
     fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
   )
   deps.CustomerActivities = await load('components/CustomerActivities')
-  if (hash === '#reports') {
+  if (hash === '#reports' || home) {
     deps.reportModule = await import('../src/services/report.js')
     deps.Report = await load('components/Report')
   }
@@ -411,8 +411,9 @@ function homeResponse(marker, id = 25) {
 test('Home gắn component thật tại đường dẫn mặc định, nạp lại khi quay về, không gọi ngoài Home', async t => {
   let calls = 0
   const page = await mountHome(t, {
-    getSession: async () => homeSession('A'),
-    getReminders: async () => homeResponse('A', ++calls),
+    getSession: async () => reportSession('a'),
+    getReminders: async () => homeResponse('a'.repeat(32), ++calls),
+    getReport: async args => emptyReport(args, 5400000),
   }, '')
   assert.match(page.html(), /Nhắc việc hôm nay/)
   assert.match(page.html(), /href="#customer\?id=1"/)
@@ -424,6 +425,7 @@ test('Home gắn component thật tại đường dẫn mặc định, nạp l�
     await page.events.hashchange()
     await settleNo9()
     assert.doesNotMatch(page.html(), /Nhắc việc hôm nay|Khách số/)
+    if (hash === '#reports') assert.match(page.html(), /5\.400\.000 đ/)
     assert.equal(calls, 1)
   }
   page.win.location.hash = '#home'
@@ -486,6 +488,61 @@ test('Home không tự tải lặp nếu API và phiên tiếp tục trả hai d
   assert.equal(requests, 1)
   assert.doesNotMatch(page.html(), /Khách số|Đang tải nhắc việc/)
   assert.match(page.html(), /Thử lại/)
+})
+
+test('Home hiển thị ngày và giờ Việt Nam, giữ ISO cho thuộc tính datetime', async t => {
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => homeResponse('A'),
+  })
+  assert.match(page.html(), /datetime="2027-01-01">01-01-2027/)
+  assert.match(page.html(), /31-12-2026 23:59:00/)
+})
+
+test('Home nhận lại cùng ngày lúc giao thừa vẫn hiện đúng dữ liệu và chỉ thử lại một lần', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let reads = 0
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => {
+      const result = homeResponse('A', ++reads)
+      if (reads <= 2) {
+        Object.assign(result.data, { today: '2026-12-31', server_time: '2026-12-31 23:59:59', overdue_count: 0 })
+        result.data.customers[0].days = 0
+      }
+      return result
+    },
+  })
+  t.mock.timers.tick(1000)
+  await settleNo9()
+  assert.equal(reads, 2)
+  assert.doesNotMatch(page.html(), /Chưa thể tải nhắc việc/)
+  assert.match(page.html(), /Khách số 2/)
+  t.mock.timers.tick(2000)
+  await settleNo9()
+  assert.equal(reads, 3)
+  assert.match(page.html(), /Quá hạn 1 ngày/)
+  t.mock.timers.tick(60000)
+  assert.equal(reads, 3)
+})
+
+test('Home không lặp GET nếu giờ server đứng yên trước nửa đêm', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let reads = 0
+  const page = await mountHome(t, {
+    getSession: async () => homeSession('A'),
+    getReminders: async () => {
+      const result = homeResponse('A', ++reads)
+      result.data.server_time = '2027-01-01 23:59:59'
+      return result
+    },
+  })
+  for (const ms of [1000, 2000, 60000]) {
+    t.mock.timers.tick(ms)
+    await settleNo9()
+  }
+  assert.equal(reads, 3)
+  assert.match(page.html(), /Khách số 3/)
 })
 
 test('Home qua giao thừa chỉ GET một lần theo giờ server, hủy timer khi rời trang', async t => {

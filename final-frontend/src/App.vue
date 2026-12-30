@@ -735,7 +735,8 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
-  if (((isReport.value && currentAccount.value) || (currentRoute.value === 'home' && isUser.value)) && !checkingSession.value && !loggingOut.value) {
+  const verifyWorkspace = (isReport.value && currentAccount.value) || (currentRoute.value === 'home' && isUser.value)
+  if (verifyWorkspace && !checkingSession.value && !loggingOut.value) {
     return fetchCurrentSession(true)
   }
   // Recheck even when the tab missed the storage event. Hide cached content until verified.

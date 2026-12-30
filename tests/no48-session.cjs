@@ -159,10 +159,18 @@ module.exports = async function ({ browser, web, api, sql, check, shot, password
     await login(user(1))
     for (const hash of ['profile', 'reports', 'unknown-48']) {
       await page.goto(web + '#' + hash)
-      await expect(page.locator('.menu-grid')).toBeVisible()
+      if (hash === 'reports') {
+        // No14 has its own debt card and customer links for this same User.
+        await expect(section).toHaveCount(0)
+        await expect(page.locator('[data-kpi="debt"] dd').first()).toHaveText('5.400.000 đ')
+        await expect(page.locator('table[aria-labelledby="ranking"] a')).toHaveCount(5)
+        await expect(page.locator('a[href^="#orders/edit?id="]')).toHaveCount(0)
+      } else {
+        await expect(page.locator('.menu-grid')).toBeVisible()
+        await noData()
+      }
       if (hash === 'unknown-48') await expect(page.locator('#navigation [aria-current]')).toHaveCount(0)
       else await expect(page.locator('#navigation [aria-current]')).toHaveAttribute('href', '#' + hash)
-      await noData()
     }
     assert.equal(calls, 0)
     check('F Login, Admin, No9/13 → No6/11, profile, reports, route lạ: 0 GET nhắc việc')
