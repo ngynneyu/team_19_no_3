@@ -21,6 +21,7 @@ test('No14 chỉ gửi hai tháng, cookie và signal qua GET', async () => {
 test('No14 chuyển tháng, năm và ngày 29–31 theo giờ Việt Nam', () => {
   assert.equal(displayMonth('2026-09'), '09/2026')
   assert.equal(displayMonth('2026-09', '-'), '09-2026')
+  assert.equal(apiMonth(' 09/2026 '), '2026-09')
   assert.equal(apiMonth('09/2026'), '2026-09')
   assert.equal(apiMonth('2026-09'), '2026-09')
   assert.deepEqual(defaultPeriod(new Date('2024-02-29T17:00:00Z')), { from: '2023-04', to: '2024-03' })

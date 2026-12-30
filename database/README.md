@@ -81,6 +81,40 @@ Không dùng database thật hoặc thông tin khách hàng thật làm dữ li�
 - **08/01/2027** · Uyên chủ trì [#50](https://github.com/ngynneyu/team_19_no_3/issues/50) sau [#40](https://github.com/ngynneyu/team_19_no_3/issues/40), [#47](https://github.com/ngynneyu/team_19_no_3/issues/47) và [#48](https://github.com/ngynneyu/team_19_no_3/issues/48). Dùng [ví dụ ba đơn](../PROGRESS.md#ví-dụ-đối-soát-tiền) để so SQL với No6, No9, No11, No14 và Home cho từng user. Vinh tổng hợp hồi quy song song ở [#49](https://github.com/ngynneyu/team_19_no_3/issues/49).
 - **09–10/01/2027** · Sau [#49](https://github.com/ngynneyu/team_19_no_3/issues/49) và [#50](https://github.com/ngynneyu/team_19_no_3/issues/50), Vinh chạy lại từ clone sạch tại [#51](https://github.com/ngynneyu/team_19_no_3/issues/51). Hưng cùng nhóm đưa bộ SQL, hướng dẫn và kết quả đã kiểm vào [#52](https://github.com/ngynneyu/team_19_no_3/issues/52).
 
+### Đối soát #50 từ gốc repo
+
+So với [#4 tại dd2751b](04_integration.md), nền T4 `8bcdaf1` bổ sung `users.session_version` ở 01 và `orders.edit_version` ở 03. Cả hai mặc định 0. Dữ liệu demo và test 02–04 giữ nguyên. [SQL 05](tests/05_reconcile.sql) chỉ đọc năm bảng đã nạp. Dùng phiên riêng, sau khi chạy xong cả ba test ở trên, tránh mọi thao tác ghi trong lúc so với ứng dụng. Đặt đủ bốn biến trong cùng kết nối. Ví dụ chọn 12 tháng của seed vừa nạp, đổi chủ rồi xem riêng tháng trước.
+
+```sql
+SET time_zone = '+07:00';
+SELECT DATABASE(), VERSION(), @@foreign_key_checks, @@time_zone, CURRENT_DATE;
+SET @today_vn = CURRENT_DATE, @owner = 1;
+SET @from_ym = DATE_FORMAT(@today_vn - INTERVAL 11 MONTH,'%Y-%m');
+SET @to_ym = DATE_FORMAT(@today_vn,'%Y-%m');
+SOURCE database/tests/05_reconcile.sql
+SET @owner = 2;
+SOURCE database/tests/05_reconcile.sql
+SET @from_ym = DATE_FORMAT(@today_vn - INTERVAL 1 MONTH,'%Y-%m');
+SET @to_ym = @from_ym;
+SOURCE database/tests/05_reconcile.sql
+```
+
+Dùng `SET @owner=1, @today_vn='2026-12-30', @from_ym='2026-01', @to_ym='2026-12';` để đối soát lại mẫu nạp tháng 12/2026. Nếu DB đã sang tháng khác, chọn đúng kỳ của lần nạp. Khi so với HTTP, dùng ngày thật của server Việt Nam. `params` phải trả `OK`, đúng ID có trong `users`, ngày hợp lệ, kỳ 1–24 tháng tính cả hai đầu và không sau tháng kiểm. `INVALID` đi kèm các tập trống, phải sửa đầu vào. Dừng nếu có lỗi SQL. Mỗi lần `SOURCE` mở và kết thúc một snapshot chỉ đọc, không dùng trong transaction đang ghi.
+
+Ở kỳ 12 tháng gốc mỗi chủ có 48 dòng tại `no11`, 36 đơn hợp lệ, doanh thu 9.360.000, thu 3.960.000, nợ 5.400.000 đồng trên 24 đơn. `months` đủ 12 dòng. Nợ trên Home và No14 tính mọi ngày. Xem [bảng đối chiếu, cách đọc các tập kết quả và lệnh kiểm thử](../docs/testing/issue-50-sql/README.md).
+
+### Chạy lại tự động trên Windows
+
+```powershell
+node tests/no50.cjs --sql --upgrade
+npm ci --prefix tests
+node tests/no50.cjs --integrated --upgrade --checks --t2
+```
+
+[Bộ CLI](../tests/no50.cjs) tự khởi tạo MariaDB tạm từ `D:/xampp/mysql/bin` (hoặc `MARIADB_BIN`), không nhận DSN ứng dụng. Cần quyền tạo DB, bảng, chỉ mục và FK, ALTER, tạo/sửa/xóa routine, EXECUTE, SELECT, INSERT, UPDATE, DELETE trên môi trường thử. Riêng 05 chỉ cần SELECT. Giữ FK bật, SQL mode gốc và `utf8mb4_unicode_ci`. Lệnh đầu chạy cả hai lượt nhập từ DB trống và bộ thử SQL, không cần PHP hay npm. Lệnh cuối thêm PHP, Vue, Chromium và T2 trên bản sao hiện tại. `--integrated` yêu cầu cả No11, No14 và Home. Thêm `--upgrade` để kiểm cả đường nâng cấp DB thứ ba từ mốc #4 qua migration 031 và 040. Cần Git có lịch sử T2. MariaDB dùng 33551 khi chỉ chạy SQL và 33550 khi chạy ứng dụng. Với MySQL 8.4 riêng, đặt `MYSQL84_BIN` tới thư mục bin, thêm `--mysql84` (33552). Lệnh `node tests/no50.cjs --sql --upgrade --mysql84 --ci-db` dùng instance tạm ở 13306 để chạy thêm job database qua Git Bash, cần quyền tạo user và cấp quyền trong instance này. Xem các chế độ kiểm và kết quả tại [biên bản](../docs/testing/issue-50-sql/README.md#chay-lai).
+
+Seed demo vẫn là 01–03. Không nạp [dữ liệu thử](../tests/no50/fixtures.cjs) vào DB demo. Bộ chạy dùng transaction cho phép thử ràng buộc và dùng tài khoản có dấu riêng khi phải commit qua HTTP. Khi kết thúc, bộ chạy dọn con trước cha, kiểm số dòng, dừng tiến trình con và xóa thư mục tạm đã xác minh. Không cần chạy SQL dọn thủ công.
+
 ## No13
 
 **Cài mới** dùng 03 hiện tại, bỏ qua 040. **DB đã có orders** cần sao lưu, thử trên bản sao và kiểm tra `SELECT DATABASE();` cùng `SHOW COLUMNS FROM orders LIKE 'edit_version';`. Nếu thiếu cột, tạm ngừng ghi đơn và chạy đúng một lần [040](migrations/040_order_edit_version.sql) trước khi bật API mới từ thư mục gốc.
