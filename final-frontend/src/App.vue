@@ -12,11 +12,13 @@ import OrderCreate from './components/OrderCreate.vue'
 import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import Report from './components/Report.vue'
+import Reminders from './components/Reminders.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
   routeCustomerId,
   parseHashRoute,
+  reminderPreset,
   canRoleAccessRoute,
   wrongRoleMessageFor,
 } from './services/routes.js'
@@ -62,6 +64,7 @@ const initialRoute = parseHashRoute(window.location.hash)
 const activationToken = ref(activateToken(initialRoute))
 const orderCustomerId = ref(orderSelection(initialRoute))
 const currentRoute = ref(initialRoute.route)
+const listPreset = ref(reminderPreset(initialRoute))
 const isOrderFormRoute = computed(() => ['orders/new', 'orders/edit'].includes(currentRoute.value))
 const isOrderRoute = computed(() => currentRoute.value === 'orders' || isOrderFormRoute.value)
 const isActivityRoute = computed(() => ['customer', 'activity-new'].includes(currentRoute.value))
@@ -438,6 +441,7 @@ async function updateRoute() {
   const waitingForHistory = isActivityRoute.value && initialActivityPending.value && !checkingSession.value
   currentRoute.value = parsed.route
   if (!isReport.value) reportPeriod.value = null
+  listPreset.value = reminderPreset(parsed)
   recordId.value = id
   customerMissing.value = false
   if (changed) {
@@ -483,6 +487,10 @@ async function updateRoute() {
     checkingActivitySession = true
     return fetchCurrentSession(true)
   }
+  // Verify the header identity before mounting a fresh Home snapshot on Back.
+  if (changed && currentRoute.value === 'home' && isUser.value && !checkingSession.value && !loggingOut.value) {
+    return fetchCurrentSession(true)
+  }
   if (!checkingSession.value) {
     // A different tab may have changed the cookie without a storage or focus event.
     // Verify before mounting the list, unless a session check already covers this navigation.
@@ -497,6 +505,7 @@ async function updateRoute() {
 function customerNotFound() {
   initialActivityPending.value = false
   currentRoute.value = 'customers'
+  listPreset.value = ''
   window.history.replaceState(null, '', '#customers')
   customerMissing.value = true
   bannerMessage.value = ''
@@ -523,7 +532,7 @@ function handleListSessionChange() {
 
 function handleAccessDenied(message, reason) {
   // A role check or the order API can reject Admin before the storage event arrives.
-  if ((isOrderRoute.value || isReport.value) && reason === 'wrong_role') localLoginReason = 'local'
+  if ((isOrderRoute.value || isReport.value || currentRoute.value === 'home') && reason === 'wrong_role') localLoginReason = 'local'
   redirectToLogin(message || 'Vui lòng đăng nhập lại.', 'error')
 }
 
@@ -547,9 +556,9 @@ async function handleRegisterLoggedIn(message) {
   }
 }
 
-async function fetchCurrentSession(sessionChanged = false) {
+async function fetchCurrentSession(sessionChanged = false, staleMarker = null) {
   // Back can change the route before No9's session check finishes.
-  const retryOnFailure = canRetrySession.value || formSessionState.value !== 'ready'
+  const retryOnFailure = currentRoute.value === 'home' || canRetrySession.value || formSessionState.value !== 'ready'
   const checkingActivity = isActivityRoute.value || activitySessionError.value || checkingActivitySession
   invalidatePendingSessionChecks()
   checkingActivitySession = checkingActivity
@@ -576,6 +585,12 @@ async function fetchCurrentSession(sessionChanged = false) {
     }
     activitySessionError.value = false
     setLogoutPending(false)
+    // If the two endpoints still disagree, wait for an explicit retry instead of remounting in a loop.
+    if (staleMarker && data.role === 'user' && (!data.session_marker || data.session_marker === staleMarker)) {
+      currentAccount.value = null
+      formSessionState.value = 'failed'
+      return
+    }
     // Back cancelled registration. Keep No9's local login even if Admin arrives before the next Back.
     if (localLoginReason === 'local' && currentRoute.value === 'home' && data.role === 'admin') return
     if (redirectIfLocalLoginRequired(data.role)) return
@@ -720,7 +735,9 @@ async function handleLogout() {
 function onVisibilityOrFocus() {
   if (currentRoute.value === 'activate') return
   if (document.visibilityState !== 'visible') return
-  if (isReport.value && currentAccount.value && !loggingOut.value) return fetchCurrentSession(true)
+  if (((isReport.value && currentAccount.value) || (currentRoute.value === 'home' && isUser.value)) && !checkingSession.value && !loggingOut.value) {
+    return fetchCurrentSession(true)
+  }
   // Recheck even when the tab missed the storage event. Hide cached content until verified.
   if (canPreserveSession.value && currentAccount.value && !checkingSession.value && !loggingOut.value) {
     return recheckFormSession()
@@ -817,6 +834,9 @@ async function onStorageSync(event) {
     form.identifier = ''
     form.password = ''
     return
+  }
+  if (!loggingOut.value && currentRoute.value === 'home' && isUser.value) {
+    return fetchCurrentSession(true)
   }
   if (!loggingOut.value && (isListRoute.value ||
     (!currentAccount.value && formSessionState.value === 'failed'))) {
@@ -926,7 +946,8 @@ onBeforeUnmount(() => {
 
     <CustomerList
       v-if="isUser && currentRoute === 'customers' && !loggingOut"
-      :key="`customers-${sessionVersion}`"
+      :key="`customers-${sessionVersion}-${listPreset}`"
+      :needs-care="listPreset === 'care'"
       @access-denied="handleAccessDenied"
     />
     <main v-else-if="isUser && currentRoute === 'customers'" class="workspace-main">
@@ -967,8 +988,9 @@ onBeforeUnmount(() => {
       </main>
       <!-- Keep orders and drafts off the page until verified. A new identity or route destroys the cache. -->
       <KeepAlive v-if="isOrderRoute && !loggingOut"
-        :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId])">
+        :key="JSON.stringify([sessionVersion, currentRoute, orderCustomerId, orderId, listPreset])">
         <OrderList v-if="currentRoute === 'orders' && formSessionState === 'ready'"
+          :debt-only="listPreset === 'debt'"
           :session-marker="currentAccount.session_marker"
           :retry-version="orderRetryVersion"
           @session-changed="handleListSessionChange"
@@ -1065,11 +1087,13 @@ onBeforeUnmount(() => {
       </div>
 
       <p v-if="currentRoute === 'profile'" class="banner">Hồ sơ cá nhân chưa được triển khai.</p>
-      <section class="panel reminder-section" aria-label="Nhắc việc">
-        <span class="icon i-bell" aria-hidden="true"></span>
-        <h2>Nhắc việc hôm nay</h2>
-        <p>Chưa triển khai</p>
-      </section>
+      <Reminders
+        v-if="isUser && currentRoute === 'home' && !loggingOut"
+        :key="sessionVersion"
+        :session-marker="currentAccount.session_marker"
+        @session-changed="fetchCurrentSession(true, currentAccount.session_marker)"
+        @access-denied="handleAccessDenied"
+      />
     </main>
   </div>
 
@@ -1178,14 +1202,10 @@ onBeforeUnmount(() => {
 }
 .menu-card h2, .menu-card p { grid-column: 1 / -1; }
 .menu-card h2 { font-size: 1.32rem; }
-.menu-card p, .reminder-section p { color: var(--muted); font-size: .92rem; font-weight: 500; }
+.menu-card p { color: var(--muted); font-size: .92rem; font-weight: 500; }
 .menu-card .i-chevron-right { grid-column: 2; grid-row: 1; color: #8090aa; margin-bottom: 16px; }
 .menu-card:hover .i-chevron-right { color: var(--primary); }
 .workspace-main > .banner { margin-top: 18px; }
-.reminder-section { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding: 22px 26px; }
-.reminder-section .icon { color: var(--muted); --icon-size: 20px; }
-.reminder-section h2 { font-size: 1rem; }
-.reminder-section p { margin-left: auto; }
 .auth-links {
   margin-top: 14px;
   text-align: center;
@@ -1198,9 +1218,5 @@ onBeforeUnmount(() => {
 }
 .auth-link:hover {
   text-decoration: underline;
-}
-@media (max-width: 520px) {
-  .reminder-section { padding: 18px; }
-  .reminder-section p { width: 100%; margin-left: 32px; }
 }
 </style>

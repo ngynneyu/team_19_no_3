@@ -3,8 +3,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ApiError, api } from '../services/api.js'
 import { facebookLink } from '../services/customer.js'
 
+const props = defineProps({ needsCare: Boolean })
 const emit = defineEmits(['access-denied'])
-const filters = reactive({ q: '', types: [], createdFrom: '', createdTo: '', needsCare: false })
+const filters = reactive({ q: '', types: [], createdFrom: '', createdTo: '', needsCare: props.needsCare })
 const applied = ref({ ...filters, page: 1, perPage: 10 })
 const items = ref([])
 const total = ref(0)
