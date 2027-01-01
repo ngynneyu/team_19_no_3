@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
             <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z" />
           </svg>
         </span>
-        <span class="identity">
+        <span class="identity" :class="{ 'identity--user': !isAdmin }">
           <strong>{{ displayName }}</strong>
           <span>{{ isAdmin ? 'Quản trị viên' : 'Nhân viên' }}</span>
         </span>
@@ -244,7 +244,8 @@ onBeforeUnmount(() => {
   .personal { margin-top: 6px; padding-top: 14px; }
 }
 @media (max-width: 540px) {
-  .identity { display: none; }
+  .identity:not(.identity--user), .identity--user span { display: none; }
+  .identity--user strong { max-width: min(30vw, 145px); }
   .user-trigger { gap: 5px; padding: 2px; }
 }
 </style>

@@ -227,6 +227,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
   const load = (name) => loadSfcComponent(
     fileURLToPath(new URL('../src/' + name + '.vue', import.meta.url)), name, deps
   )
+  if (hash === '#profile' && api.getProfile) deps.Profile = await load('components/Profile')
   deps.CustomerActivities = await load('components/CustomerActivities')
   if (hash === '#reports' || home) {
     deps.reportModule = await import('../src/services/report.js')
@@ -4681,5 +4682,630 @@ for (const sameSession of [true, false]) {
     await settleNo9()
     assert.equal(posts, sameSession ? 1 : 0)
     if (!sameSession) assert.doesNotMatch(page.html(), /Quản lý user|demo@example/)
+  })
+}
+
+test('No5 ẩn hồ sơ ngay khi tab khác đổi phiên, bỏ qua lỗi của lần lưu cũ', async t => {
+  const session = reportSession('a')
+  let pending, rejectSave
+  const page = await mountNo9(t, {
+    getSession: () => pending || Promise.resolve(session),
+    getProfile: async ({ sessionMarker }) => ({
+      data: { name: 'An', email: sessionMarker[0] + '@example.test', avatar_url: null, session_marker: sessionMarker },
+    }),
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: () => new Promise((_, reject) => { rejectSave = reject }),
+  }, '#profile')
+  assert.match(page.html(), /a@example.test/)
+  const form = findNode(page.root, node => node.type === 'form')
+  form.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  let resolve
+  pending = new Promise(done => { resolve = done })
+  const check = page.events.storage({ key: 'crm_t2_session_sync_ts', newValue: 'changed' })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /a@example.test/)
+  resolve(reportSession('b'))
+  await check
+  rejectSave(new Error('offline'))
+  await settleNo9()
+  assert.match(page.html(), /b@example.test/)
+  assert.doesNotMatch(page.html(), /a@example.test|Không thể nhận dữ liệu/)
+})
+
+function installProfileDom(t) {
+  for (const key of ['Document', 'ShadowRoot']) {
+    if (!(key in globalThis)) {
+      globalThis[key] = class {}
+      t.after(() => { delete globalThis[key] })
+    }
+  }
+}
+
+test('No5 hết hạn kiểm tra khi focus, ẩn dữ liệu đến lúc Thử lại và giữ nháp cùng phiên', async t => {
+  installProfileDom(t)
+  let deadline
+  t.mock.method(AbortSignal, 'timeout', duration => {
+    assert.ok(duration > 0 && duration <= 15000)
+    deadline = new AbortController()
+    return deadline.signal
+  })
+  const session = reportSession('a')
+  const profile = { ...session.data, email: 'a@example.test', avatar_url: null }
+  let stalled = false
+  const page = await mountNo9(t, {
+    getSession: ({ signal }) => stalled
+      ? new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
+      : Promise.resolve({ data: { ...profile } }),
+    getProfile: async () => ({ data: profile }),
+  }, '#profile')
+  const input = () => findNode(page.root, node => node.props?.id === 'profile-name')
+  input().props['onUpdate:modelValue']('Nháp')
+  await settleNo9()
+  stalled = true
+  const checking = page.events.focus()
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /a@example.test/)
+  deadline.abort(new DOMException('Timeout', 'TimeoutError'))
+  await checking
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /a@example.test/)
+  stalled = false
+  await findNode(page.root, node => node.type === 'button' && node.children[0]?.text === 'Thử lại').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /a@example.test/)
+  assert.equal(input().value, 'Nháp')
+})
+
+test('No5 Back vào hồ sơ hủy kiểm tra Home chưa xong, bỏ qua phản hồi cũ', async t => {
+  const old = Promise.withResolvers()
+  let calls = 0
+  let homeSignal
+  const page = await mountNo9(t, {
+    getSession: ({ signal }) => {
+      if (++calls === 2) {
+        homeSignal = signal
+        return old.promise
+      }
+      return Promise.resolve(reportSession('a'))
+    },
+  }, '#profile')
+  page.win.location.hash = '#home'
+  const home = page.events.hashchange()
+  await settleNo9()
+  page.win.location.hash = '#profile'
+  await page.events.hashchange()
+  await settleNo9()
+  assert.equal(homeSignal.aborted, true)
+  assert.equal(calls, 3)
+  assert.match(page.html(), /Hồ sơ cá nhân/)
+  old.resolve({ data: { role: 'admin', login_id: 'test' } })
+  await home
+  await settleNo9()
+  assert.match(page.html(), /Hồ sơ cá nhân/)
+})
+
+for (const password of [false, true]) {
+  test('No5 báo gián đoạn khi focus lúc lấy CSRF cho ' + (password ? 'mật khẩu' : 'hồ sơ'), async t => {
+    installProfileDom(t)
+    const csrf = Promise.withResolvers()
+    let writes = 0
+    const profile = { ...reportSession('a').data, avatar_url: null, email: 'a@example.test' }
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: profile }),
+      getProfile: async () => ({ data: profile }),
+      getCsrfToken: () => csrf.promise,
+      changeProfilePassword: () => { writes++ },
+      updateProfile: () => { writes++ },
+    }, '#profile')
+    const field = findNode(page.root, n => n.props?.id === (password ? 'current-password' : 'profile-name'))
+    field.props['onUpdate:modelValue']('Nháp')
+    field.parentNode.props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    await page.events.focus()
+    csrf.resolve({ data: { csrf_token: 'csrf' } })
+    await settleNo9()
+    assert.equal(writes, 0)
+    assert.match(page.html(), /chưa được gửi/i)
+    assert.equal(field.value, 'Nháp')
+  })
+}
+
+test('No5 nhận tên hợp lệ từ tab khác thì bỏ lỗi tên cũ và trạng thái aria-invalid', async t => {
+  installProfileDom(t)
+  const profile = { ...reportSession('a').data, avatar_url: null, email: 'a@example.test' }
+  const page = await mountNo9(t, {
+    getSession: async () => ({ data: { ...profile } }),
+    getProfile: async () => ({ data: { ...profile } }),
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: async () => { throw new ApiError('http', {
+      status: 422, message: 'Vui lòng kiểm tra dữ liệu.', errors: { name: 'Không nhập quá 50 ký tự.' },
+    }) },
+  }, '#profile')
+  const input = findNode(page.root, n => n.props?.id === 'profile-name')
+  input.props['onUpdate:modelValue']('Đ'.repeat(51))
+  input.parentNode.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  assert.match(page.html(), /Không nhập quá/)
+  input.props['onUpdate:modelValue'](profile.name)
+  profile.name = 'Tên mới'
+  await page.events.focus()
+  await settleNo9()
+  assert.equal(input.value, profile.name)
+  assert.equal(input.props['aria-invalid'], false)
+  assert.doesNotMatch(page.html(), /Không nhập quá|Vui lòng kiểm tra dữ liệu/)
+})
+
+test('No5 F08 phản hồi phiên cùng tài khoản đến trễ không ghi đè tên và ảnh vừa lưu', async t => {
+  installProfileDom(t)
+  const old = { ...reportSession('a').data, avatar_url: null, email: 'a@example.test' }
+  const saved = { ...old, name: 'Tên mới', avatar_url: '/web/avatar/new.png' }
+  const delayed = Promise.withResolvers()
+  let requests = 0
+  let postedId
+  let confirmed = 0
+  const page = await mountNo9(t, {
+    getSession: async () => ++requests === 1 ? { data: { ...old } } : delayed.promise,
+    getProfile: async ({ saveId }) => {
+      if (!postedId) return { data: old }
+      assert.equal(saveId, postedId)
+      confirmed++
+      return { data: { ...saved, session_checked: true, save_confirmed: true }, message: 'Đã cập nhật hồ sơ.' }
+    },
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: async ({ saveId }) => {
+      postedId = saveId
+      return { data: saved, message: 'Đã cập nhật hồ sơ.' }
+    },
+  }, '#profile')
+  const header = () => findNode(page.root, n => n.props?.account)?.props.account
+  page.win.location.hash = '#profile?id=2'
+  const checking = page.events.hashchange()
+  await settleNo9()
+  assert.equal(requests, 2)
+  const input = findNode(page.root, n => n.props?.id === 'profile-name')
+  input.props['onUpdate:modelValue'](saved.name)
+  input.parentNode.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  assert.equal(header().name, saved.name)
+  delayed.resolve({ data: { ...old, last_login: '2026-12-31 16:00' } })
+  await checking
+  await settleNo9()
+  assert.equal(header().name, saved.name)
+  assert.equal(header().avatar_url, saved.avatar_url)
+  assert.equal(header().last_login, '2026-12-31 16:00')
+  assert.equal(input.value, saved.name)
+  assert.equal(confirmed, 1)
+  assert.match(page.html(), /Đã cập nhật hồ sơ\./)
+})
+
+for (const draft of ['', 'Nháp chưa lưu']) {
+  test('No5 F12 tên cũ vô hình, đổi ở tab khác ' + (draft ? 'giữ nháp thật' : 'đồng bộ ô chưa sửa'), async t => {
+    installProfileDom(t)
+    const account = { ...reportSession('a').data, name: '\uFEFF', avatar_url: null, email: 'a@example.test' }
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...account } }),
+      getProfile: async () => ({ data: { ...account } }),
+    }, '#profile')
+    const input = findNode(page.root, n => n.props?.id === 'profile-name')
+    assert.equal(input.value, '')
+    if (draft) input.props['onUpdate:modelValue'](draft)
+    account.name = 'Tên đã sửa'
+    await page.events.focus()
+    await settleNo9()
+    assert.equal(input.value, draft || account.name)
+    if (draft) {
+      assert.match(page.html(), /cập nhật ở nơi khác/)
+    } else {
+      assert.equal(input.props['aria-invalid'], false)
+      assert.doesNotMatch(page.html(), /Tải lại hồ sơ|Hãy nhập tên/)
+    }
+  })
+}
+
+test('No5 F13 gián đoạn GET đối chiếu khi focus giữ hướng dẫn, cho thử lại mà không tự ghi', async t => {
+  installProfileDom(t)
+  const account = { ...reportSession('a').data, avatar_url: null, email: 'a@example.test' }
+  const delayed = Promise.withResolvers()
+  let writes = 0
+  let attempts = 0
+  const page = await mountNo9(t, {
+    getSession: async () => ({ data: { ...account } }),
+    getProfile: async ({ saveId }) => {
+      if (!saveId) return { data: account }
+      if (++attempts === 1) return delayed.promise
+      return { data: { ...account, save_confirmed: false } }
+    },
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: async () => { writes++; throw new Error('offline') },
+  }, '#profile')
+  const input = findNode(page.root, n => n.props?.id === 'profile-name')
+  const retry = () => findNode(page.root, n => n.type === 'button' && n.children[0]?.text === 'Tải lại hồ sơ')
+  input.props['onUpdate:modelValue']('Tên nháp')
+  input.parentNode.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  retry().props.onClick()
+  await settleNo9()
+  assert.equal(attempts, 1)
+  await page.events.focus()
+  delayed.resolve({ data: { ...account, save_confirmed: true } })
+  await settleNo9()
+  assert.match(page.html(), /Chưa xác nhận được kết quả lưu/)
+  assert.ok(input.props.disabled)
+  await retry().props.onClick()
+  await settleNo9()
+  assert.equal(input.value, 'Tên nháp')
+  assert.ok(!input.props.disabled)
+  assert.equal(attempts, 2)
+  assert.equal(writes, 1)
+})
+
+for (const dirty of [false, true]) {
+  test('No5 F16 đổi tham số cùng trang đồng bộ ảnh và ' + (dirty ? 'giữ nháp xung đột' : 'tên chưa sửa'), async t => {
+    installProfileDom(t)
+    const account = { ...reportSession('a').data, avatar_url: null, email: 'a@example.test' }
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...account } }),
+      getProfile: async () => ({ data: { ...account } }),
+    }, '#profile')
+    const input = findNode(page.root, n => n.props?.id === 'profile-name')
+    if (dirty) input.props['onUpdate:modelValue']('Tên nháp')
+    account.name = 'Tên từ nơi khác'
+    account.avatar_url = '/web/avatar/latest.png'
+    page.win.location.hash = '#profile?id=2'
+    await page.events.hashchange()
+    await settleNo9()
+    assert.equal(input.value, dirty ? 'Tên nháp' : account.name)
+    assert.match(page.html(), /latest\.png/)
+    if (dirty) {
+      assert.match(page.html(), /cập nhật ở nơi khác/)
+    } else {
+      assert.doesNotMatch(page.html(), /Tải lại hồ sơ/)
+    }
+  })
+}
+
+for (const [scenario, writing, superseded] of [
+  ['GET cũ', false, false],
+  ['POST bị thay thế', true, true],
+  ['POST mới hơn phiên', true, false],
+]) {
+  test('No5 F14 ' + scenario + ' chỉ đọc lại khi phản hồi chồng nhau, không ghi lần hai', async t => {
+    installProfileDom(t)
+    const previous = { ...reportSession('a').data, email: 'a@example.test', avatar_url: null }
+    const other = { ...previous, name: 'Phiên mới', avatar_url: '/web/avatar/second.png' }
+    const mine = { ...previous, name: 'Tên gửi', avatar_url: '/web/avatar/first.png' }
+    const delayed = Promise.withResolvers()
+    let session = previous
+    let reads = 0
+    let writes = 0
+    let sentId
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...session } }),
+      getProfile: async ({ saveId }) => {
+        if (++reads === 1) return writing ? { data: previous } : delayed.promise
+        assert.equal(saveId, sentId)
+        if (!writing) return { data: other }
+        return superseded
+          ? { data: { ...other, save_confirmed: false, save_superseded: true } }
+          : { data: { ...mine, save_confirmed: true }, message: 'Đã cập nhật hồ sơ.' }
+      },
+      getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+      updateProfile: ({ saveId }) => {
+        writes++
+        sentId = saveId
+        return delayed.promise
+      },
+    }, '#profile')
+    const input = () => findNode(page.root, n => n.props?.id === 'profile-name')
+    const header = () => findNode(page.root, n => n.props?.account).props.account
+    if (writing) {
+      input().props['onUpdate:modelValue'](mine.name)
+      input().parentNode.props.onSubmit({ preventDefault() {} })
+      await settleNo9()
+      assert.ok(sentId)
+    }
+    session = other
+    page.win.location.hash = '#profile?id=2'
+    await page.events.hashchange()
+    await settleNo9()
+    assert.equal(header().name, other.name)
+    delayed.resolve({ data: writing ? mine : previous, message: 'Đã cập nhật hồ sơ.' })
+    await settleNo9()
+    const latest = writing && !superseded ? mine : other
+    assert.equal(header().name, latest.name)
+    assert.equal(header().avatar_url, latest.avatar_url)
+    assert.equal(reads, 2)
+    assert.equal(writes, Number(writing))
+    assert.equal(input().value, superseded ? mine.name : latest.name)
+    if (superseded) assert.match(page.html(), /ở nơi khác/)
+    assert.equal(page.html().includes('Đã cập nhật hồ sơ.'), writing && !superseded)
+  })
+}
+
+test('No5 F14 phiên thay đổi liên tiếp chỉ đọc bù một lần, sau đó chờ người dùng thử lại', async t => {
+  installProfileDom(t)
+  const account = { ...reportSession('a').data, email: 'a@example.test', avatar_url: null }
+  const first = Promise.withResolvers()
+  const second = Promise.withResolvers()
+  let reads = 0
+  const page = await mountNo9(t, {
+    getSession: async () => ({ data: { ...account } }),
+    getProfile: async () => {
+      reads++
+      if (reads === 1) return first.promise
+      if (reads === 2) return second.promise
+      return { data: { ...account } }
+    },
+  }, '#profile')
+  async function advance(next, request) {
+    const snapshot = { ...account }
+    account.name = next
+    page.win.location.hash = '#profile?id=' + reads
+    await page.events.hashchange()
+    await settleNo9()
+    request.resolve({ data: snapshot })
+    await settleNo9()
+  }
+  await advance('Tên hai', first)
+  await advance('Tên cuối', second)
+  assert.equal(reads, 2)
+  assert.equal(findNode(page.root, n => n.props?.account).props.account.name, 'Tên cuối')
+  assert.doesNotMatch(page.html(), /id="profile-name"/)
+  await findNode(page.root, n => n.type === 'button' && n.children[0]?.text === 'Thử lại').props.onClick()
+  await settleNo9()
+  assert.equal(reads, 3)
+  assert.equal(findNode(page.root, n => n.props?.id === 'profile-name').value, 'Tên cuối')
+})
+
+for (const unavailable of [false, true]) {
+  test('No5 F18 POST trả trước phiên mới, ' + (unavailable ? 'đọc lỗi thì thử lại' : 'giữ nháp khi bị thay thế'), async t => {
+    installProfileDom(t)
+    const old = { ...reportSession('a').data, email: 'a@example.test', avatar_url: null }
+    const mine = { ...old, name: 'Tên đã gửi', avatar_url: '/web/avatar/a.png' }
+    const latest = { ...old, name: 'Phiên khác', avatar_url: '/web/avatar/b.png' }
+    const post = Promise.withResolvers()
+    const session = Promise.withResolvers()
+    let sessions = 0
+    let writes = 0
+    let checks = 0
+    let receipt
+    const page = await mountNo9(t, {
+      getSession: async () => ++sessions === 1 ? { data: { ...old } } : session.promise,
+      getProfile: async ({ saveId }) => {
+        if (!saveId) return { data: old }
+        assert.equal(saveId, receipt)
+        if (++checks === 1 && unavailable) throw new Error('offline')
+        return { data: { ...latest, session_checked: true, save_confirmed: false, save_superseded: true } }
+      },
+      getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+      updateProfile: async ({ saveId }) => {
+        writes++
+        receipt = saveId
+        return post.promise
+      },
+    }, '#profile')
+    const input = findNode(page.root, n => n.props?.id === 'profile-name')
+    const header = () => findNode(page.root, n => n.props?.account).props.account
+    input.props['onUpdate:modelValue'](mine.name)
+    input.parentNode.props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    assert.ok(receipt)
+    page.win.location.hash = '#profile?id=18'
+    const checking = page.events.hashchange()
+    await settleNo9()
+    assert.equal(sessions, 2)
+    post.resolve({ data: mine, message: 'Đã cập nhật hồ sơ.' })
+    await settleNo9()
+    assert.doesNotMatch(page.html(), /Đã cập nhật hồ sơ\./)
+    session.resolve({ data: { ...latest } })
+    await checking
+    await settleNo9()
+    if (unavailable) {
+      assert.match(page.html(), /Chưa xác nhận/)
+      assert.ok(input.props.disabled)
+      await findNode(page.root, n => n.type === 'button' && n.children[0]?.text === 'Tải lại hồ sơ').props.onClick()
+      await settleNo9()
+    }
+    assert.equal(header().name, latest.name)
+    assert.equal(header().avatar_url, latest.avatar_url)
+    assert.equal(input.value, mine.name)
+    assert.match(page.html(), /đã lưu nhưng/)
+    assert.doesNotMatch(page.html(), /Đã cập nhật hồ sơ\./)
+    assert.equal(checks, unavailable ? 2 : 1)
+    assert.equal(writes, 1)
+  })
+}
+
+test('No5 F20 lần kiểm phiên mới trong GET đối chiếu không được mất khi GET trả trước', async t => {
+  installProfileDom(t)
+  const old = { ...reportSession('a').data, email: 'a@example.test', avatar_url: null }
+  const mine = { ...old, name: 'Tên đã gửi', avatar_url: '/web/avatar/a.png' }
+  const latest = { ...old, name: 'Tên cuối', avatar_url: '/web/avatar/b.png' }
+  const post = Promise.withResolvers()
+  const proof = Promise.withResolvers()
+  const late = Promise.withResolvers()
+  let sessions = 0, reads = 0, writes = 0, receipt
+  const page = await mountNo9(t, {
+    getSession: async () => ++sessions < 3 ? { data: { ...old } } : late.promise,
+    getProfile: async ({ saveId }) => {
+      if (++reads === 1) return { data: old }
+      assert.equal(saveId, receipt)
+      if (reads === 2) return proof.promise
+      return { data: { ...latest, save_confirmed: false, save_superseded: true } }
+    },
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: ({ saveId }) => {
+      writes++
+      receipt = saveId
+      return post.promise
+    },
+  }, '#profile')
+  const input = findNode(page.root, n => n.props?.id === 'profile-name')
+  const header = () => findNode(page.root, n => n.props?.account).props.account
+  input.props['onUpdate:modelValue'](mine.name)
+  input.parentNode.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  page.win.location.hash = '#profile?id=20'
+  await page.events.hashchange()
+  post.resolve({ data: mine })
+  await settleNo9()
+  assert.equal(reads, 2)
+  page.win.location.hash = '#profile?id=21'
+  const checking = page.events.hashchange()
+  await settleNo9()
+  assert.equal(sessions, 3)
+  proof.resolve({ data: { ...mine, save_confirmed: true }, message: 'Đã cập nhật hồ sơ.' })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Đã cập nhật hồ sơ\./)
+  late.resolve({ data: latest })
+  await checking
+  await settleNo9()
+  assert.equal(header().name, latest.name)
+  assert.equal(header().avatar_url, latest.avatar_url)
+  assert.equal(input.value, mine.name)
+  assert.equal(reads, 2)
+  assert.match(page.html(), /Chưa xác nhận/)
+  await findNode(page.root, n => n.type === 'button' && n.children[0]?.text === 'Tải lại hồ sơ').props.onClick()
+  await settleNo9()
+  assert.match(page.html(), /đã lưu nhưng/)
+  assert.equal(reads, 3)
+  assert.equal(writes, 1)
+})
+
+test('No5 F22 GET xác nhận trước khi PHP xử lý kiểm tra phiên không được báo thành công', async t => {
+  installProfileDom(t)
+  const old = { ...reportSession('a').data, email: 'a@example.test', avatar_url: null }
+  const mine = { ...old, name: 'Bản A', avatar_url: '/web/avatar/a.png' }
+  const latest = { ...old, name: 'Bản B', avatar_url: '/web/avatar/b.png' }
+  const post = Promise.withResolvers()
+  const late = Promise.withResolvers()
+  let checks = 0, writes = 0, sessionId, proofId
+  const page = await mountNo9(t, {
+    getSession: async ({ profileCheck }) => {
+      if (++checks === 1) return { data: old }
+      sessionId = profileCheck
+      return late.promise
+    },
+    getProfile: async ({ saveId, profileCheck }) => {
+      if (!saveId) return { data: old }
+      proofId = profileCheck
+      return { data: { ...mine, save_confirmed: true, session_checked: false }, message: 'Đã cập nhật hồ sơ.' }
+    },
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    updateProfile: () => { writes++; return post.promise },
+  }, '#profile')
+  const input = findNode(page.root, n => n.props?.id === 'profile-name')
+  input.props['onUpdate:modelValue'](mine.name)
+  input.parentNode.props.onSubmit({ preventDefault() {} })
+  await settleNo9()
+  page.win.location.hash = '#profile?id=22'
+  const checking = page.events.hashchange()
+  await settleNo9()
+  post.resolve({ data: mine })
+  await settleNo9()
+  assert.doesNotMatch(page.html(), /Đã cập nhật hồ sơ\./)
+  assert.ok(sessionId)
+  assert.equal(proofId, sessionId)
+  late.resolve({ data: latest })
+  await checking
+  await settleNo9()
+  const header = findNode(page.root, n => n.props?.account).props.account
+  assert.equal(header.name, latest.name)
+  assert.equal(header.avatar_url, latest.avatar_url)
+  assert.equal(input.value, mine.name)
+  assert.match(page.html(), /Chưa xác nhận/)
+  assert.equal(writes, 1)
+})
+
+for (const withPhoto of [false, true]) {
+  test('No5 F23 sau 409 giữ nháp tên và ' + (withPhoto ? 'ảnh đã chọn' : 'đồng bộ ảnh chưa sửa'), async t => {
+    installProfileDom(t)
+    const account = { ...reportSession('a').data, email: 'a@example.test', avatar_url: '/web/avatar/old.png' }
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...account } }),
+      getProfile: async () => ({ data: { ...account } }),
+      getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+      updateProfile: async () => { throw new ApiError('http', {
+        status: 409, message: 'Xung đột', errors: { reason: 'profile_conflict' },
+      }) },
+    }, '#profile')
+    const input = findNode(page.root, n => n.props?.id === 'profile-name')
+    const file = findNode(page.root, n => n.props?.id === 'profile-avatar')
+    const picture = () => findNode(page.root, n => n.props?.alt === 'Ảnh đại diện hiện tại').props.src
+    input.props['onUpdate:modelValue']('Nháp')
+    if (withPhoto) file.props.onChange({ target: { files: [new Blob(['photo'])] } })
+    await settleNo9()
+    const before = picture()
+    input.parentNode.props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    assert.match(page.html(), /Tải lại hồ sơ/)
+    account.name = 'Tên khác'
+    account.avatar_url = '/web/avatar/remote.png'
+    page.win.location.hash = '#profile?id=23'
+    await page.events.hashchange()
+    await settleNo9()
+    assert.equal(input.value, 'Nháp')
+    if (withPhoto) {
+      assert.equal(picture(), before)
+      file.props.onChange({ target: { files: [] } })
+      await settleNo9()
+    }
+    assert.match(picture(), /remote\.png$/)
+    assert.ok(findNode(input.parentNode, n => n.type === 'button').props.disabled)
+  })
+}
+
+for (const edit of ['name', 'photo']) {
+  test('No5 F24/F26 giữ ' + edit + ' và cập nhật trường còn lại khi GET đối chiếu lỗi', async t => {
+    installProfileDom(t)
+    const account = { ...reportSession('a').data, email: 'a@example.test', avatar_url: '/web/avatar/old.png' }
+    const read = Promise.withResolvers()
+    let writes = 0
+    let id
+    const page = await mountNo9(t, {
+      getSession: async () => ({ data: { ...account } }),
+      getProfile: async ({ saveId }) => {
+        if (!id) return { data: { ...account } }
+        assert.equal(saveId, id)
+        return read.promise
+      },
+      getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+      updateProfile: async ({ saveId }) => {
+        id = saveId
+        writes++
+        throw new Error('lost')
+      },
+    }, '#profile')
+    const input = findNode(page.root, n => n.props?.id === 'profile-name')
+    const file = findNode(page.root, n => n.props?.id === 'profile-avatar')
+    const picture = () => findNode(page.root, n => n.props?.alt === 'Ảnh đại diện hiện tại').props.src
+    if (edit === 'name') input.props['onUpdate:modelValue']('Nháp')
+    else file.props.onChange({ target: { files: [new Blob(['photo'])] } })
+    await settleNo9()
+    const selected = picture()
+    input.parentNode.props.onSubmit({ preventDefault() {} })
+    await settleNo9()
+    assert.ok(id)
+    const retry = () => findNode(page.root, n => n.type === 'button' && n.children[0]?.text === 'Tải lại hồ sơ')
+    retry().props.onClick()
+    await settleNo9()
+    account.name = 'Tên mới'
+    account.avatar_url = '/web/avatar/verified.png'
+    page.win.location.hash = '#profile?id=26'
+    await page.events.hashchange()
+    await settleNo9()
+    const checkDisplay = () => {
+      assert.equal(input.value, edit === 'name' ? 'Nháp' : account.name)
+      if (edit === 'photo') assert.equal(picture(), selected)
+      else assert.match(picture(), /verified\.png$/)
+    }
+    checkDisplay()
+    read.reject(new Error('offline'))
+    await settleNo9()
+    checkDisplay()
+    assert.ok(input.props.disabled && file.props.disabled)
+    assert.ok(!retry().props.disabled)
+    assert.equal(writes, 1)
   })
 }

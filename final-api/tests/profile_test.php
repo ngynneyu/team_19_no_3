@@ -46,123 +46,264 @@ profile_test_assert($actualName === $dbName && strtolower($actualName) !== 'fina
 profile_test_assert(realpath($actualDataDir) !== false && realpath($actualDataDir) === realpath($expectedDataDir), 'Từ chối @@datadir không khớp.');
 profile_test_assert(is_string($actualMarker) && hash_equals($marker, trim($actualMarker)), 'Từ chối DB thiếu marker hoặc marker sai.');
 
-$tempRoot = rtrim(sys_get_temp_dir(), '/\\') . '/crm_profile_test_' . bin2hex(random_bytes(6));
-$avatarDir = $tempRoot . '/avatar';
-mkdir($avatarDir, 0755, true);
-mkdir($tempRoot . '/incoming', 0755, true);
-putenv('CRM_AVATAR_STORAGE_DIR=' . $avatarDir);
-putenv('CRM_AVATAR_TEMP_DIR=' . $tempRoot . '/incoming');
-$_ENV['CRM_AVATAR_STORAGE_DIR'] = $avatarDir;
-$_ENV['CRM_AVATAR_TEMP_DIR'] = $tempRoot . '/incoming';
-$realAvatarDir = realpath($avatarDir);
-$realProductionDir = realpath(dirname(__DIR__) . '/web/avatar');
-profile_test_assert($realAvatarDir !== false && $realProductionDir !== false && $realAvatarDir !== $realProductionDir, 'Thư mục avatar test không được là thư mục thật.');
+profile_test_assert((int) $pdo->query('SELECT @@foreign_key_checks')->fetchColumn() === 1, 'Phải bật FK.');
 
+function profile_expect_error(callable $action, int $status, array $errors): void
+{
+    try {
+        $action();
+    } catch (ApiException $error) {
+        profile_test_assert($error->status === $status && $error->errors === $errors, 'Sai mã hoặc lỗi theo trường.');
+        return;
+    }
+    throw new RuntimeException('Thiếu lỗi mong đợi.');
+}
+
+$requiredName = ['name' => 'Hãy nhập tên hiển thị.'];
+foreach ([null, [], " \t\n", "\u{00A0}", "\u{FEFF}", " \u{200B}\u{FEFF} ", "\0", "\xff"] as $name) {
+    profile_expect_error(fn() => validate_profile_name($name), 422, $requiredName);
+}
+// F17. No3 keeps non-breaking spaces at the edges. Only an actual rename normalizes them.
+$legacy = "\u{00A0}An\u{00A0}";
+foreach ([$legacy, 'Previously shown'] as $before) {
+    $input = ['name' => $before, 'original_name' => $before];
+    profile_test_assert(resolve_profile_update($input, validate_profile_name($before), ['name' => $legacy], true)
+        === $legacy, 'Thay ảnh không được sửa tên trong dòng đã khóa.');
+}
+profile_test_assert(resolve_profile_update(['name' => '  Lan  ', 'original_name' => $legacy],
+    validate_profile_name('  Lan  '), ['name' => $legacy], true) === 'Lan', 'Tên mới phải được chuẩn hóa.');
+profile_expect_error(fn() => resolve_profile_update(['name' => 'An', 'original_name' => 'An'],
+    'An', ['name' => "\u{FEFF}"], true), 422, $requiredName);
+// F21. The wire representation can be 51 characters for a valid 50-character name.
+$storedName = str_repeat('Đ', 45) . "\nMinh";
+$wireName = str_replace("\n", "\r\n", $storedName);
+$wireInput = ['name' => $wireName, 'original_name' => $wireName, 'original_name_json' => json_encode($storedName)];
+$restored = restore_profile_name($wireInput);
+profile_test_assert(validate_profile_name($restored['name']) === $storedName && $restored['original_name'] === $storedName,
+    'Khôi phục LF trước khi kiểm 50 ký tự.');
+$renamed = restore_profile_name(['name' => 'Tên mới'] + $wireInput);
+profile_test_assert($renamed['name'] === 'Tên mới' && $renamed['original_name'] === $storedName, 'Giữ tên đã sửa.');
+foreach (['bad JSON', [], json_encode('Khác')] as $invalid) {
+    profile_expect_error(fn() => restore_profile_name(['original_name_json' => $invalid] + $wireInput),
+        409, ['reason' => 'profile_conflict']);
+}
+$name = str_repeat('Đ', 50);
+profile_test_assert(validate_profile_name(" $name ") === $name, 'Tên tiếng Việt 50 ký tự.');
+profile_expect_error(fn() => validate_profile_name($name . 'ệ'), 422, ['name' => 'Không nhập quá 50 ký tự.']);
+profile_expect_error(fn() => profile_upload_has_file(['error' => [0], 'tmp_name' => ['bad'], 'name' => ['bad.png']]),
+    422, ['avatar' => 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.']);
+profile_expect_error(fn() => validate_avatar_upload(['error' => UPLOAD_ERR_PARTIAL]),
+    422, ['avatar' => 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.']);
+profile_expect_error(fn() => validate_avatar_upload(['error' => UPLOAD_ERR_INI_SIZE]),
+    422, ['avatar' => 'Avatar không vượt quá 2MB.']);
+$_SESSION = ['session_marker' => 'test-marker'];
+profile_expect_error(fn() => require_profile_session_marker(['session_marker' => 'other']),
+    409, ['reason' => 'session_changed']);
+$oldReceipt = ['id' => 'legacy', 'failed' => true, 'queued' => null];
+profile_test_assert(profile_save_status(['name' => 'An', 'avatar_url' => null], 'legacy', $oldReceipt)
+    === ['save_confirmed' => false, 'avatar_cleanup_failed' => true], 'Không xác nhận nhầm lần lưu thiếu dữ liệu cũ.');
+$_SESSION['profile_save'] = $oldReceipt;
+$receipt = ['id' => '01', 'name' => 'An', 'avatar_url' => null, 'failed' => true, 'queued' => null];
+remember_profile_save($receipt, 100);
+remember_profile_save(['id' => '1', 'failed' => false] + $receipt, 101);
+profile_test_assert(find_profile_save('legacy', 101)['failed'], 'Giữ cảnh báo của phiên cũ.');
+profile_test_assert(find_profile_save('01', 101)['failed'] && !find_profile_save('1', 101)['failed'],
+    'Hai mã ở hai tab không dùng chung cảnh báo.');
+profile_test_assert(find_profile_save(['01'], 101) === null && find_profile_save('unknown', 101) === null,
+    'Mã không hợp lệ hoặc không tồn tại.');
+profile_test_assert(find_profile_save('01', 100 + PROFILE_SAVE_TTL) === null
+    && find_profile_save('1', 100 + PROFILE_SAVE_TTL) !== null, 'Hết hạn riêng từng lần lưu.');
+for ($i = 0; $i <= PROFILE_SAVE_LIMIT; ++$i) {
+    remember_profile_save(['id' => "save-$i"] + $receipt, 2000);
+}
+profile_test_assert(find_profile_save('save-0', 2000) === null && find_profile_save('save-1', 2000) !== null,
+    'Chỉ giữ các lần lưu gần nhất.');
+echo "OK Name, upload errors and session marker\n";
+
+$secret = ' A1' . bin2hex(random_bytes(5)) . ' ';
+$hash = password_hash($secret, PASSWORD_DEFAULT);
+$required = [
+    'current_password' => 'Hãy nhập mật khẩu hiện tại.',
+    'new_password' => 'Hãy nhập mật khẩu mới.',
+    'password_confirm' => 'Hãy nhập lại mật khẩu mới.',
+];
+foreach ([[], array_fill_keys(array_keys($required), ''), array_fill_keys(array_keys($required), [])] as $input) {
+    profile_expect_error(fn() => validate_profile_password($input, $hash), 422, $required);
+}
+$checkPassword = static fn($now, $next, $again) => validate_profile_password([
+    'current_password' => $now, 'new_password' => $next, 'password_confirm' => $again,
+], $hash);
+profile_expect_error(fn() => $checkPassword($secret, $secret, $secret),
+    422, ['new_password' => 'Mật khẩu mới phải khác mật khẩu hiện tại.']);
+profile_expect_error(fn() => $checkPassword(trim($secret), 'Valid123', 'Valid123'),
+    422, ['current_password' => 'Mật khẩu hiện tại không đúng.']);
+profile_expect_error(fn() => $checkPassword($secret, 'Valid123', 'Valid124'),
+    422, ['password_confirm' => 'Mật khẩu nhập lại không khớp.']);
+foreach ([7, 8, 32, 33] as $length) {
+    $next = 'A1' . str_repeat('ệ', $length - 2);
+    if ($length === 7 || $length === 33) {
+        profile_expect_error(fn() => $checkPassword($secret, $next, $next),
+            422, ['new_password' => 'Mật khẩu từ 8 đến 32 ký tự.']);
+    } else {
+        profile_test_assert($checkPassword($secret, $next, $next) === $next, 'Sai độ dài mật khẩu Unicode.');
+    }
+}
+foreach (['12345678', 'abcdefgh'] as $next) {
+    profile_expect_error(fn() => $checkPassword($secret, $next, $next),
+        422, ['new_password' => 'Mật khẩu phải có cả chữ và số.']);
+}
+$unicode = str_repeat('Đ', 7) . '1';
+profile_test_assert($checkPassword($secret, $unicode, $unicode) === $unicode, 'Mật khẩu có chữ tiếng Việt và số.');
+echo "OK Password validation\n";
+
+// Use a new fixture, never rewrite a pre-existing account. HTTP rollback and file
+// cleanup are tested through the actual upload endpoint in tests/no46.cjs.
 $model = new ProfileModel($pdo);
-$user = null;
+$model->beginTransaction();
 try {
-    $user = $pdo->query('SELECT id, avatar, session_version FROM users WHERE status = 1 ORDER BY id LIMIT 1')->fetch();
-    profile_test_assert(is_array($user), 'DB thử cần ít nhất một user đang hoạt động.');
-    $userId = (int) $user['id'];
-
-    $safeFields = profile_allowed_input([
-        'name' => '  An  ', 'remove_avatar' => true, 'email' => 'ignored@example.test',
-        'id' => 999, 'user_id' => 999, 'role' => 'admin', 'status' => 2,
-    ]);
-    profile_test_assert($safeFields === ['name' => 'An', 'remove_avatar' => true], 'Field nhạy cảm phải bị bỏ qua.');
-    try {
-        profile_upload_has_file(['error' => [0], 'tmp_name' => ['bad'], 'name' => ['bad.png']]);
-        profile_test_assert(false, 'Avatar dạng mảng phải bị từ chối.');
-    } catch (ApiException $error) {
-        profile_test_assert($error->status === 422, 'Avatar dạng mảng phải trả HTTP 422.');
-    }
-
-    $_SESSION = ['session_marker' => 'profile-test-marker'];
-    try {
-        require_profile_session_marker(['session_marker' => 'stale-marker']);
-        profile_test_assert(false, 'Marker sai phải bị từ chối.');
-    } catch (ApiException $error) {
-        profile_test_assert($error->status === 409 && ($error->errors['reason'] ?? '') === 'session_changed', 'Marker sai phải trả 409 session_changed.');
-    }
-
-    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/S2cAAAAASUVORK5CYII=', true);
-    profile_test_assert(is_string($png) && file_put_contents($tempRoot . '/incoming/input.png', $png) !== false, 'Không tạo được ảnh thử trong temp.');
-    $validated = validate_avatar_upload([
-        'error' => UPLOAD_ERR_OK, 'tmp_name' => $tempRoot . '/incoming/input.png', 'name' => 'input.png',
-    ], false);
-    $stored = commit_avatar_from_validated($validated, false);
-    profile_test_assert(is_file($avatarDir . '/' . $stored), 'Không ghi được ảnh vào CRM_AVATAR_STORAGE_DIR temp.');
-    profile_test_assert(delete_avatar_file($stored) && !file_exists($avatarDir . '/' . $stored), 'Không xóa được ảnh thử.');
-
-    $rollbackAvatar = commit_avatar_from_validated($validated, false);
-    $pdo->exec("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@sql_mode, ''), 'STRICT_ALL_TABLES')");
-    $avatarColumnQuery = $pdo->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'avatar'");
-    $avatarColumnLimit = (int) $avatarColumnQuery->fetchColumn();
-    profile_test_assert($avatarColumnLimit > 0, 'Không đọc được giới hạn cột users.avatar.');
-    $tooLongAvatar = str_repeat('x', max(300, $avatarColumnLimit + 1));
-    $model->beginTransaction();
-    try {
-        $model->updateProfile($userId, 'Profile test', $tooLongAvatar);
-        profile_test_assert(false, 'DB phải từ chối avatar vượt giới hạn cột.');
-    } catch (PDOException $error) {
-        $model->rollBack();
-        delete_avatar_file($rollbackAvatar);
-        profile_test_assert(!file_exists($avatarDir . '/' . $rollbackAvatar), 'DB rollback phải xóa ảnh mới đã ghi.');
-    }
-    profile_test_assert(!$model->isAvatarReferencedByAnotherUser('', $userId), 'Ảnh mặc định rỗng không được xem là ảnh chia sẻ.');
-
-    $sharedAvatar = 'profile_shared_' . bin2hex(random_bytes(5)) . '.png';
-    $uniqueEmail = 'profile_test_' . bin2hex(random_bytes(5)) . '@example.test';
-    file_put_contents($avatarDir . '/' . $sharedAvatar, $png);
-    $requiredColumns = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND IS_NULLABLE = 'NO' AND COLUMN_DEFAULT IS NULL AND EXTRA NOT LIKE '%auto_increment%'")->fetchAll(PDO::FETCH_COLUMN);
-    $peerInsertColumns = ['email', 'password', 'name', 'avatar', 'status'];
-    profile_test_assert(array_diff($requiredColumns, $peerInsertColumns) === [], 'INSERT peer thiếu cột NOT NULL không có DEFAULT theo schema thử.');
-    $model->beginTransaction();
-    try {
-        $model->updateProfile($userId, 'Profile test', $sharedAvatar);
-        $insert = $pdo->prepare('INSERT INTO users (email, password, name, avatar, status) VALUES (:email, :password, :name, :avatar, 1)');
-        $insert->execute([
-            'email' => $uniqueEmail, 'password' => password_hash('ProfileTest123', PASSWORD_DEFAULT),
-            'name' => 'Profile peer', 'avatar' => $sharedAvatar,
-        ]);
-        profile_test_assert($model->isAvatarReferencedByAnotherUser($sharedAvatar, $userId), 'Phải nhận biết ảnh còn được user khác tham chiếu.');
-        $model->updateProfile($userId, 'Profile test', '');
-        if (!$model->isAvatarReferencedByAnotherUser($sharedAvatar, $userId)) delete_avatar_file($sharedAvatar);
-        profile_test_assert(is_file($avatarDir . '/' . $sharedAvatar), 'Phải giữ file khi user khác còn tham chiếu.');
-        $deletePeer = $pdo->prepare('DELETE FROM users WHERE email = :email');
-        $deletePeer->execute(['email' => $uniqueEmail]);
-        profile_test_assert(!$model->isAvatarReferencedByAnotherUser($sharedAvatar, $userId), 'Ảnh phải hết tham chiếu sau khi bỏ user còn lại.');
-        if (!$model->isAvatarReferencedByAnotherUser($sharedAvatar, $userId)) delete_avatar_file($sharedAvatar);
-        profile_test_assert(!file_exists($avatarDir . '/' . $sharedAvatar), 'Phải xóa ảnh cũ khi không còn tham chiếu.');
-
-        $initialVersion = (int) $user['session_version'];
-        $model->updateProfile($userId, 'Profile test', (string) ($user['avatar'] ?? ''));
-        profile_test_assert($model->findById($userId)['name'] === 'Profile test', 'Cập nhật tên trong transaction thất bại.');
-        $version = $model->updatePassword($userId, password_hash('ProfileTest123', PASSWORD_DEFAULT));
-        profile_test_assert($version === $initialVersion + 1, 'Không tăng session_version.');
-        $model->rollBack();
-    } catch (Throwable $error) {
-        $model->rollBack();
-        throw $error;
-    }
-    profile_test_assert(validate_profile_name('  An  ') === 'An', 'Chuẩn hóa tên thất bại.');
-    profile_test_assert(validate_profile_password([
-        'current_password' => 'Current123', 'new_password' => 'NewPassword123',
-        'password_confirm' => 'NewPassword123',
-    ], password_hash('Current123', PASSWORD_DEFAULT)) === 'NewPassword123', 'Kiểm tra mật khẩu thất bại.');
-    profile_test_assert(!$model->isAvatarReferencedByAnotherUser('', $userId), 'Ảnh mặc định rỗng không được xem là ảnh chia sẻ.');
-    echo "OK: profile model, upload/delete, rollback cleanup, avatar reference, ignored fields và session marker trên DB thử đã xác minh.\n";
+    $email = 'no46-' . bin2hex(random_bytes(8)) . '@example.test';
+    $stmt = $pdo->prepare("INSERT INTO users (email, name, password, status, avatar) VALUES (?, 'An', ?, 1, '')");
+    $stmt->execute([$email, $hash]);
+    $id = (int) $pdo->lastInsertId();
+    profile_test_assert($model->lockActiveUser($id, 0) !== null, 'Không khóa được User hoạt động.');
+    $model->updateProfile($id, 'An', '');
+    $version = $model->updatePassword($id, password_hash('Valid123', PASSWORD_DEFAULT));
+    profile_test_assert($version === 1 && $model->lockActiveUser($id, 0) === null, 'Phiên cũ còn ghi được.');
+    $stmt = $pdo->prepare('UPDATE users SET status = 2 WHERE id = ?');
+    $stmt->execute([$id]);
+    profile_test_assert($model->lockActiveUser($id, $version) === null, 'User khóa còn ghi được.');
+    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+    profile_test_assert($model->lockActiveUser($id, $version) === null, 'User đã xóa còn ghi được.');
 } finally {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
+    $model->rollBack();
+}
+$stmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email = ?');
+$stmt->execute([$email]);
+profile_test_assert((int) $stmt->fetchColumn() === 0, 'Chưa dọn dữ liệu thử.');
+echo "OK Locked row, no-op save, session version and cleanup\n";
+
+// Never reuse the caller's storage or scan its pending queue. Only unlink known
+// fixtures under a fresh directory owned by this CLI process, even on failure.
+$root = rtrim(sys_get_temp_dir(), '/\\') . '/no46-' . bin2hex(random_bytes(12));
+profile_test_assert(mkdir($root, 0700), 'Không tạo được thư mục thử riêng.');
+$storage = $root . '/avatars';
+$temp = $root . '/incoming';
+$filename = 'av_' . bin2hex(random_bytes(16)) . '.png';
+$path = $storage . '/' . $filename;
+$queue = $temp . '/cleanup-' . hash('sha256', $storage);
+$markerPath = $queue . '/' . $filename . '.pending';
+$oldMarker = $queue . '/av_old.png.pending';
+try {
+    profile_test_assert(mkdir($storage, 0700) && mkdir($temp, 0700), 'Thiếu thư mục thử.');
+    profile_test_assert(putenv('CRM_AVATAR_STORAGE_DIR=' . $storage) && putenv('CRM_AVATAR_TEMP_DIR=' . $temp)
+        && avatar_storage_dir() === $storage && profile_cleanup_dir() === $queue, 'Sai thư mục thử.');
+    $failing = new class($pdo) extends ProfileModel {
+        public function isAvatarReferenced(string $avatar): bool
+        {
+            throw new PDOException('temporary failure');
+        }
+    };
+    profile_test_assert(file_put_contents($path, 'fixture', LOCK_EX) !== false, 'Thiếu tệp thử.');
+    profile_test_assert(cleanup_profile_avatar($failing, $filename) === ProfileAvatarCleanup::Queued
+        && is_file($markerPath) && is_file($path), 'Phải hoãn xóa khi truy vấn lỗi.');
+    $model->beginTransaction();
+    $pdo->prepare("INSERT INTO users (email, name, password, status, avatar) VALUES (?, 'An', ?, 1, ?)")
+        ->execute([$email, $hash, $filename]);
+    retry_profile_avatar_cleanup($model);
+    profile_test_assert(is_file($path) && !file_exists($markerPath), 'Đã xóa ảnh được dùng lại.');
+    $model->rollBack();
+    profile_test_assert(cleanup_profile_avatar($failing, $filename) === ProfileAvatarCleanup::Queued, 'Không lên lịch dọn ảnh.');
+    retry_profile_avatar_cleanup($model);
+    profile_test_assert(!file_exists($path) && !file_exists($markerPath), 'Chưa dọn sau khi truy vấn hoạt động.');
+    echo "OK Deferred cleanup, transient read failure and reference recheck\n";
+
+    // The upload was moved, then UPDATE and rollback both failed. The connection
+    // must not be trusted to decide whether the new file is safe to delete.
+    $broken = new class($pdo) extends ProfileModel {
+        public int $rollbacks = 0;
+        public int $reads = 0;
+
+        public function rollBack(): void
+        {
+            ++$this->rollbacks;
+            throw new PDOException('rollback failed');
+        }
+
+        public function isAvatarReferenced(string $avatar): bool
+        {
+            ++$this->reads;
+            return false;
+        }
+    };
+    $writeError = new PDOException('update failed');
+    foreach ([false, true] as $referenced) {
+        profile_test_assert(touch($path), 'Thiếu ảnh mới sau lỗi ghi.');
+        try {
+            abort_profile_update($broken, $filename, $writeError);
+        } catch (Throwable $caught) {
+            profile_test_assert($caught === $writeError, 'Rollback đã che lỗi ghi ban đầu.');
+        }
+        profile_test_assert($broken->reads === 0 && is_file($path) && is_file($markerPath),
+            'Phải giữ ảnh và lên lịch kiểm tra lại sau lỗi kép.');
+        $model->beginTransaction();
+        if ($referenced) {
+            $pdo->prepare("INSERT INTO users (email, name, password, status, avatar) VALUES (?, 'An', ?, 1, ?)")
+                ->execute([$email, $hash, $filename]);
+        }
+        retry_profile_avatar_cleanup($model);
+        profile_test_assert(is_file($path) === $referenced && !file_exists($markerPath),
+            'Phải đối chiếu DB trước khi dọn ảnh sau lỗi kép.');
+        $model->rollBack();
     }
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($tempRoot, FilesystemIterator::SKIP_DOTS),
-        RecursiveIteratorIterator::CHILD_FIRST
-    );
-    foreach ($iterator as $path) {
-        if ($path->isDir()) rmdir($path->getPathname());
-        else unlink($path->getPathname());
+    profile_test_assert($broken->rollbacks === 2, 'Thiếu lần thử rollback.');
+    echo "OK F27 preserves original error and retries both avatar outcomes after rollback failure\n";
+
+    // A regular file occupying the queue path makes mkdir fail on all platforms.
+    profile_test_assert(rmdir($queue) && touch($queue) && touch($path), 'Không tạo được lỗi thư mục.');
+    try {
+        abort_profile_update($broken, $filename, $writeError);
+    } catch (Throwable $caught) {
+        profile_test_assert($caught === $writeError && is_file($path) && !file_exists($markerPath)
+            && $broken->rollbacks === 3 && $broken->reads === 0, 'Lỗi tạo dấu đã làm mất ảnh hoặc che lỗi ghi.');
     }
-    if (is_dir($tempRoot)) rmdir($tempRoot);
+    profile_test_assert(cleanup_profile_avatar($failing, $filename) === ProfileAvatarCleanup::Failed
+        && !file_exists($markerPath) && is_file($path), 'Báo nhầm đã lên lịch.');
+    profile_test_assert(unlink($queue) && cleanup_profile_avatar($model, $filename) === ProfileAvatarCleanup::Done
+        && !file_exists($path), 'Không dọn được tệp sau khôi phục.');
+    echo "OK Unable to queue is distinct from pending and done\n";
+
+    // A lost COMMIT acknowledgement may be followed by a failing rollback.
+    // Keep the original exception and never query that connection for ownership.
+    $commitError = new PDOException('commit unknown');
+    foreach ([
+        ['', 'av_old.png', []],                         // name only
+        [$filename, '', [$markerPath]],               // first avatar
+        [$filename, 'av_old.png', [$markerPath, $oldMarker]],
+    ] as [$new, $old, $expected]) {
+        try {
+            abort_profile_update($broken, $new, $commitError, $old);
+        } catch (Throwable $caught) {
+            profile_test_assert($caught === $commitError && $broken->reads === 0, 'Mất lỗi COMMIT hoặc đọc lại kết nối lỗi.');
+        }
+        $markers = array_map('basename', glob($queue . '/*.pending'));
+        $expected = array_map('basename', $expected);
+        sort($markers);
+        sort($expected);
+        profile_test_assert($markers === $expected, 'Sai danh sách ảnh cần đối chiếu sau COMMIT.');
+        retry_profile_avatar_cleanup($model);
+        profile_test_assert(glob($queue . '/*.pending') === [], 'Chưa gỡ dấu khi tệp đã biến mất.');
+    }
+    echo "OK F29 unknown commit with rollback failure, name only, first avatar and replacement\n";
+} finally {
+    $model->rollBack();
+    foreach ([$markerPath, $oldMarker, $path, $queue] as $fixture) {
+        if (is_file($fixture)) {
+            unlink($fixture);
+        }
+    }
+    foreach ([$queue, $temp, $storage, $root] as $dir) {
+        if (is_dir($dir)) {
+            rmdir($dir);
+        }
+    }
 }

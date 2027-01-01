@@ -53,6 +53,19 @@ function avatar_too_large_error(): ApiException
     ]);
 }
 
+function read_avatar_request(): array
+{
+    $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
+    if ($contentType === 'application/json') {
+        return [read_json_body(), null];
+    }
+    if ($contentType === 'multipart/form-data' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && $_POST === [] && $_FILES === []) {
+        throw avatar_too_large_error();
+    }
+    $file = isset($_FILES['avatar']) && is_array($_FILES['avatar']) ? $_FILES['avatar'] : null;
+    return [$_POST, $file];
+}
+
 function validate_avatar_upload(array $file, bool $checkUploadedFile = true): array
 {
     $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);

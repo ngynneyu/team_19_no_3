@@ -12,18 +12,28 @@ function validate_profile_password(array $input, string $currentHash): string
     $password = $input['new_password'] ?? null;
     $confirm = $input['password_confirm'] ?? null;
     $errors = [];
-    if (!is_string($current) || !password_verify($current, $currentHash)) {
+    if (!is_string($current) || $current === '') {
+        $errors['current_password'] = 'Hãy nhập mật khẩu hiện tại.';
+    } elseif (str_contains($current, "\0") || !password_verify($current, $currentHash)) {
         $errors['current_password'] = 'Mật khẩu hiện tại không đúng.';
     }
-    if (!is_string($password) || !mb_check_encoding($password, 'UTF-8') || str_contains($password, "\0")) {
-        $errors['new_password'] = 'Hãy nhập mật khẩu mới hợp lệ.';
+
+    if (!is_string($password) || $password === '' || !mb_check_encoding($password, 'UTF-8') || str_contains($password, "\0")) {
+        $errors['new_password'] = 'Hãy nhập mật khẩu mới.';
     } else {
         $length = mb_strlen($password, 'UTF-8');
-        if ($length < 8 || $length > 32 || preg_match('/[A-Za-z]/', $password) !== 1 || preg_match('/[0-9]/', $password) !== 1) {
-            $errors['new_password'] = 'Mật khẩu mới phải có 8–32 ký tự, gồm chữ và số.';
+        if ($length < 8 || $length > 32) {
+            $errors['new_password'] = 'Mật khẩu từ 8 đến 32 ký tự.';
+        } elseif (preg_match('/\p{L}/u', $password) !== 1 || preg_match('/\p{Nd}/u', $password) !== 1) {
+            $errors['new_password'] = 'Mật khẩu phải có cả chữ và số.';
+        } elseif (!isset($errors['current_password']) && password_verify($password, $currentHash)) {
+            $errors['new_password'] = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
         }
     }
-    if (!is_string($confirm) || !is_string($password) || !hash_equals($password, $confirm)) {
+
+    if (!is_string($confirm) || $confirm === '') {
+        $errors['password_confirm'] = 'Hãy nhập lại mật khẩu mới.';
+    } elseif (!is_string($password) || !hash_equals($password, $confirm)) {
         $errors['password_confirm'] = 'Mật khẩu nhập lại không khớp.';
     }
     if ($errors !== []) {
@@ -45,24 +55,25 @@ class ProfilePasswordController
         require_csrf_token();
         $input = read_json_body();
         require_profile_session_marker($input);
-        $user = $this->model->findById((int) $auth['id']);
-        if ($user === null || (int) $user['status'] !== 1) {
-            throw new ApiException(401, 'Vui lòng đăng nhập lại.');
-        }
-        $password = validate_profile_password($input, (string) $user['password']);
         $this->model->beginTransaction();
         try {
-            $version = $this->model->updatePassword((int) $auth['id'], password_hash($password, PASSWORD_DEFAULT));
+            $user = require_locked_profile($this->model, $auth);
+            $password = validate_profile_password($input, (string) $user['password']);
+            // No5 limits characters. A 32-character UTF-8 password can exceed bcrypt's byte limit.
+            $passwordHash = password_hash($password, PASSWORD_ARGON2ID);
+            $version = $this->model->updatePassword((int) $auth['id'], $passwordHash);
             $this->model->commit();
         } catch (Throwable $error) {
             $this->model->rollBack();
             throw $error;
         }
         if (!session_regenerate_id(true)) {
-            error_log('[profile-password] Password changed but session ID regeneration failed; current session version was refreshed.');
+            // Never carry the new version over to the old session ID.
+            destroy_app_session();
+            throw new ApiException(403, 'Đã đổi mật khẩu. Vui lòng đăng nhập lại.', ['reason' => 'session_required']);
         }
         $_SESSION['user']['session_version'] = $version;
-        json_response(true, 'Đã đổi mật khẩu. Phiên hiện tại vẫn hoạt động.', [
+        json_response(true, 'Đã đổi mật khẩu.', [
             'session_version' => $version,
             'session_marker' => (string) $_SESSION['session_marker'],
         ]);

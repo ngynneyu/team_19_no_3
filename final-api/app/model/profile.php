@@ -7,18 +7,13 @@ class ProfileModel
     {
     }
 
-    public function findById(int $id): ?array
+    public function lockActiveUser(int $id, int $sessionVersion): ?array
     {
-        $stmt = $this->db->prepare('SELECT id, email, password, name, avatar, status, session_version FROM users WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
-    }
-
-    public function findByIdForUpdate(int $id): ?array
-    {
-        $stmt = $this->db->prepare('SELECT id, email, password, name, avatar, status, session_version FROM users WHERE id = :id LIMIT 1 FOR UPDATE');
-        $stmt->execute(['id' => $id]);
+        $stmt = $this->db->prepare(
+            'SELECT name, avatar, password FROM users
+             WHERE id = :id AND status = 1 AND session_version = :version FOR UPDATE'
+        );
+        $stmt->execute(['id' => $id, 'version' => $sessionVersion]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
@@ -27,12 +22,7 @@ class ProfileModel
     {
         $stmt = $this->db->prepare('UPDATE users SET name = :name, avatar = :avatar WHERE id = :id AND status = 1');
         $stmt->execute(['name' => $name, 'avatar' => $avatar, 'id' => $id]);
-        if ($stmt->rowCount() === 0) {
-            $current = $this->findById($id);
-            if ($current === null || (int) $current['status'] !== 1) {
-                throw new ApiException(401, 'Vui lòng đăng nhập lại.');
-            }
-        }
+        // The active row is already locked. An unchanged name and avatar affect zero rows.
     }
 
     public function updatePassword(int $id, string $passwordHash): int
@@ -40,20 +30,20 @@ class ProfileModel
         $stmt = $this->db->prepare('UPDATE users SET password = :password, session_version = session_version + 1 WHERE id = :id AND status = 1');
         $stmt->execute(['password' => $passwordHash, 'id' => $id]);
         if ($stmt->rowCount() !== 1) {
-            throw new ApiException(401, 'Vui lòng đăng nhập lại.');
+            throw new ApiException(403, 'Vui lòng đăng nhập lại.', ['reason' => 'session_required']);
         }
         $stmt = $this->db->prepare('SELECT session_version FROM users WHERE id = :id');
         $stmt->execute(['id' => $id]);
         return (int) $stmt->fetchColumn();
     }
 
-    public function isAvatarReferencedByAnotherUser(string $avatar, int $userId): bool
+    public function isAvatarReferenced(string $avatar): bool
     {
         if ($avatar === '') {
             return false;
         }
-        $stmt = $this->db->prepare('SELECT 1 FROM users WHERE avatar = :avatar AND id <> :id LIMIT 1');
-        $stmt->execute(['avatar' => $avatar, 'id' => $userId]);
+        $stmt = $this->db->prepare('SELECT 1 FROM users WHERE avatar = :avatar LIMIT 1');
+        $stmt->execute(['avatar' => $avatar]);
         return $stmt->fetchColumn() !== false;
     }
 
@@ -64,7 +54,9 @@ class ProfileModel
 
     public function commit(): void
     {
-        $this->db->commit();
+        if (!$this->db->commit()) {
+            throw new PDOException('Profile transaction commit failed.');
+        }
     }
 
     public function rollBack(): void
