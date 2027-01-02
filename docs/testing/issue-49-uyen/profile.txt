@@ -1,0 +1,115 @@
+CLI and PHP verified, rejected mismatched DB, FK enabled 10.4.32-MariaDB
+OK Name, upload errors and session marker
+OK Password validation
+OK Locked row, no-op save, session version and cleanup
+OK Deferred cleanup, transient read failure and reference recheck
+OK F27 preserves original error and retries both avatar outcomes after rollback failure
+OK Unable to queue is distinct from pending and done
+OK F29 unknown commit with rollback failure, name only, first avatar and replacement
+OK CLI keeps inherited avatars and markers, removes own fixtures
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 61 modules transformed.
+
+(!) outDir C:\Users\THINKB~1\AppData\Local\Temp\no46-kl4AUT\vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/orders.html                                                       0.34 kB │ gzip:  0.26 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/index.html                                                        0.59 kB │ gzip:  0.38 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2    8.35 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2    21.72 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2        27.34 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/assets/index-DCk3ic8j.css                                        51.18 kB │ gzip: 11.87 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no46-kl4AUT/vue/assets/index-DNfMdIq0.js                                        223.32 kB │ gzip: 70.35 kB
+
+✓ built in 951ms
+http://127.0.0.1:5173/ http://127.0.0.1:8000/app/controller
+Chromium 161.0.8219.4
+PASS 1 Guest, all three endpoints
+PASS 2 Two No3 → No4 activations, same customer code
+PASS 3 Admin menu and wrong_role on all three endpoints
+PASS 4 No2 issued a working password via local mailbox
+PASS 5 User header, menu and read-only email
+PASS 6 Owner, protected fields, unchanged save, CSRF and stale markers
+PASS 7 Invalid name length 0
+PASS 8 Invalid name length 3
+PASS 9 Invalid name length 51
+PASS 10 Vietnamese name 50, trimmed and persisted
+PASS 11 Display name rendered as text
+PASS 12 Avatar exactly 2 MiB, ignored remove_avatar, header after refresh
+PASS 13 Rejected file avatar.png (2097153)
+PASS 14 Rejected file mismatch.jpg (1596)
+PASS 15 Rejected file extension.txt (1596)
+PASS 16 Real SQL error after file creation, no orphan, old row and file retained
+PASS 17 Two replacements preserve shared avatar and remove only unreferenced file
+PASS 18 375px viewport, no horizontal overflow, correct persisted avatar
+PASS 19 422 password all empty, unchanged hash and session
+PASS 20 422 password current empty, unchanged hash and session
+PASS 21 422 password new empty, unchanged hash and session
+PASS 22 422 password confirmation empty, unchanged hash and session
+PASS 23 422 password wrong current, unchanged hash and session
+PASS 24 422 password length 7, unchanged hash and session
+PASS 25 422 password length 33, unchanged hash and session
+PASS 26 422 password no letter, unchanged hash and session
+PASS 27 422 password no digit, unchanged hash and session
+PASS 28 422 password identical, unchanged hash and session
+PASS 29 422 password mismatch, unchanged hash and session
+PASS 30 No2 password to length 8, session rotated, other login revoked, current retained
+PASS 31 Password unknown COMMIT after commit: one POST, safe UI, SQL and login agree
+PASS 32 Password unknown COMMIT rollback: one POST, safe UI, SQL and login agree
+PASS 33 Two PHP servers overlap on shared row lock: one success, one stale session, version +1
+PASS 34 Logout denies all endpoints, previous login rejected, lengths 8 and 32 work
+PASS 35 Failed GET hides forms, retry succeeds
+PASS 36 Slow CSRF and POST lock the form, normalized name matches DB, avatar kept
+PASS 37 Lock with open form, session_required, unchanged SQL
+PASS 38 Switch user in second tab during pending response, no stale form or success, admins unchanged
+PASS 39 Accepted jpg and preserved other account avatar
+PASS 40 Accepted jpeg and preserved other account avatar
+PASS 41 Accepted gif and preserved other account avatar
+PASS 42 Invisible name rejected, legacy blank profile can be corrected
+PASS 43 Focus syncs both header and pristine form, subsequent avatar upload keeps new name
+PASS 44 Concurrent rename merged for photo only, conflicting edits return 409 before moving file
+PASS 45 Windows file lock after commit, queued cleanup succeeds after unlock
+PASS 46 Vietnamese letters and a digit accepted, fresh login works
+PASS 47 Delayed save during focus verification without storage events, switched user without navigation
+PASS 48 Two concurrent avatar changes, stale replacement stopped before file creation
+PASS 49 Lost response after commit, explicit GET reconciles without another write
+PASS 50 F01 Unicode length 32 stored with Argon2id, version incremented, new login succeeds
+PASS 51 F02 lost POST and failed GET preserve name, file and preview until explicit save
+PASS 52 F03 Back to Profile completes before the stalled Home response
+PASS 53 F04 focus during CSRF gives feedback and preserves draft, only explicit resubmit writes
+PASS 54 F05 valid external rename clears stale 422 and field accessibility state
+PASS 55 F07 failed queue creation reports manual cleanup without masking successful update
+PASS 56 F10 reject non-file avatar values before writing, keep existing image for blank inputs
+PASS 57 F11 pending receipt follows actual cleanup after a lost response and unlock
+PASS 58 F11 manual cleanup warning survives a lost POST only for the matching receipt
+PASS 59 F12 external rename replaces invisible legacy name without a false draft conflict
+PASS 60 F13 interrupted reconciliation explains locked fields and retries without losing the draft
+PASS 61 F08 late session snapshot cannot revert saved name or avatar on the header
+PASS 62 F15 receipts compare the committed name and avatar independently with the current row
+PASS 63 F14 late initial GET cannot restore a deleted image or an obsolete name
+PASS 64 F16 My Profile with only a changed hash refreshes header, name and avatar together
+PASS 65 F14 late POST reconciles through GET, keeps draft and never overwrites a newer session
+PASS 66 F15 superseded lost POST retains selected file and F11 cleanup warning until explicit reload
+PASS 67 F17 real No3 name unchanged after avatar-only save and reload, explicit rename normalized
+PASS 68 F18 older POST arrives before pending newer session, preserves draft and current header
+PASS 69 F19 same-login tab save preserves the lost POST cleanup warning only for its own receipt
+PASS 70 F20 a newer session during reconciliation wins, no false success or lost preview
+PASS 71 F21 LF, CRLF and CR survive avatar-only saves and permit a real rename
+PASS 72 F21 a concurrent change from LF to CRLF still conflicts and preserves the draft
+PASS 73 F22 PHP reads the session after the confirmation GET, no stale success or deleted avatar
+PASS 74 F23 focus after 409 updates a clean avatar and preserves a selected file and draft
+Draft matrix 62 / 62 clears 22
+Intermediate avatars checked 8
+PASS 75 F29 unknown COMMIT: committed, rolled back and shared avatar reconciled on next GET
+PASS 76 F30 Vue name rolled back
+PASS 77 F30 Vue name committed
+PASS 78 F30 Vue photo rolled back
+PASS 79 F30 Vue photo committed
+PASS 80 F30 Vue both rolled back
+PASS 81 F30 Vue both committed
+81 groups passed
+Removed private DB, temporary build, API and sessions
+finished exit=0

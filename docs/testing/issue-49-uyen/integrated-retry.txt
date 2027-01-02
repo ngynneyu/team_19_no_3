@@ -1,0 +1,64 @@
+DB loopback 127.0.0.1 33550
+CLI mysql.exe  Ver 15.1 Distrib 10.4.32-MariaDB, for Win64 (AMD64), source revision c4143f909528e3fab0677a28631d10389354c491 v26.14.0
+APP main bd5b78ae7b7787cb6b8057ff044834c1e3639c70 94 sha256 3b3e57ee8eddb5cf9aea2bce7f6bc0c1097b0584b524d0a0585beb2a89519d39 http://127.0.0.1:18550/app/controller/ http://127.0.0.1:18560/main/
+PHP servers 2 8.6.0
+EMPTY, wrong marker rejected crm50_repeat	10.4.32-MariaDB	utf8mb4	utf8mb4_unicode_ci	+07:00	2027-01-02 20:01:57	2027-01-02	1	STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+SOURCE 01_admins_users OK
+SOURCE 02_customers OK
+SOURCE tests/02_customers.test 3	2	1	3	0
+SOURCE 03_orders_activities OK
+SOURCE tests/03_orders_activities.test PASS	6	1	5	1	15
+SOURCE tests/04_integration.test PASS	12	5	14	8
+SEED crm50_repeat 1	4	48	96	48
+EMPTY, wrong marker rejected crm50_app	10.4.32-MariaDB	utf8mb4	utf8mb4_unicode_ci	+07:00	2027-01-02 20:02:02	2027-01-02	1	STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+SOURCE 01_admins_users OK
+SOURCE 02_customers OK
+SOURCE tests/02_customers.test 3	2	1	3	0
+SOURCE 03_orders_activities OK
+SOURCE tests/03_orders_activities.test PASS	6	1	5	1	15
+SOURCE tests/04_integration.test PASS	12	5	14	8
+SEED crm50_app 1	4	48	96	48
+BUILD main Vue 3.5.47 node skipped build OK
+Chromium 161.0.8219.4 Playwright 1.66.1
+T4 version defaults: users 4/4, orders 96/96
+SCHEMA 57 columns; 5 PK, 7 UNIQUE, 5 FK, users 1/1/0/2
+ANOMALIES 0	0	0 / 0	0 / 0	0 / 0 / 0 / 0
+CONSTRAINTS 19 expected errors; NULL x3 allowed by DB, cascade 1/0/1, boundaries OK
+PASS 1 T2 + schema + constraints
+SKIP migration from dd2751b (add --upgrade)
+PARAMS 13 invalid refused, U1 -> U2 same session
+PASS 2 parameters + comparator negative control
+COVERAGE main=No11+No14+Home
+PASS 3 U1 (uid=1) 2026-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 1@8.3,3@8.3,5@8.3,7@8.3,9@8.3
+PASS 4 U1 monthly and KH00001 1 1
+PASS 5 U2 (uid=2) 2026-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 25@8.3,27@8.3,29@8.3,31@8.3,33@8.3
+PASS 6 U2 monthly and KH00001 25 49
+PASS 7 24m (uid=1) 2025-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 1@8.3,3@8.3,5@8.3,7@8.3,9@8.3
+PASS 8 equal (uid=2) 2027-01..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 3 780000 330000 260000 5400000 24 16 16 top 47@100
+USER A 5
+USER B 6
+PASS 9 A1 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 200000 50000 200000 150000 1 0 0 top 49@100
+PASS 10 A2 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 500000 350000 250000 150000 1 0 0 top 49@100
+USER A2x 7
+PASS 11 A2x (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 350000 250000 230000 2 0 0 top 51@100
+PASS 12 A2x-paid (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 500000 250000 80000 1 0 0 top 51@100
+PASS 13 A2x-restored (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 350000 250000 230000 2 0 0 top 51@100
+PASS 14 A Home -> No14 -> Home -> No13 -> Home -> No14 -> Home, same document, debt 150000 -> 0, revenue 500000
+PASS 15 A3 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 500000 500000 250000 0 0 0 0 top 49@100
+PASS 16 A1..3 other owner unchanged 6
+PASS 17 B1 (uid=6) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 240000 40000 240000 200000 1 0 0 top 50@100
+PASS 18 B2 (uid=6) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 400000 200000 200000 200000 1 0 0 top 50@100
+RESTORED counts 1	4	48	96	48
+CLEAN 4 processes stopped, private directory removed
+FAIL AssertionError [ERR_ASSERTION]: datadir
++ actual - expected
+
++ 'D:\\xampp\\htdocs\\crm49-uyen'
+- 'C:\\Users\\THINKB~1\\AppData\\Local\\Temp\\crm50-lDnEwf\\data'
+
+    at check (D:\xampp\htdocs\crm49-uyen\tests\no50\env.cjs:176:12)
+    at Object.verify (D:\xampp\htdocs\crm49-uyen\tests\no50\env.cjs:181:5)
+    at Object.settle (D:\xampp\htdocs\crm49-uyen\tests\no50\vue.cjs:266:17)
+    at async run (D:\xampp\htdocs\crm49-uyen\tests\no50.cjs:125:7)
+    at async isolated (D:\xampp\htdocs\crm49-uyen\tests\no50\env.cjs:282:5)
+finished exit=1

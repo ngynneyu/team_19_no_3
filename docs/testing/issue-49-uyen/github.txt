@@ -1,0 +1,49 @@
+#40 closed comments=7 https://github.com/ngynneyu/team_19_no_3/issues/40
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8147308145 thqhpla15 12/28/2026 10:30:27
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8154446527 huyvinh005 12/28/2026 15:02:37
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8154839310 huyvinh005 12/28/2026 15:16:07
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8156058260 thqhpla15 12/28/2026 15:59:24
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8182235589 ngynneyu 12/29/2026 10:20:02
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8208624187 ngynneyu 12/30/2026 03:27:22
+https://github.com/ngynneyu/team_19_no_3/issues/40#issuecomment-8208792215 ngynneyu 12/30/2026 03:35:24
+#46 closed comments=0 https://github.com/ngynneyu/team_19_no_3/issues/46
+#47 closed comments=0 https://github.com/ngynneyu/team_19_no_3/issues/47
+#48 closed comments=0 https://github.com/ngynneyu/team_19_no_3/issues/48
+#49 open comments=0 https://github.com/ngynneyu/team_19_no_3/issues/49
+PR #59 [CV-T4-05] No7 · Thêm khách hàng, chuẩn hóa liên hệ và sinh mã theo user merge=8da7f84e681241d4d774c8b338ea2efd4e7622ff head=e85bb72c2d4d5e7a17fbf98b5dc9fc1024874065
+COMMENTED e85bb72c2d4d5e7a17fbf98b5dc9fc1024874065 https://github.com/ngynneyu/team_19_no_3/pull/59#pullrequestreview-6457796693
+APPROVED e85bb72c2d4d5e7a17fbf98b5dc9fc1024874065 https://github.com/ngynneyu/team_19_no_3/pull/59#pullrequestreview-6457810249
+PR #62 feat(customers): sửa khách hàng No8 và cập nhật thời điểm chuyển đổi (#33) merge=67d00395d07964b75e2bbfd9116176759dbfec3f head=85332af47e3f6737861cc1afe614580ac67a9605
+APPROVED 85332af47e3f6737861cc1afe614580ac67a9605 https://github.com/ngynneyu/team_19_no_3/pull/62#pullrequestreview-6489810430
+PR #67 feat(customers): lọc, thống kê đơn và xóa khách No6 (#36) merge=316caad1a21124e1d3c675d6a09f1f49451a843f head=9aa8514c2ac6a8df0b40180a59a9438cdc6549ed
+APPROVED 9aa8514c2ac6a8df0b40180a59a9438cdc6549ed https://github.com/ngynneyu/team_19_no_3/pull/67#pullrequestreview-6509939423
+PR #69 feat(customers): ghép chi tiết No9, sáu thẻ và lịch sử chăm sóc (#38) merge=146e436a60853674b7e38f39a1edf582e2300b64 head=cfb482e9086a5b9ee463a7e5e9d34494f7635740
+CHANGES_REQUESTED a10d9f3953803c9349684ac7fb6ea97ec89709db https://github.com/ngynneyu/team_19_no_3/pull/69#pullrequestreview-6514958140
+APPROVED cfb482e9086a5b9ee463a7e5e9d34494f7635740 https://github.com/ngynneyu/team_19_no_3/pull/69#pullrequestreview-6515476322
+PR #75 [CV-T4-13] Minh chứng nghiệm thu T4 và kiểm chéo phần Vinh (#40) merge=8c4db1f90e7f3d0b8bfcecee45e14ae85d662bfc head=e1f4173774d12f8ebf87b0f57ae51b6bd091d529
+APPROVED e1f4173774d12f8ebf87b0f57ae51b6bd091d529 https://github.com/ngynneyu/team_19_no_3/pull/75#pullrequestreview-6532449637
+PR #76 [T4] Sửa checkbox No11, ổn định J8b và ca 503, thống nhất ngày đặt (#40) merge=f8ea8d9a636f2cad0dd14d3be91e643cc5d873cf head=99102c9f3c44047c820bf000e8fc687170cbecc6
+APPROVED 99102c9f3c44047c820bf000e8fc687170cbecc6 https://github.com/ngynneyu/team_19_no_3/pull/76#pullrequestreview-6559001185
+PR #77 docs(#40): Cập nhật PROGRESS và bằng chứng kiểm A/B/C trên main sau #76 merge=8bcdaf1a67541058823d6d7468bf7ff3122c234d head=a50e0f8fd19a51d303cfd30c2d3d052e0975b0d1
+APPROVED a50e0f8fd19a51d303cfd30c2d3d052e0975b0d1 https://github.com/ngynneyu/team_19_no_3/pull/77#pullrequestreview-6558998067
+PR #78 feat(#47): thêm báo cáo No14 theo tháng, phân quyền và kiểm thử đối soát merge=fb79289a0a2fdb4a2237f9020dac7a9dd1cf980f head=aa4b7cd1ecd950121692ca8276d298d65a65c5ef
+DISMISSED 030955de7f634a4561abaac3c097cf9ea85eb0a0 https://github.com/ngynneyu/team_19_no_3/pull/78#pullrequestreview-6559132318
+APPROVED aa4b7cd1ecd950121692ca8276d298d65a65c5ef https://github.com/ngynneyu/team_19_no_3/pull/78#pullrequestreview-6559321412
+PR #79 feat(#48): nhắc việc trên Home User, lọc khách đến hạn và đơn còn nợ merge=7d6117fa47df6f30a71ffbac56c1d95ad5924636 head=b8ed16285aba4d955a2ed1cbc038cb64b6f491f6
+APPROVED b8ed16285aba4d955a2ed1cbc038cb64b6f491f6 https://github.com/ngynneyu/team_19_no_3/pull/79#pullrequestreview-6558894229
+PR #80 test(#50): Đối soát SQL, API và Vue cho hai User, xử lý góp ý No14 merge=4554989c9fa313b8d3f5cc552c7a61e6e7bee166 head=1fca544b1740e1216905a8638557b70572d21c7d
+DISMISSED 96b0d308762c01b3617e1778e9a2cb06fde2c59e https://github.com/ngynneyu/team_19_no_3/pull/80#pullrequestreview-6588785733
+APPROVED 1fca544b1740e1216905a8638557b70572d21c7d https://github.com/ngynneyu/team_19_no_3/pull/80#pullrequestreview-6589105972
+PR #81 feat(#46): thêm trang Hồ sơ cá nhân, cập nhật avatar và đổi mật khẩu merge=bd5b78ae7b7787cb6b8057ff044834c1e3639c70 head=214e67356ad1463e49754aaef5f3ad124254dcd1
+APPROVED 214e67356ad1463e49754aaef5f3ad124254dcd1 https://github.com/ngynneyu/team_19_no_3/pull/81#pullrequestreview-6590089340
+PR #82 docs: cập nhật xác nhận hoàn thành và checklist T4 merge=2bd072762c925ed4155f072d687f7329a806641b head=5cde0f2114c6d51b4f48576a56e7a8b101ae289e
+Open PRs
+
+CI verified before GitHub API rate limit:
+CRM / integration success
+CRM / database success
+PHP / syntax, helpers and HTTP success
+CRM / e2e success
+Vue / API client and build success
+https://github.com/ngynneyu/team_19_no_3/commit/bd5b78ae7b7787cb6b8057ff044834c1e3639c70/checks
+git ls-remote origin refs/pull/*/head: highest PR number 82

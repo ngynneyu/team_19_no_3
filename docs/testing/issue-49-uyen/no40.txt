@@ -1,0 +1,101 @@
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh information_schema DB 33355 FK 1
+PHP 18351 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+PHP 18352 8.6.0 Asia/Ho_Chi_Minh test35 DB 33355 FK 1
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+DB0 D:/xampp/mysql/bin/mysql.exe  Ver 15.1 Distrib 10.4.32-MariaDB, 2027-01-02 19:58:41	2027-01-02	10.4.32-MariaDB	test35	33355	1	utf8mb4	utf8mb4_unicode_ci	+07:00
+DB0 SHOW TABLES = 0
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+DB1 FK/table counts 1	1	4	48	96	48 status 1/1/0/2, password 64/255, session_version unsigned 0 ×4
+DB2 orphan/owner/contact/amount/duplicates 0	0	0	0	0	0
+DB3 U1 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 1 CS 2 4/3/780000/330000/450000 IDs 4,3,2,1
+DB3 U2 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 25 CS 2 4/3/780000/330000/450000 IDs 52,51,50,49
+DB4 old40 dd2751b → 031 + 040 ×1, edit_version 0 ×96, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields and orders schema equal 1	1	4	48	96	48
+
+(!) outDir C:\Users\THINKB~1\AppData\Local\Temp\no35-uGUlq0\vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+START 2027-01-02 19:58:56 161.0.8219.4 http://127.0.0.1:5173/ http://127.0.0.1:18351/app/controller/
+19:59:00 PASS MA2 U5/KH00001#49 SQL=HTTP=Vue 2/1/200000/50000/150000 p1/10 [98,97]
+19:59:01 PASS MA69 No11 → No9 (2 rows) → No6 valid 1 revenue 200000
+19:59:02 PASS MA4 U5/KH00001#49 SQL=HTTP=Vue 1/0/0/0/0 p1/10 [98]
+19:59:02 PASS MA0 U5/KH00001#49 SQL=HTTP=Vue 0/0/0/0/0 p1/10 []
+19:59:03 PASS MA409 Valid CSRF, stale marker → 409 session_changed, SQL unchanged
+19:59:04 PASS MB2 U6/KH00001#50 SQL=HTTP=Vue 2/1/240000/40000/200000 p1/10 [100,99]
+19:59:05 PASS MB69 No11 → No9 (2 rows) → No6 valid 1 revenue 240000
+19:59:05 PASS MB4 U6/KH00001#50 SQL=HTTP=Vue 1/0/0/0/0 p1/10 [100]
+19:59:06 PASS MB0 U6/KH00001#50 SQL=HTTP=Vue 0/0/0/0/0 p1/10 []
+19:59:06 PASS MB409 Valid CSRF, stale marker → 409 session_changed, SQL unchanged
+19:59:07 PASS MAP10-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/10 [121,120,119,118,117,116,115,114,113,112]
+19:59:07 PASS MAP10-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/10 [111,110,109,108,107,106,105,104,103,102]
+19:59:08 PASS MAP10-3 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p3/10 [101,98,97]
+19:59:08 PASS MAP20-1 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+19:59:08 PASS MAP20-2 U5/KH00001#49 SQL=HTTP=Vue 23/22/2300000/50000/2250000 p2/20 [101,98,97]
+19:59:09 PASS MAS1 U5/KH00001#49 SQL=HTTP=Vue 21/21/2100000/0/2100000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+19:59:09 PASS MAS12 U5/KH00001#49 SQL=HTTP=Vue 22/22/2300000/50000/2250000 p1/20 [121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102]
+19:59:09 PASS MAAND U5/KH00001#49 SQL=HTTP=Vue 1/1/200000/50000/150000 p1/20 [97]
+19:59:10 PASS MAFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/2300000/50000/2250000
+19:59:11 PASS MBSame U6/KH00001#50 SQL=HTTP=Vue 2/1/240000/40000/200000 p1/10 [100,99]
+19:59:11 PASS MBP10-1 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p1/10 [142,141,140,139,138,137,136,135,134,133]
+19:59:12 PASS MBP10-2 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p2/10 [132,131,130,129,128,127,126,125,124,123]
+19:59:12 PASS MBP10-3 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p3/10 [122,100,99]
+19:59:12 PASS MBP20-1 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+19:59:13 PASS MBP20-2 U6/KH00001#50 SQL=HTTP=Vue 23/22/1920000/40000/1880000 p2/20 [122,100,99]
+19:59:13 PASS MBS1 U6/KH00001#50 SQL=HTTP=Vue 21/21/1680000/0/1680000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+19:59:14 PASS MBS12 U6/KH00001#50 SQL=HTTP=Vue 22/22/1920000/40000/1880000 p1/20 [142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123]
+19:59:14 PASS MBAND U6/KH00001#50 SQL=HTTP=Vue 1/1/240000/40000/200000 p1/20 [99]
+19:59:15 PASS MBFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/1920000/40000/1880000
+19:59:17 PASS B8-1 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 1	NULL
+19:59:19 PASS B8-2 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2027-01-02 19:59:18
+19:59:20 PASS B8-3 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2027-01-02 19:59:18
+19:59:27 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, offline draft=70000, retry reload 60000, confirm again 200, both F5=70000, B unchanged
+19:59:30 PASS Edit-parallel No13 two sessions / PHP workers, note only, SLEEP + FOR UPDATE, 200 + 409 order_changed, SQL winner only, paid=70000
+19:59:30 PASS Edit-time updated alone changed, validate 409, SQL unchanged, metadata absent from GET
+19:59:34 PASS Edit-ABA A → B → A, identical updated, version +2 including two receipt replays, stale update 409, row unchanged
+19:59:34 PASS Edit-preview stale validate 409, draft visible, no save, row unchanged
+19:59:36 PASS Edit-missing No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+19:59:41 PASS Edit-missing-confirmed No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+19:59:45 PASS P-status Users 3/4 denied 403, User → Admin 403 wrong_role, removed cookie 401/403
+19:59:46 PASS S1 No11 statuses 1…4, each 12, SQL IDs + amounts = HTTP
+19:59:47 PASS S2 No11 statuses 1…4, each 12, SQL IDs + amounts = HTTP
+19:59:48 PASS P-guest 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+19:59:48 PASS P-admin 8 GET + CS POST/DELETE 403 wrong_role, DB unchanged
+19:59:48 PASS P-logout 8 GET + CS POST/DELETE 403 session_required, DB unchanged
+19:59:50 PASS P-1 KH1 → KH25/order#49/CS#25, wrong customer CS#3 404, selection 422, CSRF 403, DB unchanged
+19:59:51 PASS P-25 KH25 → KH1/order#1/CS#1, wrong customer CS#27 404, selection 422, CSRF 403, DB unchanged
+19:59:52 PASS B6-page Vue 24…1, 10/10/4 + 20/4
+19:59:53 PASS B9-route Missing, invalid, foreign No9/8/CS → No6, logout + F5 + Back → login
+19:59:55 PASS B7-contact Missing 422, duplicate phone + email 422 twice, two owners 201 KH00001, leading 0
+19:59:59 PASS B7-parallel Two PHP workers, two sessions, SLEEP / FOR UPDATE → 201 KH00002, KH00003
+20:00:00 PASS B6-filter types[] + q + created same day Lead=3 Customer=0, No8 duplicate code 422
+20:00:00 PASS C-input 7 × 422 field errors, 1000 Unicode 200, owner from session
+20:00:01 PASS C-rollback Failed appointment update 500 ×2, add/delete rolled back, retry 200
+20:00:03 PASS C-lost Lost POST/DELETE 200, no replay, failed GET invalidated → retry synced, literal HTML
+20:00:07 PASS C-parallel Two POST 200, SLEEP / FOR UPDATE, newest NULL → DELETE restores prior appointment
+20:00:08 PASS B6-delete History only → DELETE 200, customer=0 history=0
+20:00:10 PASS P-lock Admin delete 409, lock 2/1, unlock 1	1, two old sessions 403/401, fresh 200
+20:00:13 PASS J1 No7 201 → No6 name/email/phone/code → No9 U9/KH00001#55 Lead NULL, 0/0
+20:00:15 PASS J2 No12 201 143	DH000001	9	2027-01-02 20:00:14 conversion 2027-01-02 20:00:14, No6/9/11 SQL 1/1/200000/50000/150000
+20:00:18 PASS J3 No13 422 ×2 (50000/40000), 200 same ID/code/owner/created/conversion, No6/9/11 SQL 1/1/200000/75000/125000
+20:00:19 PASS J-cancel BB Hủy → No9, 0 POST
+20:00:21 PASS J+A 2027-01-02 20:00:20 POST 200 #55 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:22 PASS J+B 2027-01-02 20:00:21 POST 200 #56 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:23 PASS J+C 2027-01-02 20:00:22 POST 200 #57 BAC 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:24 PASS J-C 2027-01-02 20:00:23 DELETE 200 #57 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:25 PASS J+D 2027-01-02 20:00:24 POST 200 #58 DBA 2027-01-01 16:12:15 → null SQL=Vue+F5 1/200000/75000/125000
+20:00:27 PASS J-D 2027-01-02 20:00:26 DELETE 200 #58 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:28 PASS J-B 2027-01-02 20:00:27 DELETE 200 #56 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:29 PASS J+E 2027-01-02 20:00:28 POST 200 #59 EA 2026-12-29 08:15:11 → 2027-01-02 18:30:22 SQL=Vue+F5 1/200000/75000/125000
+20:00:30 PASS J-E 2027-01-02 20:00:29 DELETE 200 #59 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:31 PASS J-A 2027-01-02 20:00:30 DELETE 200 #55 empty null → null SQL=Vue+F5 1/200000/75000/125000
+20:00:33 PASS J8a No13 cancel → 1/0/0/0/0, No6 DELETE 409, conversion 2027-01-02 20:00:14
+20:00:34 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2027-01-02 20:00:14
+NO40 74 passed
+CLEAN 20:00:35 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+finished exit=0

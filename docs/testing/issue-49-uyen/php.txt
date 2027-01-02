@@ -1,0 +1,197 @@
+PHP 8.6.0 (cli) (built: Nov 18 2026 00:59:12) (ZTS Visual C++ 2026 x64)
+Copyright © The PHP Group and Contributors
+Built by The PHP Group
+Zend Engine v4.6.0, Copyright © Zend by Perforce
+    with Zend OPcache v8.6.0, Copyright ©, by Zend by Perforce
+v26.14.0
+11.21.3
+
+Id                         : SE Asia Standard Time
+HasIanaId                  : False
+DisplayName                : (UTC+07:00) Bangkok, Hanoi, Jakarta
+StandardName               : SE Asia Standard Time
+DaylightName               : SE Asia Daylight Time
+BaseUtcOffset              : 07:00:00
+SupportsDaylightSavingTime : False
+
+2027-01-02T19:54:16.8929257+07:00
+No syntax errors detected in tests\php\report_snapshot.php
+No syntax errors detected in tests\php\report.php
+No syntax errors detected in tests\php\reminders.php
+No syntax errors detected in tests\php\helpers.php
+No syntax errors detected in tests\php\customer_activity_model.php
+No syntax errors detected in tests\php\customer_activity.php
+No syntax errors detected in final-api\bin\retry_avatar.php
+No syntax errors detected in final-api\user\activate.php
+No syntax errors detected in final-api\tests\register_test.php
+No syntax errors detected in final-api\tests\profile_test.php
+No syntax errors detected in final-api\tests\logout_home_test.php
+No syntax errors detected in final-api\tests\http_helpers.php
+No syntax errors detected in final-api\tests\forgot_password_test.php
+No syntax errors detected in final-api\tests\customer_list_test.php
+No syntax errors detected in final-api\tests\customer_edit_test.php
+No syntax errors detected in final-api\tests\auth_session_test.php
+No syntax errors detected in final-api\tests\admin_users_test.php
+No syntax errors detected in final-api\tests\activate_test.php
+No syntax errors detected in final-api\app\common\upload.php
+No syntax errors detected in final-api\app\common\session.php
+No syntax errors detected in final-api\app\common\profile-avatar.php
+No syntax errors detected in final-api\app\common\mail.php
+No syntax errors detected in final-api\app\common\db.php
+No syntax errors detected in final-api\app\common\api.php
+No syntax errors detected in final-api\app\model\customer.php
+No syntax errors detected in final-api\app\model\auth.php
+No syntax errors detected in final-api\app\model\announcement.php
+No syntax errors detected in final-api\app\model\admin_user.php
+No syntax errors detected in final-api\app\model\user_register.php
+No syntax errors detected in final-api\app\model\user_activate.php
+No syntax errors detected in final-api\app\model\report.php
+No syntax errors detected in final-api\app\model\reminder.php
+No syntax errors detected in final-api\app\model\profile.php
+No syntax errors detected in final-api\app\model\order.php
+No syntax errors detected in final-api\app\model\forgot_password.php
+No syntax errors detected in final-api\app\model\customer_activity.php
+No syntax errors detected in final-api\app\controller\users.php
+No syntax errors detected in final-api\app\controller\session.php
+No syntax errors detected in final-api\app\controller\report.php
+No syntax errors detected in final-api\app\controller\reminders.php
+No syntax errors detected in final-api\app\controller\register.php
+No syntax errors detected in final-api\app\controller\profile.php
+No syntax errors detected in final-api\app\controller\profile-password.php
+No syntax errors detected in final-api\app\controller\orders.php
+No syntax errors detected in final-api\app\controller\order-input.php
+No syntax errors detected in final-api\app\controller\order-form.php
+No syntax errors detected in final-api\app\controller\order-edit.php
+No syntax errors detected in final-api\app\controller\order-create.php
+No syntax errors detected in final-api\app\controller\logout.php
+No syntax errors detected in final-api\app\controller\login.php
+No syntax errors detected in final-api\app\controller\forgot_password.php
+No syntax errors detected in final-api\app\controller\delete-input.php
+No syntax errors detected in final-api\app\controller\customer_activity.php
+No syntax errors detected in final-api\app\controller\customers.php
+No syntax errors detected in final-api\app\controller\customer-input.php
+No syntax errors detected in final-api\app\controller\customer-edit.php
+No syntax errors detected in final-api\app\controller\customer-detail.php
+No syntax errors detected in final-api\app\controller\customer-create.php
+No syntax errors detected in final-api\app\controller\csrf.php
+No syntax errors detected in final-api\app\controller\common.php
+No syntax errors detected in final-api\app\controller\announcement.php
+No syntax errors detected in final-api\app\controller\activate.php
+lint total=62 failed=0
+OK  No6 mặc định 10 dòng và đầy đủ phân loại
+OK  No11 trim, bỏ trùng, ngày nhuận và mặc định
+OK  No11 chặn customer #0
+OK  No11 chặn customer #1
+OK  No11 chặn customer #2
+OK  No11 chặn product #0
+OK  No11 chặn product #1
+OK  No11 chặn payment_status #0
+OK  No11 chặn payment_status #1
+OK  No11 chặn payment_status #2
+OK  No11 chặn payment_status #3
+OK  No11 chặn payment_status #4
+OK  No11 chặn payment_status #5
+OK  No11 chặn order_date_from #0
+OK  No11 chặn order_date_from #1
+OK  No11 chặn order_date_from #2
+OK  No11 chặn order_date_to #0
+OK  No11 chặn page #0
+OK  No11 chặn page #1
+OK  No11 chặn page #2
+OK  No11 chặn page #3
+OK  No11 chặn page #4
+OK  No11 chặn per_page #0
+OK  No11 chặn per_page #1
+OK  No11 chặn per_page #2
+OK  No11 chặn khoảng ngày đảo
+OK  No11 biên trang
+OK  No6/11 chặn ID xóa #0
+OK  No6/11 chặn ID xóa #1
+OK  No6/11 chặn ID xóa #2
+OK  No6/11 chặn ID xóa #3
+OK  No6/11 chặn ID xóa #4
+OK  No6/11 chặn ID xóa #5
+OK  No6/11 chặn ID xóa #6
+OK  No6/11 chặn ID xóa #7
+OK  No6/11 chặn ID xóa #8
+OK  No6/11 chặn ID xóa #9
+OK  No6/11 chặn ID xóa #10
+OK  No6/11 chặn ID xóa #11
+OK  No6/11 nhận ID xóa dạng số nguyên
+OK  No6/11 biên ID xóa
+OK  No6 cho chọn đồng thời hai phân loại và lọc cùng ngày
+OK  No6 kiểm tra trường q
+OK  No6 kiểm tra trường types
+OK  No6 kiểm tra trường created_from
+OK  No6 kiểm tra trường created_to
+OK  No6 kiểm tra trường needs_care
+OK  No6 kiểm tra trường page
+OK  No6 kiểm tra trường per_page
+OK  No6 báo đúng lỗi ngày đảo
+OK  ID dạng chuỗi số
+OK  Từ chối ID bằng 0
+OK  Từ chối ID dạng boolean
+OK  Phân trang mặc định
+OK  Tính vị trí bắt đầu trang 3
+OK  Từ chối trang âm
+OK  Tối đa 100 dòng mỗi trang
+OK  Giới hạn số trang
+OK  Bỏ khoảng trắng ở hai đầu
+OK  Chấp nhận 100 ký tự UTF-8
+OK  Từ chối 101 ký tự UTF-8
+OK  Từ chối UTF-8 không hợp lệ
+OK  No7 từ chối tên chỉ có BOM
+OK  No8 từ chối tên chỉ có BOM xen khoảng trắng
+OK  No7 bỏ BOM ở hai đầu, giữ khoảng trắng bên trong tên
+OK  No7 chuẩn hóa tên, email, điện thoại và giữ liên hệ rỗng là NULL
+OK  No7 nhận SĐT 11 chữ số
+OK  No7 nhận tên 100 ký tự UTF-8
+OK  No7 nhận mã 20 ký tự
+OK  No7 nhận ghi chú 1.000 ký tự
+OK  No7 từ chối dữ liệu sai ở name
+OK  No7 từ chối dữ liệu sai ở name
+OK  No7 từ chối dữ liệu sai ở customer_type
+OK  No7 từ chối dữ liệu sai ở customer_type
+OK  No7 từ chối dữ liệu sai ở code
+OK  No7 từ chối dữ liệu sai ở code
+OK  No7 từ chối dữ liệu sai ở note
+OK  No7 từ chối dữ liệu sai ở email
+OK  No7 từ chối dữ liệu sai ở email
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở phone
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 từ chối dữ liệu sai ở facebook_url
+OK  No7 nhận https://facebook.com/a
+OK  No7 nhận https://www.facebook.com/a
+OK  No7 nhận https://fb.com/a
+OK  No12 trạng thái 1
+OK  No12 trạng thái 2
+OK  No12 trạng thái 3
+OK  No12 trạng thái 4
+OK  No12 đúng trần
+OK  No12 vượt trần
+OK  No12 thu bằng tổng
+OK  No12/13 tràn số 9223372036854775808
+OK  No12/13 tràn số -9223372036854775809
+OK  No12/13 trong miền int 9223372036854775807
+OK  No12/13 trong miền int -9223372036854775808
+OK  No12/13 bỏ số 0 đầu
+OK  No12/13 từ chối tên chỉ có BOM và khoảng trắng #0
+OK  No12/13 từ chối tên chỉ có BOM và khoảng trắng #1
+OK  No12/13 từ chối tên chỉ có BOM và khoảng trắng #2
+OK  No12/13 bỏ BOM trước khi kiểm giới hạn 200 ký tự và giữ khoảng trắng bên trong
+OK  No12/13 cắt khoảng trắng Unicode hai đầu, giữ khoảng trắng giữa
+OK  No12 từ chối customer_id
+OK  No12 từ chối quantity
+OK  No12 từ chối unit_price
+OK  No12 từ chối product_name
+OK  No12 từ chối payment_status
+OK  No12 từ chối order_date
+OK  No12 từ chối note
+OK  No8 bắt buộc có mã khách hàng
+OK  No8 từ chối mã chỉ có khoảng trắng
+OK  No8 nhận mã hợp lệ
+OK  No8 chấp nhận và chuẩn hóa các trường ở giới hạn tối đa của No7
+helpers exit=0
