@@ -5309,3 +5309,201 @@ for (const edit of ['name', 'photo']) {
     assert.equal(writes, 1)
   })
 }
+
+async function mountEmbeddedActivities(t, api) {
+  const events = []
+  const ActivityForm = defineComponent({
+    props: ['serverTime', 'defaultTime', 'requestedAt', 'saving', 'canSave', 'errors'],
+    emits: ['save', 'cancel'],
+    setup(props, { emit }) {
+      return () => h('div', { class: 'stub-form', 'data-time': props.defaultTime, 'data-can-save': String(props.canSave) }, [
+        h('button', { type: 'button', class: 'stub-save', disabled: props.saving || !props.canSave,
+          onClick: () => emit('save', { activity_type: 1, activity_at: props.defaultTime, content: 'Gọi thử', next_contact_at: null }) }, 'Lưu'),
+        h('button', { type: 'button', class: 'stub-cancel', disabled: props.saving, onClick: () => emit('cancel') }, 'Hủy'),
+        h('small', { class: 'stub-err' }, props.errors?.content ?? ''),
+      ])
+    },
+  })
+  const component = await loadSfcComponent(
+    fileURLToPath(new URL('../src/components/CustomerActivities.vue', import.meta.url)), 'popup-unit',
+    { vue: await import('vue'), apiModule: { api }, activity: await import('../src/services/activity.js'), ActivityForm }
+  )
+  globalThis.window = { confirm: () => true, location: { hash: '#customer?id=1' } }
+  const root = makeRootContainer()
+  const app = createHeadlessApp(component, {
+    customer_id: 1, embedded: true, showCards: false,
+    onInvalidated: data => events.push(['invalidated', data]),
+    onSynced: data => events.push(['synced', data]),
+    onAccessDenied: msg => events.push(['access-denied', msg]),
+    onNotFound: () => events.push(['not-found']),
+  })
+  t.after(() => { app.unmount(); delete globalThis.window })
+  app.mount(root)
+  await settleNo9()
+  return { root, events }
+}
+
+test('No9 popup mở bằng clock_only có CSRF, đóng bằng Hủy/×/backdrop/Escape và không đóng khi đang lưu', async t => {
+  const calls = []
+  let postDeferred
+  const api = {
+    request: async (_, { method = 'GET', query, csrfToken }) => {
+      calls.push({ method, query, csrfToken })
+      if (query?.clock_only) return { data: { server_time: '2026-01-01 12:34:56' } }
+      if (method === 'POST') {
+        postDeferred = Promise.withResolvers()
+        return postDeferred.promise
+      }
+      return { data: { ...historyData, csrf_token: 'tok-1' } }
+    },
+  }
+  const { root, events } = await mountEmbeddedActivities(t, api)
+  const trigger = () => findNode(root, n => n.type === 'button' && serializeNode(n).includes('Thêm chăm sóc'))
+  const dialog = () => findNode(root, n => n.props?.role === 'dialog')
+  const backdrop = () => findNode(root, n => n.props?.class === 'modal-backdrop')
+
+  // Open popup -> calls clock_only with CSRF, keeps hash unchanged
+  trigger().props.onClick()
+  await settleNo9()
+  assert.equal(globalThis.window.location.hash, '#customer?id=1')
+  assert.ok(dialog())
+  assert.equal(calls.at(-1).query.clock_only, 1)
+  assert.equal(calls.at(-1).csrfToken, 'tok-1')
+  assert.equal(findNode(root, n => n.props?.class === 'stub-form').props['data-time'], '2026-01-01 12:34:56')
+
+  // Close by Hủy
+  findNode(root, n => n.props?.class === 'stub-cancel').props.onClick()
+  await settleNo9()
+  assert.equal(dialog(), null)
+
+  // Open and close by ×
+  trigger().props.onClick()
+  await settleNo9()
+  findNode(root, n => n.props?.['aria-label'] === 'Đóng').props.onClick()
+  await settleNo9()
+  assert.equal(dialog(), null)
+
+  // Open and verify drag-from-inside-to-backdrop does NOT close, then real backdrop click DOES close
+  trigger().props.onClick()
+  await settleNo9()
+  backdrop().props.onClick({ target: backdrop(), currentTarget: backdrop() })
+  await settleNo9()
+  assert.ok(dialog(), 'backdrop click without mousedown on backdrop must not close')
+  backdrop().props.onMousedown({ target: backdrop(), currentTarget: backdrop() })
+  backdrop().props.onClick({ target: backdrop(), currentTarget: backdrop() })
+  await settleNo9()
+  assert.equal(dialog(), null)
+
+  // Open and close by Escape
+  trigger().props.onClick()
+  await settleNo9()
+  backdrop().props.onKeydown({ key: 'Escape', preventDefault() {} })
+  await settleNo9()
+  assert.equal(dialog(), null)
+
+  // Open, start POST -> busy locks close (Escape, ×, backdrop)
+  trigger().props.onClick()
+  await settleNo9()
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  backdrop().props.onKeydown({ key: 'Escape', preventDefault() {} })
+  backdrop().props.onMousedown({ target: backdrop(), currentTarget: backdrop() })
+  backdrop().props.onClick({ target: backdrop(), currentTarget: backdrop() })
+  findNode(root, n => n.props?.['aria-label'] === 'Đóng').props.onClick()
+  await settleNo9()
+  assert.ok(dialog(), 'cannot close while saving')
+
+  // Resolve POST -> closes popup, invalidates, reloads via GET, emits synced
+  postDeferred.resolve({ data: null })
+  await settleNo9()
+  assert.equal(dialog(), null)
+  assert.equal(globalThis.window.location.hash, '#customer?id=1')
+  assert.ok(events.some(([name]) => name === 'invalidated'))
+  assert.equal(events.at(-1)[0], 'synced')
+})
+
+test('No9 popup xử lý M3: POST 200 rồi GET 503 báo đã lưu và chỉ thử GET; POST mất mạng cho Kiểm tra lịch sử', async t => {
+  let step = 0
+  const calls = []
+  const api = {
+    request: async (_, { method = 'GET', query }) => {
+      calls.push(query?.clock_only ? 'CLOCK' : method)
+      if (query?.clock_only) return { data: { server_time: '2026-01-01 12:34:56' } }
+      if (method === 'POST') {
+        step++
+        if (step === 1) return { data: null } // POST 200, next GET will 503
+        throw new ApiError('network', { message: 'offline' })
+      }
+      if (step === 1 && calls.filter(c => c === 'GET').length === 2) {
+        throw new ApiError('http', { status: 503, message: 'Service Unavailable' })
+      }
+      return { data: { ...historyData, csrf_token: 'tok-2', items: step ? [{ id: 9, activity_type: 1, activity_at: historyData.server_time, content: 'Gọi thử', next_contact_at: null }] : [] } }
+    },
+  }
+  const { root } = await mountEmbeddedActivities(t, api)
+  const trigger = () => findNode(root, n => n.type === 'button' && serializeNode(n).includes('Thêm chăm sóc'))
+
+  // M3 case 1: POST 200 -> GET 503
+  trigger().props.onClick()
+  await settleNo9()
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  assert.equal(findNode(root, n => n.props?.role === 'dialog'), null)
+  assert.match(serializeNode(root), /Đã lưu lần chăm sóc nhưng chưa thể tải lại lịch sử/)
+  findNode(root, n => n.type === 'button' && serializeNode(n).includes('Thử lại')).props.onClick()
+  await settleNo9()
+  assert.deepEqual(calls, ['GET', 'CLOCK', 'POST', 'GET', 'GET'])
+  assert.match(serializeNode(root), /Gọi thử/)
+
+  // M3 case 2: POST network error -> popup stays open, "Kiểm tra lịch sử" closes & runs GET only
+  trigger().props.onClick()
+  await settleNo9()
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  assert.ok(findNode(root, n => n.props?.role === 'dialog'))
+  assert.match(serializeNode(root), /Chưa xác nhận được kết quả lưu/)
+  findNode(root, n => n.type === 'button' && serializeNode(n).includes('Kiểm tra lịch sử')).props.onClick()
+  await settleNo9()
+  assert.equal(findNode(root, n => n.props?.role === 'dialog'), null)
+  assert.deepEqual(calls, ['GET', 'CLOCK', 'POST', 'GET', 'GET', 'CLOCK', 'POST', 'GET'])
+})
+
+test('No9 popup giữ nháp khi 422 và 403 invalid_csrf, đóng khi 403 session_required', async t => {
+  let postAttempt = 0
+  const calls = []
+  const api = {
+    request: async (_, { method = 'GET', query }) => {
+      calls.push(query?.clock_only ? 'CLOCK' : method)
+      if (query?.clock_only) return { data: { server_time: '2026-01-01 12:34:56' } }
+      if (method === 'POST') {
+        postAttempt++
+        if (postAttempt === 1) throw new ApiError('http', { status: 422, message: 'Bad', errors: { content: 'Hãy nhập nội dung.' } })
+        if (postAttempt === 2) throw new ApiError('http', { status: 403, message: 'Reload', errors: { reason: 'invalid_csrf' } })
+        throw new ApiError('http', { status: 403, message: 'Vui lòng đăng nhập lại.', errors: { reason: 'session_required' } })
+      }
+      return { data: { ...historyData, csrf_token: 'tok-' + calls.length } }
+    },
+  }
+  const { root, events } = await mountEmbeddedActivities(t, api)
+  findNode(root, n => n.type === 'button' && serializeNode(n).includes('Thêm chăm sóc')).props.onClick()
+  await settleNo9()
+
+  // 422 keeps popup open and shows field error
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  assert.ok(findNode(root, n => n.props?.role === 'dialog'))
+  assert.match(serializeNode(findNode(root, n => n.props?.class === 'stub-err')), /Hãy nhập nội dung\./)
+
+  // 403 invalid_csrf keeps popup open, renews token via GET, warns "Chưa lưu."
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  assert.ok(findNode(root, n => n.props?.role === 'dialog'))
+  assert.match(serializeNode(root), /Chưa lưu\./)
+  assert.equal(findNode(root, n => n.props?.class === 'stub-form').props['data-can-save'], 'true')
+
+  // 403 session_required closes popup and emits access-denied
+  findNode(root, n => n.props?.class === 'stub-save').props.onClick()
+  await settleNo9()
+  assert.equal(findNode(root, n => n.props?.role === 'dialog'), null)
+  assert.deepEqual(events.at(-1), ['access-denied', 'Vui lòng đăng nhập lại.'])
+})
