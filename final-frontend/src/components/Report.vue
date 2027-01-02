@@ -1,5 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import ReportCharts from './ReportCharts.vue'
+import { hasReportActivity } from '../services/reportCharts.js'
 import { api, ApiError } from '../services/api.js'
 import { defaultPeriod, displayMonth, apiMonth, periodErrors, validReport, number, money, percent } from '../services/report.js'
 
@@ -204,7 +206,7 @@ onBeforeUnmount(() => {
       <button type="button" @click="search">Thử lại</button>
     </div>
     <template v-else-if="data">
-      <p v-if="!data.kpi.new_customers && !data.kpi.converted && !data.kpi.orders" class="banner" role="status">
+      <p v-if="!hasReportActivity(data)" class="banner" role="status">
         Chưa có dữ liệu trong khoảng thời gian này.
       </p>
       <dl class="metrics" :class="{ 'wide-debt': String(data.kpi.debt).length > 9 }" aria-label="Tổng quan">
@@ -225,6 +227,8 @@ onBeforeUnmount(() => {
           <dd v-else>Không tính đơn hủy</dd>
         </div>
       </dl>
+
+      <ReportCharts v-if="hasReportActivity(data)" :report="data" />
 
       <section class="panel">
         <h2 id="monthly">Số liệu theo tháng</h2>

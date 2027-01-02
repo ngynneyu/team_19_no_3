@@ -1,0 +1,571 @@
+case	owner	from	to	ym	field	SQL_50	JSON_47	Vue_BB	expected	unit	chart	delta_JSON	delta_Vue	result
+seed-1	1	2026-02	2027-01	2026-02	new_customers	2	2	2	2	khách	02/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	new_customers	2	2	2	2	khách	03/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	new_customers	2	2	2	2	khách	04/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	new_customers	2	2	2	2	khách	05/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	new_customers	2	2	2	2	khách	06/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	new_customers	2	2	2	2	khách	07/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	new_customers	2	2	2	2	khách	08/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	new_customers	2	2	2	2	khách	09/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	new_customers	2	2	2	2	khách	10/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	new_customers	2	2	2	2	khách	11/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	new_customers	2	2	2	2	khách	12/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	new_customers	2	2	2	2	khách	01/2027 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-02	converted	1	1	1	1	khách	02/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	converted	1	1	1	1	khách	03/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	converted	1	1	1	1	khách	04/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	converted	1	1	1	1	khách	05/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	converted	1	1	1	1	khách	06/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	converted	1	1	1	1	khách	07/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	converted	1	1	1	1	khách	08/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	converted	1	1	1	1	khách	09/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	converted	1	1	1	1	khách	11/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	converted	1	1	1	1	khách	01/2027 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-02	total_customers	2	2	2	2	khách	02/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	total_customers	4	4	4	4	khách	03/2026 · Tổng số khách hàng: 4 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	total_customers	6	6	6	6	khách	04/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	total_customers	8	8	8	8	khách	05/2026 · Tổng số khách hàng: 8 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	total_customers	10	10	10	10	khách	06/2026 · Tổng số khách hàng: 10 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	total_customers	12	12	12	12	khách	07/2026 · Tổng số khách hàng: 12 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	total_customers	14	14	14	14	khách	08/2026 · Tổng số khách hàng: 14 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	total_customers	16	16	16	16	khách	09/2026 · Tổng số khách hàng: 16 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	total_customers	18	18	18	18	khách	10/2026 · Tổng số khách hàng: 18 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	total_customers	20	20	20	20	khách	11/2026 · Tổng số khách hàng: 20 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	total_customers	22	22	22	22	khách	12/2026 · Tổng số khách hàng: 22 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	total_customers	24	24	24	24	khách	01/2027 · Tổng số khách hàng: 24 khách hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-02	revenue	780000	780000	780.000 đ	0,78	triệu đồng	02/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	revenue	780000	780000	780.000 đ	0,78	triệu đồng	03/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	revenue	780000	780000	780.000 đ	0,78	triệu đồng	04/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	revenue	780000	780000	780.000 đ	0,78	triệu đồng	05/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	revenue	780000	780000	780.000 đ	0,78	triệu đồng	06/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	revenue	780000	780000	780.000 đ	0,78	triệu đồng	07/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	revenue	780000	780000	780.000 đ	0,78	triệu đồng	08/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	revenue	780000	780000	780.000 đ	0,78	triệu đồng	09/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	revenue	780000	780000	780.000 đ	0,78	triệu đồng	10/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	revenue	780000	780000	780.000 đ	0,78	triệu đồng	11/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	revenue	780000	780000	780.000 đ	0,78	triệu đồng	12/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	revenue	780000	780000	780.000 đ	0,78	triệu đồng	01/2027 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-02	paid	330000	330000	330.000 đ	0,33	triệu đồng	02/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	paid	330000	330000	330.000 đ	0,33	triệu đồng	03/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	paid	330000	330000	330.000 đ	0,33	triệu đồng	04/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	paid	330000	330000	330.000 đ	0,33	triệu đồng	05/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	paid	330000	330000	330.000 đ	0,33	triệu đồng	06/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	paid	330000	330000	330.000 đ	0,33	triệu đồng	07/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	paid	330000	330000	330.000 đ	0,33	triệu đồng	08/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	paid	330000	330000	330.000 đ	0,33	triệu đồng	09/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	paid	330000	330000	330.000 đ	0,33	triệu đồng	10/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	paid	330000	330000	330.000 đ	0,33	triệu đồng	11/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	paid	330000	330000	330.000 đ	0,33	triệu đồng	12/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	paid	330000	330000	330.000 đ	0,33	triệu đồng	01/2027 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-02	orders	3	3	3	3	đơn	02/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-03	orders	3	3	3	3	đơn	03/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-04	orders	3	3	3	3	đơn	04/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-05	orders	3	3	3	3	đơn	05/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-06	orders	3	3	3	3	đơn	06/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-07	orders	3	3	3	3	đơn	07/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-08	orders	3	3	3	3	đơn	08/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-09	orders	3	3	3	3	đơn	09/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-10	orders	3	3	3	3	đơn	10/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-11	orders	3	3	3	3	đơn	11/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2026-12	orders	3	3	3	3	đơn	12/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-1	1	2026-02	2027-01	2027-01	orders	3	3	3	3	đơn	01/2027 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	new_customers	0	0	0	0	khách	02/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	new_customers	0	0	0	0	khách	03/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	new_customers	0	0	0	0	khách	04/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	new_customers	0	0	0	0	khách	05/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	new_customers	0	0	0	0	khách	06/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	new_customers	0	0	0	0	khách	07/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	new_customers	0	0	0	0	khách	08/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	new_customers	0	0	0	0	khách	09/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	new_customers	0	0	0	0	khách	10/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	new_customers	0	0	0	0	khách	11/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	new_customers	0	0	0	0	khách	12/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	new_customers	0	0	0	0	khách	01/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	new_customers	2	2	2	2	khách	02/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	new_customers	2	2	2	2	khách	03/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	new_customers	2	2	2	2	khách	04/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	new_customers	2	2	2	2	khách	05/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	new_customers	2	2	2	2	khách	06/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	new_customers	2	2	2	2	khách	07/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	new_customers	2	2	2	2	khách	08/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	new_customers	2	2	2	2	khách	09/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	new_customers	2	2	2	2	khách	10/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	new_customers	2	2	2	2	khách	11/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	new_customers	2	2	2	2	khách	12/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	new_customers	2	2	2	2	khách	01/2027 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	converted	0	0	0	0	khách	02/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	converted	0	0	0	0	khách	03/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	converted	0	0	0	0	khách	04/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	converted	0	0	0	0	khách	05/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	converted	0	0	0	0	khách	06/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	converted	0	0	0	0	khách	07/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	converted	0	0	0	0	khách	08/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	converted	0	0	0	0	khách	09/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	converted	0	0	0	0	khách	10/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	converted	0	0	0	0	khách	11/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	converted	0	0	0	0	khách	12/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	converted	0	0	0	0	khách	01/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	converted	1	1	1	1	khách	02/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	converted	1	1	1	1	khách	03/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	converted	1	1	1	1	khách	04/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	converted	1	1	1	1	khách	05/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	converted	1	1	1	1	khách	06/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	converted	1	1	1	1	khách	07/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	converted	1	1	1	1	khách	08/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	converted	1	1	1	1	khách	09/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	converted	1	1	1	1	khách	11/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	converted	1	1	1	1	khách	01/2027 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	total_customers	0	0	0	0	khách	02/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	total_customers	0	0	0	0	khách	03/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	total_customers	0	0	0	0	khách	04/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	total_customers	0	0	0	0	khách	05/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	total_customers	0	0	0	0	khách	06/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	total_customers	0	0	0	0	khách	07/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	total_customers	0	0	0	0	khách	08/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	total_customers	0	0	0	0	khách	09/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	total_customers	0	0	0	0	khách	10/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	total_customers	0	0	0	0	khách	11/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	total_customers	0	0	0	0	khách	12/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	total_customers	0	0	0	0	khách	01/2026 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	total_customers	2	2	2	2	khách	02/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	total_customers	4	4	4	4	khách	03/2026 · Tổng số khách hàng: 4 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	total_customers	6	6	6	6	khách	04/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	total_customers	8	8	8	8	khách	05/2026 · Tổng số khách hàng: 8 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	total_customers	10	10	10	10	khách	06/2026 · Tổng số khách hàng: 10 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	total_customers	12	12	12	12	khách	07/2026 · Tổng số khách hàng: 12 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	total_customers	14	14	14	14	khách	08/2026 · Tổng số khách hàng: 14 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	total_customers	16	16	16	16	khách	09/2026 · Tổng số khách hàng: 16 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	total_customers	18	18	18	18	khách	10/2026 · Tổng số khách hàng: 18 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	total_customers	20	20	20	20	khách	11/2026 · Tổng số khách hàng: 20 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	total_customers	22	22	22	22	khách	12/2026 · Tổng số khách hàng: 22 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	total_customers	24	24	24	24	khách	01/2027 · Tổng số khách hàng: 24 khách hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	revenue	0	0	0 đ	0	triệu đồng	02/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	revenue	0	0	0 đ	0	triệu đồng	03/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	revenue	0	0	0 đ	0	triệu đồng	04/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	revenue	0	0	0 đ	0	triệu đồng	05/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	revenue	0	0	0 đ	0	triệu đồng	06/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	revenue	0	0	0 đ	0	triệu đồng	07/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	revenue	0	0	0 đ	0	triệu đồng	08/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	revenue	0	0	0 đ	0	triệu đồng	09/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	revenue	0	0	0 đ	0	triệu đồng	10/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	revenue	0	0	0 đ	0	triệu đồng	11/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	revenue	0	0	0 đ	0	triệu đồng	12/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	revenue	0	0	0 đ	0	triệu đồng	01/2026 · Doanh thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	revenue	780000	780000	780.000 đ	0,78	triệu đồng	02/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	revenue	780000	780000	780.000 đ	0,78	triệu đồng	03/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	revenue	780000	780000	780.000 đ	0,78	triệu đồng	04/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	revenue	780000	780000	780.000 đ	0,78	triệu đồng	05/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	revenue	780000	780000	780.000 đ	0,78	triệu đồng	06/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	revenue	780000	780000	780.000 đ	0,78	triệu đồng	07/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	revenue	780000	780000	780.000 đ	0,78	triệu đồng	08/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	revenue	780000	780000	780.000 đ	0,78	triệu đồng	09/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	revenue	780000	780000	780.000 đ	0,78	triệu đồng	10/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	revenue	780000	780000	780.000 đ	0,78	triệu đồng	11/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	revenue	780000	780000	780.000 đ	0,78	triệu đồng	12/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	revenue	780000	780000	780.000 đ	0,78	triệu đồng	01/2027 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	paid	0	0	0 đ	0	triệu đồng	02/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	paid	0	0	0 đ	0	triệu đồng	03/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	paid	0	0	0 đ	0	triệu đồng	04/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	paid	0	0	0 đ	0	triệu đồng	05/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	paid	0	0	0 đ	0	triệu đồng	06/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	paid	0	0	0 đ	0	triệu đồng	07/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	paid	0	0	0 đ	0	triệu đồng	08/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	paid	0	0	0 đ	0	triệu đồng	09/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	paid	0	0	0 đ	0	triệu đồng	10/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	paid	0	0	0 đ	0	triệu đồng	11/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	paid	0	0	0 đ	0	triệu đồng	12/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	paid	0	0	0 đ	0	triệu đồng	01/2026 · Đã thu: 0 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	paid	330000	330000	330.000 đ	0,33	triệu đồng	02/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	paid	330000	330000	330.000 đ	0,33	triệu đồng	03/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	paid	330000	330000	330.000 đ	0,33	triệu đồng	04/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	paid	330000	330000	330.000 đ	0,33	triệu đồng	05/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	paid	330000	330000	330.000 đ	0,33	triệu đồng	06/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	paid	330000	330000	330.000 đ	0,33	triệu đồng	07/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	paid	330000	330000	330.000 đ	0,33	triệu đồng	08/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	paid	330000	330000	330.000 đ	0,33	triệu đồng	09/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	paid	330000	330000	330.000 đ	0,33	triệu đồng	10/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	paid	330000	330000	330.000 đ	0,33	triệu đồng	11/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	paid	330000	330000	330.000 đ	0,33	triệu đồng	12/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	paid	330000	330000	330.000 đ	0,33	triệu đồng	01/2027 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-1	1	2025-02	2027-01	2025-02	orders	0	0	0	0	đơn	02/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-03	orders	0	0	0	0	đơn	03/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-04	orders	0	0	0	0	đơn	04/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-05	orders	0	0	0	0	đơn	05/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-06	orders	0	0	0	0	đơn	06/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-07	orders	0	0	0	0	đơn	07/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-08	orders	0	0	0	0	đơn	08/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-09	orders	0	0	0	0	đơn	09/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-10	orders	0	0	0	0	đơn	10/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-11	orders	0	0	0	0	đơn	11/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2025-12	orders	0	0	0	0	đơn	12/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-01	orders	0	0	0	0	đơn	01/2026 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-02	orders	3	3	3	3	đơn	02/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-03	orders	3	3	3	3	đơn	03/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-04	orders	3	3	3	3	đơn	04/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-05	orders	3	3	3	3	đơn	05/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-06	orders	3	3	3	3	đơn	06/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-07	orders	3	3	3	3	đơn	07/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-08	orders	3	3	3	3	đơn	08/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-09	orders	3	3	3	3	đơn	09/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-10	orders	3	3	3	3	đơn	10/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-11	orders	3	3	3	3	đơn	11/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2026-12	orders	3	3	3	3	đơn	12/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-1	1	2025-02	2027-01	2027-01	orders	3	3	3	3	đơn	01/2027 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	new_customers	2	2	2	2	khách	02/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	new_customers	2	2	2	2	khách	03/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	new_customers	2	2	2	2	khách	04/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	new_customers	2	2	2	2	khách	05/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	new_customers	2	2	2	2	khách	06/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	new_customers	2	2	2	2	khách	07/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	new_customers	2	2	2	2	khách	08/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	new_customers	2	2	2	2	khách	09/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	new_customers	2	2	2	2	khách	10/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	new_customers	2	2	2	2	khách	11/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	new_customers	2	2	2	2	khách	12/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	new_customers	2	2	2	2	khách	01/2027 · Khách hàng mới: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	converted	1	1	1	1	khách	02/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	converted	1	1	1	1	khách	03/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	converted	1	1	1	1	khách	04/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	converted	1	1	1	1	khách	05/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	converted	1	1	1	1	khách	06/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	converted	1	1	1	1	khách	07/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	converted	1	1	1	1	khách	08/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	converted	1	1	1	1	khách	09/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	converted	1	1	1	1	khách	11/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	converted	1	1	1	1	khách	01/2027 · Chuyển đổi: 1 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	total_customers	2	2	2	2	khách	02/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	total_customers	4	4	4	4	khách	03/2026 · Tổng số khách hàng: 4 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	total_customers	6	6	6	6	khách	04/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	total_customers	8	8	8	8	khách	05/2026 · Tổng số khách hàng: 8 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	total_customers	10	10	10	10	khách	06/2026 · Tổng số khách hàng: 10 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	total_customers	12	12	12	12	khách	07/2026 · Tổng số khách hàng: 12 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	total_customers	14	14	14	14	khách	08/2026 · Tổng số khách hàng: 14 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	total_customers	16	16	16	16	khách	09/2026 · Tổng số khách hàng: 16 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	total_customers	18	18	18	18	khách	10/2026 · Tổng số khách hàng: 18 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	total_customers	20	20	20	20	khách	11/2026 · Tổng số khách hàng: 20 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	total_customers	22	22	22	22	khách	12/2026 · Tổng số khách hàng: 22 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	total_customers	24	24	24	24	khách	01/2027 · Tổng số khách hàng: 24 khách hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	revenue	780000	780000	780.000 đ	0,78	triệu đồng	02/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	revenue	780000	780000	780.000 đ	0,78	triệu đồng	03/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	revenue	780000	780000	780.000 đ	0,78	triệu đồng	04/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	revenue	780000	780000	780.000 đ	0,78	triệu đồng	05/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	revenue	780000	780000	780.000 đ	0,78	triệu đồng	06/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	revenue	780000	780000	780.000 đ	0,78	triệu đồng	07/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	revenue	780000	780000	780.000 đ	0,78	triệu đồng	08/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	revenue	780000	780000	780.000 đ	0,78	triệu đồng	09/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	revenue	780000	780000	780.000 đ	0,78	triệu đồng	10/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	revenue	780000	780000	780.000 đ	0,78	triệu đồng	11/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	revenue	780000	780000	780.000 đ	0,78	triệu đồng	12/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	revenue	780000	780000	780.000 đ	0,78	triệu đồng	01/2027 · Doanh thu: 0,78 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	paid	330000	330000	330.000 đ	0,33	triệu đồng	02/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	paid	330000	330000	330.000 đ	0,33	triệu đồng	03/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	paid	330000	330000	330.000 đ	0,33	triệu đồng	04/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	paid	330000	330000	330.000 đ	0,33	triệu đồng	05/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	paid	330000	330000	330.000 đ	0,33	triệu đồng	06/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	paid	330000	330000	330.000 đ	0,33	triệu đồng	07/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	paid	330000	330000	330.000 đ	0,33	triệu đồng	08/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	paid	330000	330000	330.000 đ	0,33	triệu đồng	09/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	paid	330000	330000	330.000 đ	0,33	triệu đồng	10/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	paid	330000	330000	330.000 đ	0,33	triệu đồng	11/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	paid	330000	330000	330.000 đ	0,33	triệu đồng	12/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	paid	330000	330000	330.000 đ	0,33	triệu đồng	01/2027 · Đã thu: 0,33 triệu đồng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-02	orders	3	3	3	3	đơn	02/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-03	orders	3	3	3	3	đơn	03/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-04	orders	3	3	3	3	đơn	04/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-05	orders	3	3	3	3	đơn	05/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-06	orders	3	3	3	3	đơn	06/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-07	orders	3	3	3	3	đơn	07/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-08	orders	3	3	3	3	đơn	08/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-09	orders	3	3	3	3	đơn	09/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-10	orders	3	3	3	3	đơn	10/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-11	orders	3	3	3	3	đơn	11/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2026-12	orders	3	3	3	3	đơn	12/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+seed-2	2	2026-02	2027-01	2027-01	orders	3	3	3	3	đơn	01/2027 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	new_customers	0	0	0	0	khách	02/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	new_customers	0	0	0	0	khách	03/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	new_customers	0	0	0	0	khách	04/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	new_customers	0	0	0	0	khách	05/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	new_customers	0	0	0	0	khách	06/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	new_customers	0	0	0	0	khách	07/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	new_customers	0	0	0	0	khách	08/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	new_customers	0	0	0	0	khách	09/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	new_customers	0	0	0	0	khách	10/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	new_customers	0	0	0	0	khách	11/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	new_customers	0	0	0	0	khách	12/2025 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	new_customers	0	0	0	0	khách	01/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	new_customers	2	2	2	2	khách	02/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	new_customers	2	2	2	2	khách	03/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	new_customers	2	2	2	2	khách	04/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	new_customers	2	2	2	2	khách	05/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	new_customers	2	2	2	2	khách	06/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	new_customers	2	2	2	2	khách	07/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	new_customers	2	2	2	2	khách	08/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	new_customers	2	2	2	2	khách	09/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	new_customers	2	2	2	2	khách	10/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	new_customers	2	2	2	2	khách	11/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	new_customers	2	2	2	2	khách	12/2026 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	new_customers	2	2	2	2	khách	01/2027 · Khách hàng mới: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	converted	0	0	0	0	khách	02/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	converted	0	0	0	0	khách	03/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	converted	0	0	0	0	khách	04/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	converted	0	0	0	0	khách	05/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	converted	0	0	0	0	khách	06/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	converted	0	0	0	0	khách	07/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	converted	0	0	0	0	khách	08/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	converted	0	0	0	0	khách	09/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	converted	0	0	0	0	khách	10/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	converted	0	0	0	0	khách	11/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	converted	0	0	0	0	khách	12/2025 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	converted	0	0	0	0	khách	01/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	converted	1	1	1	1	khách	02/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	converted	1	1	1	1	khách	03/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	converted	1	1	1	1	khách	04/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	converted	1	1	1	1	khách	05/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	converted	1	1	1	1	khách	06/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	converted	1	1	1	1	khách	07/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	converted	1	1	1	1	khách	08/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	converted	1	1	1	1	khách	09/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	converted	1	1	1	1	khách	11/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	converted	1	1	1	1	khách	01/2027 · Chuyển đổi: 1 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	total_customers	0	0	0	0	khách	02/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	total_customers	0	0	0	0	khách	03/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	total_customers	0	0	0	0	khách	04/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	total_customers	0	0	0	0	khách	05/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	total_customers	0	0	0	0	khách	06/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	total_customers	0	0	0	0	khách	07/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	total_customers	0	0	0	0	khách	08/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	total_customers	0	0	0	0	khách	09/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	total_customers	0	0	0	0	khách	10/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	total_customers	0	0	0	0	khách	11/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	total_customers	0	0	0	0	khách	12/2025 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	total_customers	0	0	0	0	khách	01/2026 · Tổng số khách hàng: 0 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	total_customers	2	2	2	2	khách	02/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	total_customers	4	4	4	4	khách	03/2026 · Tổng số khách hàng: 4 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	total_customers	6	6	6	6	khách	04/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	total_customers	8	8	8	8	khách	05/2026 · Tổng số khách hàng: 8 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	total_customers	10	10	10	10	khách	06/2026 · Tổng số khách hàng: 10 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	total_customers	12	12	12	12	khách	07/2026 · Tổng số khách hàng: 12 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	total_customers	14	14	14	14	khách	08/2026 · Tổng số khách hàng: 14 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	total_customers	16	16	16	16	khách	09/2026 · Tổng số khách hàng: 16 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	total_customers	18	18	18	18	khách	10/2026 · Tổng số khách hàng: 18 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	total_customers	20	20	20	20	khách	11/2026 · Tổng số khách hàng: 20 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	total_customers	22	22	22	22	khách	12/2026 · Tổng số khách hàng: 22 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	total_customers	24	24	24	24	khách	01/2027 · Tổng số khách hàng: 24 khách hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	revenue	0	0	0 đ	0	triệu đồng	02/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	revenue	0	0	0 đ	0	triệu đồng	03/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	revenue	0	0	0 đ	0	triệu đồng	04/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	revenue	0	0	0 đ	0	triệu đồng	05/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	revenue	0	0	0 đ	0	triệu đồng	06/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	revenue	0	0	0 đ	0	triệu đồng	07/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	revenue	0	0	0 đ	0	triệu đồng	08/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	revenue	0	0	0 đ	0	triệu đồng	09/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	revenue	0	0	0 đ	0	triệu đồng	10/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	revenue	0	0	0 đ	0	triệu đồng	11/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	revenue	0	0	0 đ	0	triệu đồng	12/2025 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	revenue	0	0	0 đ	0	triệu đồng	01/2026 · Doanh thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	revenue	780000	780000	780.000 đ	0,78	triệu đồng	02/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	revenue	780000	780000	780.000 đ	0,78	triệu đồng	03/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	revenue	780000	780000	780.000 đ	0,78	triệu đồng	04/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	revenue	780000	780000	780.000 đ	0,78	triệu đồng	05/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	revenue	780000	780000	780.000 đ	0,78	triệu đồng	06/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	revenue	780000	780000	780.000 đ	0,78	triệu đồng	07/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	revenue	780000	780000	780.000 đ	0,78	triệu đồng	08/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	revenue	780000	780000	780.000 đ	0,78	triệu đồng	09/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	revenue	780000	780000	780.000 đ	0,78	triệu đồng	10/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	revenue	780000	780000	780.000 đ	0,78	triệu đồng	11/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	revenue	780000	780000	780.000 đ	0,78	triệu đồng	12/2026 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	revenue	780000	780000	780.000 đ	0,78	triệu đồng	01/2027 · Doanh thu: 0,78 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	paid	0	0	0 đ	0	triệu đồng	02/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	paid	0	0	0 đ	0	triệu đồng	03/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	paid	0	0	0 đ	0	triệu đồng	04/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	paid	0	0	0 đ	0	triệu đồng	05/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	paid	0	0	0 đ	0	triệu đồng	06/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	paid	0	0	0 đ	0	triệu đồng	07/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	paid	0	0	0 đ	0	triệu đồng	08/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	paid	0	0	0 đ	0	triệu đồng	09/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	paid	0	0	0 đ	0	triệu đồng	10/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	paid	0	0	0 đ	0	triệu đồng	11/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	paid	0	0	0 đ	0	triệu đồng	12/2025 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	paid	0	0	0 đ	0	triệu đồng	01/2026 · Đã thu: 0 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	paid	330000	330000	330.000 đ	0,33	triệu đồng	02/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	paid	330000	330000	330.000 đ	0,33	triệu đồng	03/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	paid	330000	330000	330.000 đ	0,33	triệu đồng	04/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	paid	330000	330000	330.000 đ	0,33	triệu đồng	05/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	paid	330000	330000	330.000 đ	0,33	triệu đồng	06/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	paid	330000	330000	330.000 đ	0,33	triệu đồng	07/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	paid	330000	330000	330.000 đ	0,33	triệu đồng	08/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	paid	330000	330000	330.000 đ	0,33	triệu đồng	09/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	paid	330000	330000	330.000 đ	0,33	triệu đồng	10/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	paid	330000	330000	330.000 đ	0,33	triệu đồng	11/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	paid	330000	330000	330.000 đ	0,33	triệu đồng	12/2026 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	paid	330000	330000	330.000 đ	0,33	triệu đồng	01/2027 · Đã thu: 0,33 triệu đồng	0	0	OK
+long-2	2	2025-02	2027-01	2025-02	orders	0	0	0	0	đơn	02/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-03	orders	0	0	0	0	đơn	03/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-04	orders	0	0	0	0	đơn	04/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-05	orders	0	0	0	0	đơn	05/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-06	orders	0	0	0	0	đơn	06/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-07	orders	0	0	0	0	đơn	07/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-08	orders	0	0	0	0	đơn	08/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-09	orders	0	0	0	0	đơn	09/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-10	orders	0	0	0	0	đơn	10/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-11	orders	0	0	0	0	đơn	11/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2025-12	orders	0	0	0	0	đơn	12/2025 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-01	orders	0	0	0	0	đơn	01/2026 · Số đơn hàng: 0 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-02	orders	3	3	3	3	đơn	02/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-03	orders	3	3	3	3	đơn	03/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-04	orders	3	3	3	3	đơn	04/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-05	orders	3	3	3	3	đơn	05/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-06	orders	3	3	3	3	đơn	06/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-07	orders	3	3	3	3	đơn	07/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-08	orders	3	3	3	3	đơn	08/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-09	orders	3	3	3	3	đơn	09/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-10	orders	3	3	3	3	đơn	10/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-11	orders	3	3	3	3	đơn	11/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2026-12	orders	3	3	3	3	đơn	12/2026 · Số đơn hàng: 3 đơn hàng	0	0	OK
+long-2	2	2025-02	2027-01	2027-01	orders	3	3	3	3	đơn	01/2027 · Số đơn hàng: 3 đơn hàng	0	0	OK
+three	5	2026-10	2026-12	2026-10	new_customers	1	1	1	1	khách	10/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-11	new_customers	0	0	0	0	khách	11/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-11	converted	0	0	0	0	khách	11/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-10	total_customers	5	5	5	5	khách	10/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-11	total_customers	5	5	5	5	khách	11/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-12	total_customers	6	6	6	6	khách	12/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+three	5	2026-10	2026-12	2026-10	revenue	200000	200000	200.000 đ	0,2	triệu đồng	10/2026 · Doanh thu: 0,2 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-11	revenue	0	0	0 đ	0	triệu đồng	11/2026 · Doanh thu: 0 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-12	revenue	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Doanh thu: 0,3 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-10	paid	50000	50000	50.000 đ	0,05	triệu đồng	10/2026 · Đã thu: 0,05 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-11	paid	0	0	0 đ	0	triệu đồng	11/2026 · Đã thu: 0 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-12	paid	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Đã thu: 0,3 triệu đồng	0	0	OK
+three	5	2026-10	2026-12	2026-10	orders	1	1	1	1	đơn	10/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+three	5	2026-10	2026-12	2026-11	orders	0	0	0	0	đơn	11/2026 · Số đơn hàng: 0 đơn hàng	0	0	OK
+three	5	2026-10	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	new_customers	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	converted	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	total_customers	5	5	5	Không vẽ	khách	Không vẽ	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	revenue	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	paid	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+debt-only	5	2026-11	2026-11	2026-11	orders	0	0	0	Không vẽ	đơn	Không vẽ	0	0	OK
+paid	5	2026-10	2026-12	2026-10	new_customers	1	1	1	1	khách	10/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	new_customers	0	0	0	0	khách	11/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	converted	0	0	0	0	khách	11/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-10	total_customers	5	5	5	5	khách	10/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	total_customers	5	5	5	5	khách	11/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	total_customers	6	6	6	6	khách	12/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-10	revenue	200000	200000	200.000 đ	0,2	triệu đồng	10/2026 · Doanh thu: 0,2 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	revenue	0	0	0 đ	0	triệu đồng	11/2026 · Doanh thu: 0 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	revenue	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Doanh thu: 0,3 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-10	paid	200000	200000	200.000 đ	0,2	triệu đồng	10/2026 · Đã thu: 0,2 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	paid	0	0	0 đ	0	triệu đồng	11/2026 · Đã thu: 0 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	paid	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Đã thu: 0,3 triệu đồng	0	0	OK
+paid	5	2026-10	2026-12	2026-10	orders	1	1	1	1	đơn	10/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-11	orders	0	0	0	0	đơn	11/2026 · Số đơn hàng: 0 đơn hàng	0	0	OK
+paid	5	2026-10	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	new_customers	1	1	1	1	khách	10/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	new_customers	0	0	0	0	khách	11/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	converted	1	1	1	1	khách	10/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	converted	0	0	0	0	khách	11/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	total_customers	5	5	5	5	khách	10/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	total_customers	5	5	5	5	khách	11/2026 · Tổng số khách hàng: 5 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	total_customers	6	6	6	6	khách	12/2026 · Tổng số khách hàng: 6 khách hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	revenue	200000	200000	200.000 đ	0,2	triệu đồng	10/2026 · Doanh thu: 0,2 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	revenue	0	0	0 đ	0	triệu đồng	11/2026 · Doanh thu: 0 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	revenue	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Doanh thu: 0,3 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	paid	50000	50000	50.000 đ	0,05	triệu đồng	10/2026 · Đã thu: 0,05 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	paid	0	0	0 đ	0	triệu đồng	11/2026 · Đã thu: 0 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	paid	300000	300000	300.000 đ	0,3	triệu đồng	12/2026 · Đã thu: 0,3 triệu đồng	0	0	OK
+outside	6	2026-10	2026-12	2026-10	orders	1	1	1	1	đơn	10/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-11	orders	0	0	0	0	đơn	11/2026 · Số đơn hàng: 0 đơn hàng	0	0	OK
+outside	6	2026-10	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+empty	7	2023-11	2023-11	2023-11	new_customers	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+empty	7	2023-11	2023-11	2023-11	converted	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+empty	7	2023-11	2023-11	2023-11	total_customers	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+empty	7	2023-11	2023-11	2023-11	revenue	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+empty	7	2023-11	2023-11	2023-11	paid	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+empty	7	2023-11	2023-11	2023-11	orders	0	0	0	Không vẽ	đơn	Không vẽ	0	0	OK
+new	7	2023-12	2023-12	2023-12	new_customers	1	1	1	1	khách	12/2023 · Khách hàng mới: 1 khách hàng	0	0	OK
+new	7	2023-12	2023-12	2023-12	converted	0	0	0	0	khách	12/2023 · Chuyển đổi: 0 khách hàng	0	0	OK
+new	7	2023-12	2023-12	2023-12	total_customers	1	1	1	1	khách	12/2023 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+new	7	2023-12	2023-12	2023-12	revenue	0	0	0 đ	0	triệu đồng	12/2023 · Doanh thu: 0 triệu đồng	0	0	OK
+new	7	2023-12	2023-12	2023-12	paid	0	0	0 đ	0	triệu đồng	12/2023 · Đã thu: 0 triệu đồng	0	0	OK
+new	7	2023-12	2023-12	2023-12	orders	0	0	0	0	đơn	12/2023 · Số đơn hàng: 0 đơn hàng	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	new_customers	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	converted	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	total_customers	1	1	1	Không vẽ	khách	Không vẽ	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	revenue	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	paid	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+cancelled	7	2024-01	2024-01	2024-01	orders	0	0	0	Không vẽ	đơn	Không vẽ	0	0	OK
+converted	7	2024-02	2024-02	2024-02	new_customers	0	0	0	0	khách	02/2024 · Khách hàng mới: 0 khách hàng	0	0	OK
+converted	7	2024-02	2024-02	2024-02	converted	1	1	1	1	khách	02/2024 · Chuyển đổi: 1 khách hàng	0	0	OK
+converted	7	2024-02	2024-02	2024-02	total_customers	1	1	1	1	khách	02/2024 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+converted	7	2024-02	2024-02	2024-02	revenue	0	0	0 đ	0	triệu đồng	02/2024 · Doanh thu: 0 triệu đồng	0	0	OK
+converted	7	2024-02	2024-02	2024-02	paid	0	0	0 đ	0	triệu đồng	02/2024 · Đã thu: 0 triệu đồng	0	0	OK
+converted	7	2024-02	2024-02	2024-02	orders	0	0	0	0	đơn	02/2024 · Số đơn hàng: 0 đơn hàng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	new_customers	0	0	0	0	khách	03/2024 · Khách hàng mới: 0 khách hàng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	converted	0	0	0	0	khách	03/2024 · Chuyển đổi: 0 khách hàng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	total_customers	1	1	1	1	khách	03/2024 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	revenue	0	0	0 đ	0	triệu đồng	03/2024 · Doanh thu: 0 triệu đồng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	paid	0	0	0 đ	0	triệu đồng	03/2024 · Đã thu: 0 triệu đồng	0	0	OK
+zero	7	2024-03	2024-03	2024-03	orders	1	1	1	1	đơn	03/2024 · Số đơn hàng: 1 đơn hàng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	new_customers	0	0	0	0	khách	04/2024 · Khách hàng mới: 0 khách hàng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	converted	0	0	0	0	khách	04/2024 · Chuyển đổi: 0 khách hàng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	total_customers	1	1	1	1	khách	04/2024 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	revenue	1	1	1 đ	0,000001	triệu đồng	04/2024 · Doanh thu: 0,000001 triệu đồng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	paid	1	1	1 đ	0,000001	triệu đồng	04/2024 · Đã thu: 0,000001 triệu đồng	0	0	OK
+one-dong	7	2024-04	2024-04	2024-04	orders	1	1	1	1	đơn	04/2024 · Số đơn hàng: 1 đơn hàng	0	0	OK
+balance	7	2024-05	2024-05	2024-05	new_customers	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+balance	7	2024-05	2024-05	2024-05	converted	0	0	0	Không vẽ	khách	Không vẽ	0	0	OK
+balance	7	2024-05	2024-05	2024-05	total_customers	1	1	1	Không vẽ	khách	Không vẽ	0	0	OK
+balance	7	2024-05	2024-05	2024-05	revenue	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+balance	7	2024-05	2024-05	2024-05	paid	0	0	0 đ	Không vẽ	triệu đồng	Không vẽ	0	0	OK
+balance	7	2024-05	2024-05	2024-05	orders	0	0	0	Không vẽ	đơn	Không vẽ	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	total_customers	2	2	2	2	khách	12/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	revenue	1250000	1250000	1.250.000 đ	1,25	triệu đồng	12/2026 · Doanh thu: 1,25 triệu đồng	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	paid	100000	100000	100.000 đ	0,1	triệu đồng	12/2026 · Đã thu: 0,1 triệu đồng	0	0	OK
+parallel-b	9	2026-12	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	new_customers	0	0	0	0	khách	12/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	total_customers	1	1	1	1	khách	12/2026 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	revenue	2000000	2000000	2.000.000 đ	2	triệu đồng	12/2026 · Doanh thu: 2 triệu đồng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	paid	500000	500000	500.000 đ	0,5	triệu đồng	12/2026 · Đã thu: 0,5 triệu đồng	0	0	OK
+pair-a	8	2026-12	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	total_customers	2	2	2	2	khách	12/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	revenue	1250000	1250000	1.250.000 đ	1,25	triệu đồng	12/2026 · Doanh thu: 1,25 triệu đồng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	paid	100000	100000	100.000 đ	0,1	triệu đồng	12/2026 · Đã thu: 0,1 triệu đồng	0	0	OK
+pair-b	9	2026-12	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	new_customers	0	0	0	0	khách	12/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	total_customers	1	1	1	1	khách	12/2026 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	revenue	2000000	2000000	2.000.000 đ	2	triệu đồng	12/2026 · Doanh thu: 2 triệu đồng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	paid	500000	500000	500.000 đ	0,5	triệu đồng	12/2026 · Đã thu: 0,5 triệu đồng	0	0	OK
+return-a	8	2026-12	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	new_customers	1	1	1	1	khách	12/2026 · Khách hàng mới: 1 khách hàng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	converted	0	0	0	0	khách	12/2026 · Chuyển đổi: 0 khách hàng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	total_customers	2	2	2	2	khách	12/2026 · Tổng số khách hàng: 2 khách hàng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	revenue	1250000	1250000	1.250.000 đ	1,25	triệu đồng	12/2026 · Doanh thu: 1,25 triệu đồng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	paid	100000	100000	100.000 đ	0,1	triệu đồng	12/2026 · Đã thu: 0,1 triệu đồng	0	0	OK
+parallel-b-end	9	2026-12	2026-12	2026-12	orders	1	1	1	1	đơn	12/2026 · Số đơn hàng: 1 đơn hàng	0	0	OK
+large	10	2026-12	2026-12	2026-12	new_customers	0	0	0	0	khách	12/2026 · Khách hàng mới: 0 khách hàng	0	0	OK
+large	10	2026-12	2026-12	2026-12	converted	1	1	1	1	khách	12/2026 · Chuyển đổi: 1 khách hàng	0	0	OK
+large	10	2026-12	2026-12	2026-12	total_customers	1	1	1	1	khách	12/2026 · Tổng số khách hàng: 1 khách hàng	0	0	OK
+large	10	2026-12	2026-12	2026-12	revenue	9990998990009001	9990998990009001	9.990.998.990.009.001 đ	9990998990,009001	triệu đồng	12/2026 · Doanh thu: 9.990.998.990,009001 triệu đồng	0	0	OK
+large	10	2026-12	2026-12	2026-12	paid	9990998990009001	9990998990009001	9.990.998.990.009.001 đ	9990998990,009001	triệu đồng	12/2026 · Đã thu: 9.990.998.990,009001 triệu đồng	0	0	OK
+large	10	2026-12	2026-12	2026-12	orders	10001	10001	10.001	10001	đơn	12/2026 · Số đơn hàng: 10.001 đơn hàng	0	0	OK

@@ -163,6 +163,8 @@ async function loadSfcComponent(filePath, id, extraDeps = {}) {
     extraDeps = { ...extraDeps, OrderDateInput: await loadSfcComponent(dateInput, 'order-date', extraDeps) }
   }
   let scriptCode = scriptCompiled.content
+    .replace(/^import ReportCharts from '\.\/ReportCharts\.vue'/gm, 'const ReportCharts = () => null')
+    .replace(/^import \{ hasReportActivity \} from '\.\.\/services\/reportCharts\.js'/gm, 'const { hasReportActivity } = __deps.reportChartsModule')
     .replace(/^import Report from '\.\/components\/Report\.vue'/gm, 'const Report = __deps.Report')
     .replace(/^import Profile from '\.\/components\/Profile\.vue'/gm, 'const Profile = __deps.Profile ?? { name: "Profile", render: () => null }')
     .replace(/^import \{([^}]+)\} from '\.\.\/services\/report\.js'/gm, 'const {$1} = __deps.reportModule')
@@ -231,6 +233,7 @@ async function mountNo9(t, api, hash = '#customer?id=1', browser = createWindowS
   deps.CustomerActivities = await load('components/CustomerActivities')
   if (hash === '#reports' || home) {
     deps.reportModule = await import('../src/services/report.js')
+    deps.reportChartsModule = await import('../src/services/reportCharts.js')
     deps.Report = await load('components/Report')
   }
   deps.customerModule = await import('../src/services/customer.js')
