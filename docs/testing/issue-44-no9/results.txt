@@ -1,0 +1,85 @@
+# Kết quả kiểm thử issue #44 (C-NC-01 · No9 Popup chăm sóc)
+Ngày chạy: 02–03/01/2027 (giờ Việt Nam) · Nền origin/main: c02cd29 · Nhánh: feature/44-activity-popup
+
+## 1. Lint & Unit tests
+- PHP lint: 15/15 tệp OK
+- php tests/php/helpers.php: PASS
+- php tests/php/customer_activity.php: OK 29 cases
+- php tests/php/customer_activity_model.php: OK 3 rollback cases
+- Frontend Node tests (node --test --test-forbid-only "tests/**/*.test.js"): 415/415 PASS (gồm 3 bộ ca mới riêng cho popup No9)
+- Vite build (npm run build): PASS (61 modules transformed, dist/index.html, dist/orders.html)
+- Node syntax check (tests/no44*.cjs, tests/no48-flows.cjs, tests/no40/journey.cjs): 7/7 OK
+
+## 2. E2E Playwright — Popup No9 + Route BB trực tiếp (node tests/no44.cjs --shots)
+Instance: MariaDB 10.4.32 (+07:00, FK=1), PHP 8.6.0 (8000 & 8044, Asia/Ho_Chi_Minh), Chromium 161.0.8219.4
+SQL seed: 01_admins_users, 02_customers, tests/02_customers.test (3 2 1 3 0), 03_orders_activities, tests/03_orders_activities.test (PASS 6 1 5 1 15), tests/04_integration.test (PASS 12 5 14 8) -> [1, 4, 48, 96, 48]
+
+PASS 1 L1 No6/No11 → No9 → No8/No12 → Back đúng X, 2 đơn
+PASS 2 L2 Popup đóng 3 cách + Escape + kéo trong + focus/Tab + route BB trực tiếp, 0 ghi
+PASS 3 K0 0 · GET 200 · ∅ · NULL · NULL · SQL=GET=Vue+F5 · No6
+PASS 4 K1 +A · POST 200 #49 · A · 2026-12-29 08:15:11 · 2026-12-31 09:10:21 · SQL=GET=Vue+F5 · No6
+PASS 5 K2 +B · POST 200 #50 · BA · 2026-12-30 10:30:17 · 2027-01-02 18:30:22 · SQL=GET=Vue+F5 · No6
+PASS 6 K3 +C · POST 200 #51 · BAC · 2026-12-30 10:30:17 · 2027-01-02 18:30:22 · SQL=GET=Vue+F5 · No6
+PASS 7 K4 -C · DELETE 200 #51 · BA · 2026-12-30 10:30:17 · 2027-01-02 18:30:22 · SQL=GET=Vue+F5 · No6
+PASS 8 K5 +D · POST 200 #52 · DBA · 2026-12-30 10:30:17 · 2027-01-01 14:45:23 · SQL=GET=Vue+F5 · No6
+PASS 9 K6 +N · POST 200 #53 · NDBA · 2027-01-01 16:12:15 · NULL · SQL=GET=Vue+F5 · No6
+PASS 10 K7 -N · DELETE 200 #53 · DBA · 2026-12-30 10:30:17 · 2027-01-01 14:45:23 · SQL=GET=Vue+F5 · No6
+PASS 11 K8 -D · DELETE 200 #52 · BA · 2026-12-30 10:30:17 · 2027-01-02 18:30:22 · SQL=GET=Vue+F5 · No6
+PASS 12 K9 -B · DELETE 200 #50 · A · 2026-12-29 08:15:11 · 2026-12-31 09:10:21 · SQL=GET=Vue+F5 · No6
+PASS 13 K10 -A · DELETE 200 #49 · ∅ · NULL · NULL · SQL=GET=Vue+F5 · No6
+PASS 14 P1 KH00001 1/25 đúng tên từng chủ, chéo 404
+PASS 15 P2-guest GET/POST/DELETE/clock 403 session_required, SQL =
+PASS 16 P3-admin GET/POST/DELETE/clock 403 wrong_role, SQL =
+PASS 17 P4-logout GET/POST/DELETE/clock 403 session_required, SQL =
+PASS 18 P5 Khóa, 3 phiên độc lập GET/POST/DELETE 403, session 401, SQL =
+PASS 19 P6-thiếu CSRF POST/DELETE/clock 403 invalid_csrf, SQL =
+PASS 20 P6-sai CSRF POST/DELETE/clock 403 invalid_csrf, SQL =
+PASS 21 P6-hết phiên CSRF POST/DELETE/clock 403 invalid_csrf, SQL =
+PASS 22 P7 clock_only 200
+PASS 23 P8 Giả chủ bị bỏ qua Y#54/Z#55, chéo hai chiều 404, xóa nhầm trên X 404 activity_missing
+PASS 24 P9 4 ID sai × GET/POST/DELETE 422 đúng khóa, SQL =
+PASS 25 V-activity_type 7 × 422 Hãy chọn hình thức.
+PASS 26 V-activity_at 1 × 422 Hãy nhập thời gian.
+PASS 27 V-activity_at 3 × 422 Thời gian không hợp lệ.
+PASS 28 V-activity_at 1 × 422 Thời gian chăm sóc không được ở tương lai.
+PASS 29 V-content 4 × 422 Hãy nhập nội dung.
+PASS 30 V-content 1 × 422 Không nhập quá 1000 ký tự.
+PASS 31 V-next_contact_at 2 × 422 Thời gian không hợp lệ.
+PASS 32 V-next_contact_at 2 × 422 Ngày hẹn phải sau thời gian chăm sóc.
+PASS 33 V-many 4 lỗi đồng thời, SQL =
+PASS 34 V-now Giờ PHP, hẹn rỗng → NULL, POST/DELETE 200
+PASS 35 T1 2 POST 200 song song, ID 58,57, hẹn 2027-01-01 02:00:00
+PASS 36 T2 Ép lỗi UPDATE, POST/DELETE 500 rollback cả lịch sử và hẹn
+PASS 37 P10 URL sai, mất, ngoài chủ → No6, thông báo đúng
+PASS 38 V-clock BB 2 GET chậm + Popup clock_only có CSRF tại America/Los_Angeles
+PASS 39 V-mobile Popup 390/320, Lưu và Hủy cuộn tới được
+PASS 40 V-ui Trống, tương lai, khoảng trắng Unicode, 1001, hẹn bằng/trước, 0 POST
+PASS 41 V-date Chromium loại ngày 29/02/2025 ở cả 2 ô, thời gian bắt buộc
+PASS 42 V-422 POST 422 thật, 2 lỗi dưới ô, giữ nội dung, SQL =
+PASS 43 P11 POST CSRF sai 403, GET mới, giữ form, chưa ghi
+PASS 44 V-1000 1 POST sau bấm kép, 1000 Unicode, HTML nguyên văn, :00, hẹn +1 giây
+PASS 45 P12 DELETE CSRF sai 403, GET mới, không tự xóa
+PASS 46 M1 Mất phản hồi DELETE 200, GET 503 ẩn cả 2 thẻ, chỉ thử GET
+PASS 47 M2-mạng GET lịch sử lỗi → thử lại 200, 0 ghi
+PASS 48 M2-503 GET lịch sử lỗi → thử lại 200, 0 ghi
+PASS 49 M2-JSON GET lịch sử lỗi → thử lại 200, 0 ghi
+PASS 50 M3-GET503 POST 200, đọc lại 1 dòng, 1 POST rồi 1 DELETE
+PASS 51 M3-mất POST 200, đọc lại 1 dòng, 1 POST rồi 1 DELETE
+PASS 52 M3-hỏng POST 200, đọc lại 1 dòng, 1 POST rồi 1 DELETE
+PASS 53 P13 POST CSRF 403 → GET 503, thử GET 200 giữ nháp, không tự gửi
+PASS 54 T3 DELETE 500 rollback, thẻ hẹn còn đúng, thử GET, SQL =
+PASS 55 K11 Hẹn mai 00:00 chưa đỏ, chuyển đỏ qua nửa đêm giả lập
+PASS 56 S1 GET X 200 chậm → Y, 0 ghi, Y rỗng
+PASS 57 S2 Enter lặp + khóa đóng khi bận, POST X 200 chậm → popup Y còn nguyên, SQL X+1 Y+0
+PASS 58 S3 Tab 2 logout/login U2, GET X cũ bị bỏ, thấy ID 25
+PASS 59 S4 POST 200 chậm → logout/login Admin, SQL X+1, không còn No9
+PASS 60 S5 Khóa khi đang nhập, POST 403, về Login, SQL =
+Đã đối chiếu 5 bảng sau dọn [ 1, 4, 48, 96, 48 ] · OK popup 60 nhóm
+
+## 3. Tích hợp Home (#48) với Popup No9 (node tests/no44.cjs --draft=48 --shots)
+PASS 1..11 (K0..K10): SQL=GET=Vue+F5 · 48
+Đã đối chiếu 5 bảng sau dọn [ 1, 4, 48, 96, 48 ] · OK 48 11 nhóm
+
+## 4. Tích hợp Báo cáo (#47) với Popup No9 (node tests/no44.cjs --draft=47 --shots)
+PASS 1..11 (K0..K10) + PASS 12 (R1 U đổi sang V, về No14 không còn X)
+Đã đối chiếu 5 bảng sau dọn [ 1, 4, 48, 96, 48 ] · OK 47 12 nhóm

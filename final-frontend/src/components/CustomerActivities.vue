@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '../services/api.js'
 import { activityTypes } from '../services/activity.js'
 import ActivityForm from './ActivityForm.vue'
@@ -18,9 +18,45 @@ const errors = ref({})
 const message = ref('')
 const busy = ref(false)
 const deleteRolledBack = ref(false)
+const saveReloadPending = ref(false)
+const popupOpen = ref(false)
+const popupKey = ref(0)
+const popupClock = ref(null)
+const popupLoading = ref(false)
+const popupMessage = ref('')
+const popupUnconfirmed = ref(false)
+const triggerRef = ref(null)
+const dialogRef = ref(null)
 let request
+let popupRequest
 let clock
 let pendingDeleteId = null
+let backdropDown = false
+
+function setBodyScrollLocked(locked) {
+  if (typeof document === 'undefined' || !document.body) return
+  document.body.style.overflow = locked ? 'hidden' : ''
+}
+
+function focusableInDialog() {
+  const el = dialogRef.value
+  if (!el || typeof el.querySelectorAll !== 'function') return []
+  return Array.from(el.querySelectorAll(
+    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  )).filter(node => node.offsetParent !== null || (typeof document !== 'undefined' && node === document.activeElement))
+}
+
+function focusPopupInitial() {
+  nextTick(() => {
+    if (!popupOpen.value) return
+    const firstField = dialogRef.value?.querySelector?.('#activity-type')
+    if (firstField && typeof firstField.focus === 'function') {
+      firstField.focus()
+    } else if (dialogRef.value && typeof dialogRef.value.focus === 'function') {
+      dialogRef.value.focus()
+    }
+  })
+}
 
 function serverStamp(time) {
   const stamp = typeof time === 'string' ? Date.parse(time.replace(' ', 'T') + 'Z') : NaN
@@ -43,6 +79,120 @@ function startClock(time) {
 
 function back() {
   window.location.hash = '#customer?id=' + props.customer_id
+}
+
+async function loadPopupClock() {
+  if (!popupOpen.value || !history.value?.csrf_token) return
+  popupRequest?.abort()
+  const controller = new AbortController()
+  popupRequest = controller
+  const { signal } = controller
+  const customer_id = props.customer_id
+  popupLoading.value = true
+  popupMessage.value = ''
+  popupUnconfirmed.value = false
+  popupClock.value = null
+  errors.value = {}
+  const started = performance.now()
+  try {
+    const sample = await api.request(endpoint, {
+      query: { clock_only: 1 }, csrfToken: history.value.csrf_token, signal,
+    })
+    if (signal.aborted || !popupOpen.value || customer_id !== props.customer_id) return
+    const serverTime = sample?.data?.server_time
+    serverStamp(serverTime)
+    popupClock.value = { serverTime, defaultTime: serverTime, requestedAt: started }
+    if (performance.now() - started >= 1000) {
+      popupMessage.value = 'Kết nối chậm. Vui lòng kiểm tra thời gian chăm sóc trước khi lưu.'
+    }
+  } catch (error) {
+    if (signal.aborted || !popupOpen.value || customer_id !== props.customer_id) return
+    const status = error.kind === 'http' ? error.status : null
+    if (status === 403 && error.errors.reason === 'invalid_csrf') {
+      history.value.csrf_token = null
+      await refresh('GET')
+      return
+    }
+    if (status === 403) {
+      closePopup(true)
+      return emit('access-denied', error.message)
+    }
+    popupMessage.value = 'Chưa thể cập nhật thời gian chăm sóc. Vui lòng thử lại.'
+  } finally {
+    if (popupRequest === controller) popupLoading.value = false
+  }
+}
+
+function openPopup() {
+  if (!props.embedded || busy.value || !history.value?.csrf_token || deleteRolledBack.value) return
+  popupOpen.value = true
+  popupKey.value += 1
+  popupMessage.value = ''
+  popupUnconfirmed.value = false
+  errors.value = {}
+  message.value = ''
+  backdropDown = false
+  setBodyScrollLocked(true)
+  nextTick(() => dialogRef.value?.focus?.())
+  loadPopupClock()
+}
+
+function closePopup(force = false) {
+  if (!popupOpen.value) return
+  if (busy.value && !force) return
+  popupRequest?.abort()
+  popupLoading.value = false
+  popupOpen.value = false
+  popupClock.value = null
+  popupMessage.value = ''
+  popupUnconfirmed.value = false
+  errors.value = {}
+  backdropDown = false
+  setBodyScrollLocked(false)
+  if (!force) nextTick(() => triggerRef.value?.focus?.())
+}
+
+function onBackdropMouseDown() {
+  backdropDown = true
+}
+
+function onBackdropClick() {
+  if (backdropDown) closePopup()
+  backdropDown = false
+}
+
+function onDialogKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closePopup()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusables = focusableInDialog()
+  if (!focusables.length) {
+    event.preventDefault()
+    return
+  }
+  const active = typeof document !== 'undefined' ? document.activeElement : null
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (event.shiftKey) {
+    if (active === first || active === dialogRef.value) {
+      event.preventDefault()
+      last.focus()
+    }
+  } else if (active === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+function recheckFromPopup() {
+  if (busy.value) return
+  closePopup(true)
+  emit('invalidated', { customer_id: props.customer_id })
+  refresh('GET')
+  nextTick(() => triggerRef.value?.focus?.())
 }
 
 async function writeActivity(method, json, signal) {
@@ -70,9 +220,15 @@ async function refresh(method = 'GET', fields = {}) {
   const { signal } = controller
   const customer_id = props.customer_id
   if (!customer_id) return emit('not-found')
+  const inPopup = props.embedded && popupOpen.value
+  const inForm = props.creating || inPopup
   busy.value = true
   message.value = ''
   errors.value = {}
+  if (inPopup) {
+    popupMessage.value = ''
+    popupUnconfirmed.value = false
+  }
   try {
     if (method !== 'GET') {
       const result = await writeActivity(method, { customer_id, ...fields }, signal)
@@ -84,8 +240,19 @@ async function refresh(method = 'GET', fields = {}) {
         return
       }
       if (result === 'renew') history.value.csrf_token = null
-      else if (method === 'POST') return back()
-      else {
+      else if (method === 'POST') {
+        if (!inPopup) return back()
+        popupRequest?.abort()
+        popupLoading.value = false
+        popupOpen.value = false
+        popupClock.value = null
+        popupMessage.value = ''
+        popupUnconfirmed.value = false
+        backdropDown = false
+        setBodyScrollLocked(false)
+        saveReloadPending.value = true
+        emit('invalidated', { customer_id })
+      } else {
         pendingDeleteId = result === 'recheck' ? fields.id : null
         emit('invalidated', { customer_id })
       }
@@ -93,7 +260,7 @@ async function refresh(method = 'GET', fields = {}) {
     // GET checks the active user and ownership again. Never replay a rejected write.
     const renewing = history.value?.customer_id === customer_id && !history.value.csrf_token
     // A rolled-back deletion leaves both cards valid until a fresh read succeeds.
-    if (!deleteRolledBack.value && (!renewing || !props.creating)) history.value = null
+    if (!deleteRolledBack.value && (!renewing || !inForm)) history.value = null
     const read = () => api.request(endpoint, { query: { customer_id }, signal })
     let requestedAt = performance.now()
     let data = (await read()).data
@@ -126,27 +293,56 @@ async function refresh(method = 'GET', fields = {}) {
     startClock(data.server_time)
     history.value = { ...data, requestedAt, defaultTime }
     deleteRolledBack.value = false
+    const wasSaveReload = saveReloadPending.value
+    saveReloadPending.value = false
     emit('ready')
+    if (wasSaveReload) {
+      nextTick(() => triggerRef.value?.focus?.())
+    }
     if (pendingDeleteId !== null && data.items.some(item => item.id === pendingDeleteId)) {
       message.value = 'Lần chăm sóc vẫn còn trong lịch sử. Vui lòng kiểm tra trước khi xóa lại.'
     } else if (renewing) {
-      message.value = props.creating
-        ? 'Chưa lưu. Vui lòng kiểm tra nội dung và bấm Lưu lại.'
-        : 'Chưa xóa. Vui lòng kiểm tra lịch sử và xác nhận xóa lại nếu cần.'
+      if (popupOpen.value) {
+        if (!popupClock.value) {
+          popupClock.value = { serverTime: data.server_time, defaultTime, requestedAt }
+        } else {
+          popupMessage.value = 'Chưa lưu. Vui lòng kiểm tra nội dung và bấm Lưu lại.'
+        }
+      } else {
+        message.value = props.creating
+          ? 'Chưa lưu. Vui lòng kiểm tra nội dung và bấm Lưu lại.'
+          : 'Chưa xóa. Vui lòng kiểm tra lịch sử và xác nhận xóa lại nếu cần.'
+      }
     }
     pendingDeleteId = null
   } catch (error) {
     if (signal.aborted) return
     const status = error.kind === 'http' ? error.status : null
     if (status === 403 && error.errors.reason === 'invalid_csrf') {
-      message.value = 'Chưa thể cập nhật thời gian chăm sóc. Vui lòng thử lại.'
+      if (popupOpen.value) popupMessage.value = 'Chưa thể cập nhật thời gian chăm sóc. Vui lòng thử lại.'
+      else message.value = 'Chưa thể cập nhật thời gian chăm sóc. Vui lòng thử lại.'
       return
     }
-    if (status === 403) return emit('access-denied', error.message)
-    if (status === 404 && error.errors.reason !== 'activity_missing') return emit('not-found')
+    if (status === 403) {
+      if (popupOpen.value) closePopup(true)
+      return emit('access-denied', error.message)
+    }
+    if (status === 404 && error.errors.reason !== 'activity_missing') {
+      if (popupOpen.value) closePopup(true)
+      return emit('not-found')
+    }
     if (method === 'DELETE') history.value = null
     if (status === 422 && method === 'POST') {
       errors.value = error.errors
+    } else if (saveReloadPending.value) {
+      message.value = 'Đã lưu lần chăm sóc nhưng chưa thể tải lại lịch sử. Vui lòng bấm Thử lại để cập nhật.'
+    } else if (popupOpen.value) {
+      if (history.value?.csrf_token && method === 'POST') {
+        popupUnconfirmed.value = true
+        popupMessage.value = 'Chưa xác nhận được kết quả lưu. Hãy kiểm tra lịch sử trước khi thử lại.'
+      } else {
+        popupMessage.value = 'Chưa thể cập nhật lịch sử chăm sóc.'
+      }
     } else {
       message.value = history.value?.csrf_token && method === 'POST'
         ? 'Chưa xác nhận được kết quả lưu. Hãy kiểm tra lịch sử trước khi thử lại.'
@@ -164,6 +360,10 @@ function remove(item) {
   }
 }
 
+watch([popupOpen, popupLoading, popupClock], ([open, loading, currentClock]) => {
+  if (open && !loading && currentClock) focusPopupInitial()
+}, { flush: 'post' })
+
 // Refresh No9's cards on a new history snapshot or a server date change.
 watch([history, () => props.embedded ? now.value.slice(0, 10) : null], ([data, today]) => {
   if (props.creating || !data || data.customer_id !== props.customer_id) return
@@ -174,13 +374,17 @@ watch([history, () => props.embedded ? now.value.slice(0, 10) : null], ([data, t
 })
 
 watch(() => props.customer_id, () => {
+  closePopup(true)
   pendingDeleteId = null
   deleteRolledBack.value = false
+  saveReloadPending.value = false
   refresh()
 }, { immediate: true })
 onBeforeUnmount(() => {
   request?.abort()
+  popupRequest?.abort()
   clearInterval(clock)
+  setBodyScrollLocked(false)
 })
 </script>
 
@@ -197,9 +401,16 @@ onBeforeUnmount(() => {
     </div>
     <header v-if="embedded" class="page-header">
       <h2>Lịch sử chăm sóc</h2>
-      <a v-if="history?.csrf_token && !busy && !deleteRolledBack" class="button primary" :href="'#activity-new?customer_id=' + customer_id">
+      <button
+        v-if="history?.csrf_token && (!busy || popupOpen) && !deleteRolledBack"
+        ref="triggerRef"
+        type="button"
+        class="button primary"
+        :disabled="busy"
+        @click="openPopup"
+      >
         <span class="icon i-plus" aria-hidden="true"></span>Thêm chăm sóc
-      </a>
+      </button>
     </header>
     <template v-if="history">
       <header v-if="!embedded" class="page-header">
@@ -258,6 +469,57 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </template>
+    <div
+      v-if="embedded && popupOpen"
+      class="modal-backdrop"
+      @mousedown.self="onBackdropMouseDown"
+      @click.self="onBackdropClick"
+      @keydown="onDialogKeydown"
+    >
+      <div
+        ref="dialogRef"
+        class="modal-dialog panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="activity-popup-title"
+        tabindex="-1"
+      >
+        <header class="modal-header">
+          <div>
+            <h3 id="activity-popup-title">Thêm chăm sóc</h3>
+            <p v-if="history">{{ history.code }} · {{ history.name }}</p>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Đóng"
+            :disabled="busy"
+            @click="closePopup()"
+          >
+            <span class="icon i-x" aria-hidden="true"></span>
+          </button>
+        </header>
+        <div v-if="popupMessage" class="banner banner--error modal-banner" role="alert">
+          <span>{{ popupMessage }}</span>
+          <button v-if="!popupClock && !popupLoading" type="button" :disabled="busy" @click="loadPopupClock">Thử lại</button>
+          <button v-else-if="popupUnconfirmed" type="button" :disabled="busy" @click="recheckFromPopup">Kiểm tra lịch sử</button>
+          <button v-else-if="!history?.csrf_token" type="button" :disabled="busy" @click="refresh()">Thử lại</button>
+        </div>
+        <p v-if="popupLoading" class="feedback" role="status">Đang chuẩn bị biểu mẫu…</p>
+        <ActivityForm
+          v-else-if="popupClock && history"
+          :key="popupKey"
+          :server-time="popupClock.serverTime"
+          :default-time="popupClock.defaultTime"
+          :requested-at="popupClock.requestedAt"
+          :errors="errors"
+          :saving="busy"
+          :can-save="!!history.csrf_token"
+          @save="refresh('POST', $event)"
+          @cancel="closePopup()"
+        />
+      </div>
+    </div>
   </section>
 </template>
 
@@ -272,9 +534,47 @@ dt .icon { color: var(--primary); }
 dd { margin-top: 8px; font-size: 1.1rem; font-weight: 700; }
 .table-scroll { border-radius: var(--radius); }
 .content { white-space: pre-wrap; min-width: 13rem; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, .48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.modal-dialog {
+  width: min(100%, 640px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, .22);
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 0;
+}
+.modal-header p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+.modal-banner { margin: 16px 24px 0; }
+.modal-dialog :deep(form.panel) {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
 @media (max-width: 700px) {
   .table-scroll tbody tr .content { grid-column: 1 / -1; white-space: pre-wrap; margin: 6px 0; }
   .row-note { margin-top: -10px; }
+}
+@media (max-width: 420px) {
+  .modal-backdrop { padding: 8px; }
+  .modal-dialog { max-height: calc(100dvh - 16px); }
+  .modal-header { padding: 14px 14px 0; }
+  .modal-banner { margin: 12px 14px 0; }
+  .modal-dialog :deep(form.panel-body) { padding: 14px; }
 }
 td button, .due { color: var(--danger); }
 td button { border-color: transparent; padding-inline: 10px; }

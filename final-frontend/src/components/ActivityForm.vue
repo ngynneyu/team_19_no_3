@@ -86,4 +86,7 @@ fieldset > div { min-width: 0; }
 @media (max-width: 700px) {
   fieldset { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 420px) {
+  input[type="datetime-local"] { font-size: .875rem; padding-inline: 8px; }
+}
 </style>

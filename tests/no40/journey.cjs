@@ -134,8 +134,9 @@ module.exports = async function journey({ sql, actor, ref, http, csrf, api, toda
     if (r.url() === api + endpoint && ['POST', 'DELETE'].includes(r.method())) writes.push(r.method())
   })
   async function form(k) {
-    await page.getByRole('link', { name: 'Thêm chăm sóc', exact: true }).click()
-    await expect(page).toHaveURL(/#activity-new\?customer_id=\d+$/)
+    await page.getByRole('button', { name: 'Thêm chăm sóc', exact: true }).click()
+    await page.getByRole('dialog').waitFor()
+    await expect(page).toHaveURL(/#customer\?id=\d+$/)
     const [type, time, due] = entries[k]
     await el('#activity-type').selectOption(String(type))
     await fill('activity-at', time.replace(' ', 'T'))

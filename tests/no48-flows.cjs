@@ -24,7 +24,7 @@ module.exports = async function ({ page, displayDate, sql, home, check, shot, ap
   const orderHash = `#orders/edit?id=${orderId}`
   const historyUrl = `customer_activity.php?customer_id=${customerId}`
   const editUrl = `order-edit.php?id=${orderId}`
-  const add = page.getByRole('link', { name: 'Thêm chăm sóc', exact: true })
+  const add = page.getByRole('button', { name: 'Thêm chăm sóc', exact: true })
   const rows = page.locator('table[aria-label="Lịch sử chăm sóc"] tbody tr')
   const cards = page.locator('dl[aria-label="Số liệu khách hàng"] dd')
   const text = async locator => (await locator.allTextContents()).map(value => value.trim())
@@ -133,8 +133,9 @@ module.exports = async function ({ page, displayDate, sql, home, check, shot, ap
   }
   async function fillVisit(key, visit) {
     await add.click()
+    await page.getByRole('dialog').waitFor()
     await field('Hình thức').selectOption({ label: type(visit) })
-    assert.equal(new URL(page.url()).hash, `#activity-new?customer_id=${customerId}`)
+    assert.equal(new URL(page.url()).hash, customerHash)
     await field('Thời gian').fill(visit.time.replace(' ', 'T'))
     await field('Nội dung').fill(`KT06-${key}`)
     if (visit.next) await field('Hẹn chăm sóc tiếp').fill(visit.next.replace(' ', 'T'))
