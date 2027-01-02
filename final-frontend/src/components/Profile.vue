@@ -35,6 +35,7 @@ const changingPassword = computed(() => pending.value === 'password')
 const feedback = () => ({ message: '', error: '', fields: {} })
 const profileStatus = ref(feedback())
 const passwordStatus = ref(feedback())
+const passwordCommitUnknown = ref(false)
 let controller
 
 function setDraftAvatar(file) {
@@ -135,10 +136,13 @@ function applyLoadedProfile(data, verifyingSave) {
   }
 }
 
-function uncertainWrite(operation) {
+function uncertainWrite(operation, requireReauth = false) {
   if (operation === 'password') {
     password.value = emptyPassword()
-    passwordStatus.value.error = 'Chưa xác nhận được kết quả đổi mật khẩu. Vui lòng đăng nhập lại để kiểm tra.'
+    passwordCommitUnknown.value = requireReauth
+    passwordStatus.value.error = requireReauth
+      ? 'Chưa xác nhận được kết quả đổi mật khẩu. Vui lòng đăng nhập lại để kiểm tra.'
+      : 'Chưa xác nhận được kết quả đổi mật khẩu. Kiểm tra phiên rồi thử lại nếu cần.'
   } else {
     reloadMode.value = 'verify'
     profileStatus.value.error = 'Chưa xác nhận được kết quả lưu. Vui lòng tải lại hồ sơ để kiểm tra.'
@@ -149,7 +153,8 @@ let writing = false
 
 // Only one operation can be active, including the CSRF round trip.
 async function request(operation) {
-  if (pending.value || (operation !== 'load' && !email.value) || (operation === 'profile' && reloadMode.value)) return
+  if (pending.value || (operation !== 'load' && !email.value) || (operation === 'profile' && reloadMode.value) ||
+      (operation === 'password' && passwordCommitUnknown.value)) return
   const initialAccount = props.account
   // Keep the submitted values stable even if the header refreshes during CSRF.
   const submission = operation === 'profile' ? {
@@ -238,7 +243,11 @@ async function request(operation) {
     const http = cause instanceof ApiError && cause.kind === 'http'
     const unknownCommit = operation === 'profile' && http && cause.status === 500 &&
       cause.errors?.reason === 'profile_commit_unknown'
-    if (writing && (!http || unknownCommit)) {
+    const unknownPasswordCommit = operation === 'password' && http && cause.status === 500 &&
+      cause.errors?.reason === 'password_commit_unknown'
+    if (unknownPasswordCommit) {
+      uncertainWrite('password', true)
+    } else if (writing && (!http || unknownCommit)) {
       uncertainWrite(operation)
     } else {
       reportError(cause, status)
@@ -323,6 +332,7 @@ watch(() => props.sessionMarker, () => {
   setDraftAvatar(null)
   cleanupNotice.value = ''
   password.value = emptyPassword()
+  passwordCommitUnknown.value = false
   passwordStatus.value = feedback()
   request('load')
 }, { immediate: true })
@@ -374,18 +384,18 @@ onBeforeUnmount(() => {
         <p v-if="passwordStatus.error" class="banner banner--error" role="alert">{{ passwordStatus.error }}</p>
         <form novalidate @submit.prevent="request('password')" @input="passwordStatus.message = ''">
           <label for="current-password">Mật khẩu hiện tại</label>
-          <input id="current-password" v-model="password.current" type="password" :disabled="changingPassword" autocomplete="current-password" required
+          <input id="current-password" v-model="password.current" type="password" :disabled="changingPassword || passwordCommitUnknown" autocomplete="current-password" required
             :aria-invalid="!!passwordStatus.fields.current_password" :aria-describedby="passwordStatus.fields.current_password ? 'current-password-error' : undefined" />
           <p v-if="passwordStatus.fields.current_password" id="current-password-error" class="field-error">{{ passwordStatus.fields.current_password }}</p>
           <label for="new-password">Mật khẩu mới</label>
-          <input id="new-password" v-model="password.next" type="password" :disabled="changingPassword" autocomplete="new-password" required
+          <input id="new-password" v-model="password.next" type="password" :disabled="changingPassword || passwordCommitUnknown" autocomplete="new-password" required
             :aria-invalid="!!passwordStatus.fields.new_password" :aria-describedby="passwordStatus.fields.new_password ? 'new-password-error' : undefined" />
           <p v-if="passwordStatus.fields.new_password" id="new-password-error" class="field-error">{{ passwordStatus.fields.new_password }}</p>
           <label for="password-confirm">Nhập lại mật khẩu mới</label>
-          <input id="password-confirm" v-model="password.confirm" type="password" :disabled="changingPassword" autocomplete="new-password" required
+          <input id="password-confirm" v-model="password.confirm" type="password" :disabled="changingPassword || passwordCommitUnknown" autocomplete="new-password" required
             :aria-invalid="!!passwordStatus.fields.password_confirm" :aria-describedby="passwordStatus.fields.password_confirm ? 'password-confirm-error' : undefined" />
           <p v-if="passwordStatus.fields.password_confirm" id="password-confirm-error" class="field-error">{{ passwordStatus.fields.password_confirm }}</p>
-          <button class="btn-primary" type="submit" :disabled="!!pending">{{ changingPassword ? 'Đang cập nhật…' : 'Đổi mật khẩu' }}</button>
+          <button class="btn-primary" type="submit" :disabled="!!pending || passwordCommitUnknown">{{ changingPassword ? 'Đang cập nhật…' : 'Đổi mật khẩu' }}</button>
         </form>
       </section>
     </template>

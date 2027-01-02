@@ -56,15 +56,27 @@ class ProfilePasswordController
         $input = read_json_body();
         require_profile_session_marker($input);
         $this->model->beginTransaction();
+        $commitStarted = false;
         try {
             $user = require_locked_profile($this->model, $auth);
             $password = validate_profile_password($input, (string) $user['password']);
             // No5 limits characters. A 32-character UTF-8 password can exceed bcrypt's byte limit.
             $passwordHash = password_hash($password, PASSWORD_ARGON2ID);
             $version = $this->model->updatePassword((int) $auth['id'], $passwordHash);
+            $commitStarted = true;
             $this->model->commit();
         } catch (Throwable $error) {
-            $this->model->rollBack();
+            try {
+                $this->model->rollBack();
+            } catch (Throwable $rollbackError) {
+                error_log('Password rollback failed: ' . get_class($rollbackError));
+            }
+            if ($commitStarted) {
+                error_log('Password commit outcome unknown: ' . (string) $error);
+                throw new ApiException(500, 'Chưa xác nhận được kết quả đổi mật khẩu. Vui lòng đăng nhập lại để kiểm tra.', [
+                    'reason' => 'password_commit_unknown',
+                ]);
+            }
             throw $error;
         }
         if (!session_regenerate_id(true)) {

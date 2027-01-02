@@ -5,9 +5,10 @@ const path = require('node:path')
 const { randomBytes } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 const { expect } = require('@playwright/test')
+const { request: playwrightRequest } = require('playwright')
 const isolated = require('./no46-env.cjs')
 
-async function acceptance({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue, withCommitFault, pendingAvatars }) {
+async function acceptance({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue, withCommitFault, withPasswordCommitFault, api2, tmp, pendingAvatars }) {
   let count = 0
   const pass = title => console.log('PASS', ++count, title)
   const shot = async name => {
@@ -351,6 +352,129 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
   await denied(peer.request)
   assert.equal((await get(req, 'profile.php?' + query)).data.email, email)
   pass('No2 password to length 8, session rotated, other login revoked, current retained')
+
+  async function uncertainPassword(oldPassword, newPassword, committed) {
+    await signIn(page, email, oldPassword)
+    await page.goto(profileURL)
+    const before = sql('SELECT password,session_version FROM users WHERE id=' + id)
+    await fillPasswords([oldPassword, newPassword, newPassword])
+    let posts = 0
+    const observed = response => {
+      if (response.url() === api + '/profile-password.php' && response.request().method() === 'POST') posts++
+    }
+    page.on('response', observed)
+    let failure
+    try {
+      failure = await withPasswordCommitFault(committed, () => submit(change, 'profile-password.php', 500))
+    } finally {
+      page.off('response', observed)
+    }
+    assert.equal(failure.errors.reason, 'password_commit_unknown')
+    assert.doesNotMatch(JSON.stringify(failure), /no46-password-commit-unknown|PDOException|SQLSTATE/)
+    await expect(profile.locator('.banner--error')).toContainText('đăng nhập lại để kiểm tra')
+    await expect(change).toBeDisabled()
+    for (const input of inputs) await expect(input).toBeDisabled()
+    for (const input of inputs) await expect(input).toHaveValue('')
+    assert.equal(posts, 1)
+    await change.click({ force: true }).catch(() => {})
+    assert.equal(posts, 1)
+    const after = sql('SELECT password,session_version FROM users WHERE id=' + id)
+    assert.equal(after.split('\t')[1], String(Number(before.split('\t')[1]) + Number(committed)))
+    assert.equal(after.split('\t')[0] !== before.split('\t')[0], committed)
+    assert.equal((await login(req, email, newPassword, committed ? 200 : 401)).success, committed)
+    assert.equal((await login(req, email, oldPassword, committed ? 401 : 200)).success, !committed)
+    pass('Password unknown COMMIT ' + (committed ? 'after commit' : 'rollback') + ': one POST, safe UI, SQL and login agree')
+  }
+  const passA = 'PassA1234'
+  const passB = 'PassB1234'
+  await uncertainPassword(next, passA, true)
+  await uncertainPassword(passA, passB, false)
+
+  const modelPath = path.join(tmp, 'api/app/model/profile.php')
+  const originalModel = fs.readFileSync(modelPath, 'utf8')
+  const lockLog = path.join(tmp, 'password-lock-overlap.log')
+  let concurrencyWinner
+  const executeLine = "        $stmt->execute(['id' => $id, 'version' => $sessionVersion]);"
+  const rowBlock = "        $row = $stmt->fetch();\n        return $row === false ? null : $row;"
+  assert.equal(originalModel.split(executeLine).length, 2)
+  assert.equal(originalModel.split(rowBlock).length, 2)
+  try {
+    fs.writeFileSync(modelPath, originalModel.replace(executeLine,
+      `        file_put_contents('${lockLog.replaceAll('\\', '/')}', 'enter ' . getmypid() . ' ' . sprintf('%.9f', microtime(true)) . PHP_EOL, FILE_APPEND | LOCK_EX);\n${executeLine}`)
+      .replace(rowBlock,
+        `        $row = $stmt->fetch();
+        if ($row === false) {
+            file_put_contents('${lockLog.replaceAll('\\', '/')}', 'done ' . getmypid() . ' ' . sprintf('%.9f', microtime(true)) . PHP_EOL, FILE_APPEND | LOCK_EX);
+            return null;
+        }
+        usleep(900000);
+        file_put_contents('${lockLog.replaceAll('\\', '/')}', 'release ' . getmypid() . ' ' . sprintf('%.9f', microtime(true)) . PHP_EOL, FILE_APPEND | LOCK_EX);
+        return $row;`))
+    const clients = [await playwrightRequest.newContext(), await playwrightRequest.newContext()]
+    try {
+      for (const client of clients) await login(client, email, passA, 200)
+      const markers = await Promise.all(clients.map(async client => (await get(client, 'session.php')).data.session_marker))
+      const csrfTokens = await Promise.all(clients.map(async client => (await get(client, 'csrf.php')).data.csrf_token))
+      assert.notEqual((await clients[0].storageState()).cookies.find(cookie => cookie.name === 'CRM_SID').value,
+        (await clients[1].storageState()).cookies.find(cookie => cookie.name === 'CRM_SID').value)
+      const beforeVersion = Number(value('session_version'))
+      const started = Date.now()
+      const attempts = await Promise.all(clients.map(async (client, index) => {
+        const endpoint = index === 0 ? api : api2
+        const response = await client.post(endpoint + '/profile-password.php', {
+          headers: { 'X-CSRF-Token': csrfTokens[index] },
+          data: { current_password: passA, new_password: index ? 'WorkerB123' : 'WorkerA123',
+            password_confirm: index ? 'WorkerB123' : 'WorkerA123', session_marker: markers[index] },
+        })
+        return json(response, response.status())
+      }))
+      assert.ok(Date.now() - started >= 850, 'Request chưa chờ khóa dòng của worker kia')
+      const events = fs.readFileSync(lockLog, 'utf8').trim().split(/\r?\n/).map(line => {
+        const match = /^(enter|release|done) (\d+) ([\d.]+)$/.exec(line)
+        assert.ok(match, 'Sai định dạng event lock: ' + line)
+        return { event: match[1], pid: Number(match[2]), time: Number(match[3]) }
+      })
+      const enters = events.filter(event => event.event === 'enter')
+      const releases = events.filter(event => event.event === 'release')
+      const done = events.filter(event => event.event === 'done')
+      assert.equal(enters.length, 2)
+      assert.equal(new Set(enters.map(event => event.pid)).size, 2, 'Hai request phải vào từ hai PID PHP khác nhau')
+      assert.equal(releases.length, 1)
+      assert.equal(done.length, 1)
+      const release = releases[0]
+      const waitingEnter = enters.find(event => event.pid === done[0].pid)
+      assert.ok(waitingEnter, 'Request nhận null phải vào trước khi chờ kết thúc')
+      assert.ok(waitingEnter.time < release.time, 'Hai request không overlap khi row lock đang được giữ')
+      assert.deepEqual(attempts.map(result => result.code).sort(), [200, 403])
+      const rejected = attempts.find(result => result.code === 403)
+      assert.equal(rejected.errors.reason, 'session_required')
+      assert.equal(Number(value('session_version')), beforeVersion + 1)
+      const winner = attempts.findIndex(result => result.code === 200) ? 'WorkerB123' : 'WorkerA123'
+      concurrencyWinner = winner
+      const loser = winner === 'WorkerA123' ? 'WorkerB123' : 'WorkerA123'
+      const verifyClient = await playwrightRequest.newContext()
+      try {
+        assert.equal((await login(verifyClient, email, winner, 200)).success, true)
+        assert.equal((await login(verifyClient, email, loser, 401)).success, false)
+        assert.equal((await login(verifyClient, email, passA, 401)).success, false)
+      } finally {
+        await verifyClient.dispose()
+      }
+      pass('Two PHP servers overlap on shared row lock: one success, one stale session, version +1')
+    } finally {
+      await Promise.all(clients.map(client => client.dispose()))
+    }
+  } finally {
+    fs.writeFileSync(modelPath, originalModel)
+    if (fs.existsSync(lockLog)) fs.unlinkSync(lockLog)
+  }
+  await signIn(page, email, concurrencyWinner)
+  if (concurrencyWinner !== passA) {
+    await page.goto(profileURL)
+    await fillPasswords([concurrencyWinner, passA, passA])
+    await submit(change, 'profile-password.php', 200)
+  }
+
   async function logout(tab) {
     await tab.locator('.user-trigger').click()
     await tab.locator('.sign-out').click()
@@ -359,7 +483,7 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
   await logout(page)
   await denied(req)
   await login(req, email, current, 401)
-  await signIn(page, email, next)
+  await signIn(page, email, passA)
   await page.goto(profileURL)
   await expect(name).toHaveValue('Nguyễn An')
   const finalPassword = secret() + secret() + '1234'

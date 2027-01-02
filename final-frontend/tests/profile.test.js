@@ -39,6 +39,18 @@ test('Profile API gửi marker, cookie, CSRF và chỉ các trường hồ sơ c
   })
 })
 
+test('Profile API giữ nguyên errors.reason từ phản hồi lỗi HTTP', async () => {
+  const client = createApiClient({ fetcher: async () => Response.json({
+    success: false, code: 500, message: 'Unknown', data: null, errors: { reason: 'password_commit_unknown' },
+  }, { status: 500 }) })
+  await assert.rejects(client.changeProfilePassword({ currentPassword: 'x', newPassword: 'y',
+    passwordConfirm: 'y', sessionMarker: 'marker-1' }), error => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.errors.reason, 'password_commit_unknown')
+    return true
+  })
+})
+
 test('No5 F21 multipart giữ tên gốc chính xác khi trình duyệt chuyển xuống dòng thành CRLF', async () => {
   const client = createApiClient({ async fetcher(url, request) {
     const wire = await new Response(request.body).formData()
@@ -211,6 +223,32 @@ test('Profile.vue mounts, loads, saves, resets avatar input, and changes passwor
   assert.ok(findNode(mounted.root, node => node.type === 'p' && node.text === 'Đã đổi mật khẩu.'))
   assert.deepEqual([current.value, next.value, confirm.value], ['', '', ''])
   mounted.app.unmount()
+})
+
+test('Password COMMIT unknown clears all fields, explains re-login, and blocks duplicate POST', async t => {
+  let posts = 0
+  const { root, app } = await mountProfile({
+    getProfile: async () => ({ data: loaded }),
+    getCsrfToken: async () => ({ data: { csrf_token: 'csrf' } }),
+    changeProfilePassword: async () => {
+      posts++
+      throw new ApiError('http', { status: 500, message: 'unknown', errors: { reason: 'password_commit_unknown' } })
+    },
+  })
+  t.after(() => app.unmount())
+  await flush()
+  const fields = ['current-password', 'new-password', 'password-confirm'].map(findById.bind(null, root))
+  fields.forEach((field, index) => field.props['onUpdate:modelValue'](['OldPassword1', 'NewPassword1', 'NewPassword1'][index]))
+  const form = formFor(root, 'Đổi mật khẩu')
+  submit(form)
+  await flush()
+  assert.equal(posts, 1)
+  assert.deepEqual(fields.map(field => field.value), ['', '', ''])
+  assert.match(findNode(root, node => node.props?.role === 'alert')?.text || '', /đăng nhập lại để kiểm tra/i)
+  assert.equal(findNode(form, node => node.type === 'button').props.disabled, true)
+  submit(form)
+  await flush()
+  assert.equal(posts, 1)
 })
 
 test('Profile.vue reports stale session and access-denied errors without applying stale profile data', async () => {

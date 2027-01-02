@@ -68,7 +68,7 @@ function createInbox(messages) {
 }
 
 module.exports = async function isolated(test) {
-  for (const port of [5173, 8000, 33346]) {
+  for (const port of [5173, 8000, 8001, 33346]) {
     const probe = net.createServer().listen(port, host)
     await once(probe, 'listening')
     await new Promise(resolve => probe.close(resolve))
@@ -109,6 +109,7 @@ module.exports = async function isolated(test) {
       '--bind-address=' + host, '--default-time-zone=+07:00'])
     await ready(() => match(mysql('information_schema', marker).split('\t'), 'information_schema'))
     const copy = path.join(tmp, 'api')
+    assert.equal(copy, path.join(tmp, 'api'), 'API test copy path changed unexpectedly')
     const sessions = path.join(tmp, 'sessions')
     fs.mkdirSync(sessions)
     function sessionExists(id) {
@@ -117,6 +118,10 @@ module.exports = async function isolated(test) {
     const avatars = path.join(copy, 'web/avatar')
     fs.mkdirSync(avatars, { recursive: true })
     for (const dir of ['app', 'user']) fs.cpSync('final-api/' + dir, path.join(copy, dir), { recursive: true })
+    const copiedModel = fs.readFileSync(path.join(copy, 'app/model/profile.php'), 'utf8')
+    const copiedProfileController = fs.readFileSync(path.join(copy, 'app/controller/profile.php'), 'utf8')
+    assert.match(copiedModel, /public function commit\(\): void/)
+    assert.match(copiedProfileController, /function require_locked_profile[\s\S]*?reason'\s*=>\s*'session_required'/)
     const config = path.join(copy, 'app/common/db.php')
     const source = fs.readFileSync(config, 'utf8')
     assert.ok(source.includes("'name' => 'final_course'") && source.includes("'port' => 3306"))
@@ -148,7 +153,17 @@ module.exports = async function isolated(test) {
       SMTP_USER: '', SMTP_PASS: '', MAIL_FROM_ADDRESS: 'no46@example.test',
       APP_API_BASE_URL: 'http://' + host + ':8000', APP_FRONTEND_URL: web,
     })
+    start('php', ['-d', 'session.save_handler=files', '-d', `sys_temp_dir="${tmp.replaceAll('\\', '/')}"`,
+      '-d', `session.save_path="${sessions.replaceAll('\\', '/')}"`, '-d', 'opcache.enable=0',
+      '-d', 'upload_max_filesize=4M', '-d', 'post_max_size=8M', '-S', host + ':8001', '-t', copy], {
+      ...process.env, APP_ENV_FILE: path.join(tmp, 'no-config'), MAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: host, SMTP_PORT: String(sink.address().port), SMTP_ENCRYPTION: 'none',
+      SMTP_USER: '', SMTP_PASS: '', MAIL_FROM_ADDRESS: 'no46@example.test',
+      APP_API_BASE_URL: 'http://' + host + ':8001', APP_FRONTEND_URL: web,
+    })
+    const api2 = `http://${host}:8001/app/controller`
     await ready(() => verify('information_schema'))
+    await ready(async () => assert.equal((await fetch(api2 + '/csrf.php')).status, 200))
     mysql('information_schema', 'CREATE DATABASE test46 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
     sql(`CREATE TABLE crm_test_marker (id INT PRIMARY KEY, marker VARCHAR(64));
          INSERT INTO crm_test_marker VALUES (1, '${dbMarker}')`)
@@ -230,6 +245,24 @@ module.exports = async function isolated(test) {
         fs.writeFileSync(controller, original)
       }
     }
+    async function withPasswordCommitFault(committed, action) {
+      const controller = path.join(copy, 'app/controller/profile-password.php')
+      const original = fs.readFileSync(controller, 'utf8')
+      const model = 'new ProfileModel($db)'
+      assert.equal(original.split(model).length, 2)
+      const fault = `new class($db) extends ProfileModel {
+        public function commit(): void {
+          ${committed ? 'parent::commit();' : ''}
+          throw new PDOException('no46-password-commit-unknown');
+        }
+      }`
+      try {
+        fs.writeFileSync(controller, original.replace(model, () => fault))
+        return await action()
+      } finally {
+        fs.writeFileSync(controller, original)
+      }
+    }
     function pendingAvatars() {
       const parent = path.join(tmp, 'team19_crm_avatar_tmp')
       if (!fs.existsSync(parent)) return []
@@ -237,7 +270,7 @@ module.exports = async function isolated(test) {
         .flatMap(dir => fs.readdirSync(path.join(parent, dir))).sort()
     }
     await test({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue,
-      withCommitFault, pendingAvatars })
+      withCommitFault, withPasswordCommitFault, api2, tmp, pendingAvatars })
     await verify()
   } finally {
     sink.close()
