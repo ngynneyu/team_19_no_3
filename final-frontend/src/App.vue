@@ -13,6 +13,7 @@ import OrderList from './components/OrderList.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import Report from './components/Report.vue'
 import Reminders from './components/Reminders.vue'
+import Profile from './components/Profile.vue'
 import { ApiError, api } from './services/api.js'
 import {
   PROTECTED_ROUTES,
@@ -72,7 +73,7 @@ const isEditRoute = computed(() => currentRoute.value === 'customers/edit')
 const isReport = computed(() => currentRoute.value === 'reports')
 const reportPeriod = ref(null)
 const isListRoute = computed(() => ['customers', 'orders', 'users', 'reports'].includes(currentRoute.value))
-const canRetrySession = computed(() => isEditRoute.value || isListRoute.value || isOrderFormRoute.value)
+const canRetrySession = computed(() => currentRoute.value === 'profile' || isEditRoute.value || isListRoute.value || isOrderFormRoute.value)
 const isCustomerFormRoute = computed(() => isEditRoute.value || currentRoute.value === 'customers/new')
 const initialActivityPending = ref(isActivityRoute.value)
 const recordId = ref(routeCustomerId(initialRoute))
@@ -82,7 +83,8 @@ const listResyncPending = ref(false)
 const orderRetryVersion = ref(0)
 const forgotSessionKey = ref(0)
 const formSessionState = ref('ready')
-const canPreserveSession = computed(() => isOrderRoute.value || (currentRoute.value === 'users' && isAdmin.value))
+const isProfile = computed(() => currentRoute.value === 'profile' && isUser.value)
+const canPreserveSession = computed(() => isProfile.value || isOrderRoute.value || (currentRoute.value === 'users' && isAdmin.value))
 const verifyingWorkspace = computed(() => canPreserveSession.value && formSessionState.value !== 'ready')
 let formSessionCheck = 0
 const TAB_SYNC_STORAGE_KEY = 'crm_t2_session_sync_ts'
@@ -118,6 +120,15 @@ function notifyOtherTabsSessionChanged() {
 const isAdmin = computed(() => currentAccount.value?.role === 'admin')
 const isUser = computed(() => currentAccount.value?.role === 'user')
 
+let profileRevision = 0
+function updateProfileAccount(profile) {
+  if (!currentAccount.value || !profile || typeof profile !== 'object') return
+  if (!isProfile.value || checkingSession.value || verifyingWorkspace.value) return
+  profileRevision++
+  currentAccount.value.name = profile.name
+  currentAccount.value.avatar_url = profile.avatar_url
+}
+
 function clearUrlHash() {
   activitySessionError.value = false
   initialActivityPending.value = false
@@ -129,6 +140,7 @@ function clearUrlHash() {
 }
 
 let syncInFlight = null
+const profileCheck = ref('')
 let sessionEpoch = 0
 let activeSessionAbortController = null
 let checkingActivitySession = false
@@ -150,6 +162,7 @@ function invalidatePendingSessionChecks() {
     activeSessionAbortController = null
   }
   syncInFlight = null
+  profileCheck.value = ''
 }
 
 // Back can leave No9 or its registration check before the role is known.
@@ -164,18 +177,30 @@ function redirectIfLocalLoginRequired(role) {
   return true
 }
 
+function sessionSignal(controller) {
+  return currentRoute.value === 'profile'
+    ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+    : controller.signal
+}
+
 async function syncActiveSession(forceAccountReset = false) {
   if (currentRoute.value === 'activate') return false
   if ((!currentAccount.value && !logoutUnconfirmed) || loggingOut.value || checkingSession.value) return
   if (syncInFlight) return syncInFlight
 
+  const revision = profileRevision
   const epoch = sessionEpoch
   const controller = new AbortController()
   activeSessionAbortController = controller
 
+  // Correlate overlapping reads by when PHP handles them, not browser start order.
+  profileCheck.value = isProfile.value && !verifyingWorkspace.value
+    ? crypto.getRandomValues(new Uint32Array(4)).join('-') : ''
   syncInFlight = (async () => {
     try {
-      const { data } = await api.getSession({ signal: controller.signal })
+      const { data } = await api.getSession({
+        signal: sessionSignal(controller), profileCheck: profileCheck.value || undefined,
+      })
       if (
         epoch !== sessionEpoch ||
         controller.signal.aborted ||
@@ -202,7 +227,11 @@ async function syncActiveSession(forceAccountReset = false) {
         (!markedUser && (prev.name !== data.name ||
           prev.avatar_url !== data.avatar_url || prev.last_login !== data.last_login))
 
-      currentAccount.value = data
+      // Profile re-reads conflicting fields before publishing during an active check.
+      // Keep that read, but still apply identity changes and other session fields.
+      currentAccount.value = markedUser && !accountChanged && revision !== profileRevision
+        ? { ...data, name: prev.name, avatar_url: prev.avatar_url }
+        : data
 
       if (accountChanged) {
         sessionVersion.value += 1
@@ -250,6 +279,7 @@ async function syncActiveSession(forceAccountReset = false) {
       }
       if (epoch === sessionEpoch) {
         syncInFlight = null
+        profileCheck.value = ''
       }
     }
   })()
@@ -487,14 +517,18 @@ async function updateRoute() {
     checkingActivitySession = true
     return fetchCurrentSession(true)
   }
+  // Back to No5 cannot inherit a check started on a route with no timeout.
+  if (changed && parsed.route === 'profile' && checkingSession.value && !loggingOut.value) {
+    return fetchCurrentSession(true)
+  }
   // Verify the header identity before mounting a fresh Home snapshot on Back.
   if (changed && currentRoute.value === 'home' && isUser.value && !checkingSession.value && !loggingOut.value) {
     return fetchCurrentSession(true)
   }
   if (!checkingSession.value) {
     // A different tab may have changed the cookie without a storage or focus event.
-    // Verify before mounting the list, unless a session check already covers this navigation.
-    if (prevRoute !== parsed.route && (parsed.route === 'orders' || isReport.value) && currentAccount.value && !loggingOut.value) {
+    // Verify before mounting the destination, unless a session check already covers this navigation.
+    if (prevRoute !== parsed.route && (parsed.route === 'orders' || parsed.route === 'profile' || isReport.value) && currentAccount.value && !loggingOut.value) {
       return fetchCurrentSession(true)
     }
     await syncActiveSession()
@@ -571,7 +605,7 @@ async function fetchCurrentSession(sessionChanged = false, staleMarker = null) {
   }
   checkingSession.value = true
   try {
-    const { data } = await api.getSession({ signal: controller.signal })
+    const { data } = await api.getSession({ signal: sessionSignal(controller) })
     if (epoch !== sessionEpoch || controller.signal.aborted || loggingOut.value) return
     if (currentRoute.value === 'activate') return
     if (isReport.value) {
@@ -836,7 +870,7 @@ async function onStorageSync(event) {
     form.password = ''
     return
   }
-  if (!loggingOut.value && currentRoute.value === 'home' && isUser.value) {
+  if (!loggingOut.value && (currentRoute.value === 'profile' || (currentRoute.value === 'home' && isUser.value))) {
     return fetchCurrentSession(true)
   }
   if (!loggingOut.value && (isListRoute.value ||
@@ -1023,6 +1057,26 @@ onBeforeUnmount(() => {
       @period="reportPeriod = { ...$event, marker: currentAccount.session_marker }"
       @access-denied="handleAccessDenied"
     />
+    <template v-else-if="isProfile && !loggingOut">
+      <main v-if="verifyingWorkspace" class="workspace-main">
+        <p v-if="formSessionState === 'checking'" role="status">Đang kiểm tra phiên đăng nhập...</p>
+        <template v-else>
+          <p role="alert">Không thể kiểm tra phiên đăng nhập.</p>
+          <button type="button" class="btn-primary" @click="recheckFormSession">Thử lại</button>
+        </template>
+      </main>
+      <KeepAlive :key="`profile-${sessionVersion}-${currentAccount.session_marker}`">
+        <Profile
+          v-if="!verifyingWorkspace"
+          :session-marker="currentAccount.session_marker"
+          :account="currentAccount"
+          :session-check="profileCheck"
+          @profile-updated="updateProfileAccount"
+          @session-changed="fetchCurrentSession(true, currentAccount.session_marker)"
+          @access-denied="handleAccessDenied"
+        />
+      </KeepAlive>
+    </template>
     <main v-else-if="!canViewCurrentRoute" class="workspace-main">
       <section class="panel panel-body">
         <p class="banner banner--error">
@@ -1087,7 +1141,6 @@ onBeforeUnmount(() => {
         </a>
       </div>
 
-      <p v-if="currentRoute === 'profile'" class="banner">Hồ sơ cá nhân chưa được triển khai.</p>
       <Reminders
         v-if="isUser && currentRoute === 'home' && !loggingOut"
         :key="sessionVersion"

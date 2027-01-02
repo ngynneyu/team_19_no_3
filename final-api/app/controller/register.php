@@ -110,7 +110,7 @@ class RegisterController
             throw new ApiException(403, 'Không thể đăng ký khi đang đăng nhập Admin.', ['reason' => 'wrong_role']);
         }
 
-        [$input, $avatarFile] = $this->readRequestData();
+        [$input, $avatarFile] = read_avatar_request();
         $action = is_string($input['action'] ?? null) ? strtolower(trim($input['action'])) : 'register';
 
         if ($action === 'cancel') {
@@ -391,22 +391,6 @@ class RegisterController
         delete_temp_avatar((string) ($draft['tmp_name'] ?? ''));
         unset($_SESSION['register_draft']);
         return true;
-    }
-
-    private function readRequestData(): array
-    {
-        $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
-        if ($contentType === 'application/json') {
-            return [read_json_body(), null];
-        }
-
-        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-        if ($contentType === 'multipart/form-data' && $contentLength > 0 && $_POST === [] && $_FILES === []) {
-            throw avatar_too_large_error();
-        }
-
-        $avatarFile = isset($_FILES['avatar']) && is_array($_FILES['avatar']) ? $_FILES['avatar'] : null;
-        return [$_POST, $avatarFile];
     }
 }
 

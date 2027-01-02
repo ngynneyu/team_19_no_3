@@ -118,8 +118,36 @@ export function createApiClient({
     requestPasswordReset({ email }, { signal, csrfToken } = {}) {
       return request('forgot_password.php', { method: 'POST', json: { email }, signal, csrfToken })
     },
-    getSession({ signal } = {}) {
-      return request('session.php', { signal })
+    getSession({ signal, profileCheck } = {}) {
+      return request('session.php', { query: { profile_check: profileCheck }, signal })
+    },
+    getProfile({ sessionMarker, saveId, profileCheck, signal } = {}) {
+      return request('profile.php', {
+        query: { session_marker: sessionMarker, save_id: saveId, profile_check: profileCheck }, signal,
+      })
+    },
+    updateProfile({ name, originalName, originalAvatarUrl, avatarFile, sessionMarker, saveId }, { signal, csrfToken } = {}) {
+      const formData = new FormData()
+      formData.set('name', name)
+      formData.set('session_marker', sessionMarker)
+      if (saveId) formData.set('save_id', saveId)
+      if (originalName !== undefined) formData.set('original_name', originalName)
+      // Multipart canonicalizes line breaks. Keep the exact snapshot for conflict detection.
+      if (/[\r\n]/.test(originalName)) formData.set('original_name_json', JSON.stringify(originalName))
+      if (avatarFile) {
+        formData.set('avatar', avatarFile)
+        if (originalAvatarUrl !== undefined) formData.set('original_avatar_url', originalAvatarUrl ?? '')
+      }
+      return request('profile.php', { method: 'POST', formData, signal, csrfToken })
+    },
+    changeProfilePassword({ currentPassword, newPassword, passwordConfirm, sessionMarker }, { signal, csrfToken } = {}) {
+      return request('profile-password.php', {
+        method: 'POST',
+        json: { current_password: currentPassword, new_password: newPassword,
+          password_confirm: passwordConfirm, session_marker: sessionMarker },
+        signal,
+        csrfToken,
+      })
     },
     getReminders({ signal } = {}) {
       return request('reminders.php', { signal })
