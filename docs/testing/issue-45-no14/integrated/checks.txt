@@ -1,0 +1,171 @@
+02/01/2027 +07:00 · feature/45-report-charts (base main c02cd29c3c7d1a2e85e0e520fdad5ca08bd49422)
+Trích kết quả chạy thực tế trên máy Windows (PHP 8.6.0, MariaDB 10.4.32, Node 26.14.0, Vite 8.4.1, Playwright 1.66.1).
+Đã lược bỏ đường dẫn cục bộ, mật khẩu, email seed và cảnh báo thư mục tạm.
+SHA-256 final-frontend/src/assets/chartjs/chart.umd.js · 74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3
+SHA-256 database/tests/05_reconcile.sql · c113c67f957d53f612945572b39f957cf50968b0f57123859f4f808385ecc46b
+
+=== PHP lint & unit tests ===
+php -l final-api/app/controller/report.php
+No syntax errors detected in final-api/app/controller/report.php
+php -l final-api/app/model/report.php
+No syntax errors detected in final-api/app/model/report.php
+php tests/php/helpers.php
+helpers OK 116/116
+php tests/php/report.php
+No14 PHP: 73 passed
+
+=== Frontend tests & build ===
+node --test --test-forbid-only "tests/**/*.test.js" (cwd: final-frontend)
+ℹ tests 414
+ℹ suites 0
+ℹ pass 414
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+npm --prefix final-frontend run build
+vite v8.4.1 building client environment for production...
+✓ 66 modules transformed.
+dist/orders.html                                                       0.34 kB │ gzip:  0.26 kB
+dist/index.html                                                        0.59 kB │ gzip:  0.38 kB
+dist/assets/chart.umd-CmrQPMmM.js                                    205.12 kB
+dist/assets/index-DXXhRnr1.css                                        51.69 kB │ gzip: 11.99 kB
+dist/assets/index-BL_xPixb.js                                        227.13 kB │ gzip: 71.96 kB
+✓ built in 589ms
+
+=== Regression #47 (node tests/no47.cjs) ===
+Wrong PHP database marker rejected before seed
+CLI and PHP match private datadir, empty test47 10.4.32-MariaDB	2027-01-02 23:25:58	+07:00	1	utf8mb4
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Seed [ 1, 4, 48, 96, 48 ]
+PASS 1 Guest before validation, OPTIONS 204 and writes 405
+PASS 2 Admin no menu, wrong_role and local redirect without logout
+PASS 3 U1 seed 2026-02..2027-01 SQL = full GET with forged owner
+PASS 4 No11 U1 Vue + API all pages 10/20 and unchanged totals
+PASS 5 U1 Home, F5, seven cards and all cells
+PASS 6 U1 five actual No9 links, money, counts and Back
+PASS 7 U1 cross-owner No9 URL, request and DELETE blocked
+PASS 8 U2 seed 2026-02..2027-01 SQL = full GET with forged owner
+PASS 9 No11 U2 Vue + API all pages 10/20 and unchanged totals
+PASS 10 U2 Home, F5, seven cards and all cells
+PASS 11 U2 five actual No9 links, money, counts and Back
+PASS 12 U2 cross-owner No9 URL, request and DELETE blocked
+PASS 13 Vietnamese month picker and localized validation on English Chromium
+PASS 14 14 direct 422 requests, including missing, array, invalid, future and 25 months
+PASS 15 Six Vue field failures, no stale result or GET
+PASS 16 Vue/HTTP/SQL 1 and 24 months, year crossing, leap year, unchanged 0%
+PASS 17 Delayed 200 after a newer successful filter
+PASS 18 Delayed 403 after a newer successful filter
+PASS 19 Same-period retry without headers, invalid filter cancels pending report
+PASS 20 Network failure, 503, HTML 403, malformed JSON, invalid data and five successful retries
+PASS 21 Real 422 from PHP mapped to the Vue field
+PASS 22 Failed session check hides workspace, retry preserves verified filter
+PASS 23 Same code, different owner, name, ID, amounts and series. U1 unchanged
+PASS 24 Actual logout and login U2 in second tab during GET, 403 after logout, literal HTML
+PASS 25 Cookie changed without focus or storage while U2 report was in flight, only U1 rendered
+PASS 26 B exact KPI, comparisons, boundaries, old conversion, 2 activities, 3 rows, No9 & No11
+PASS 27 B responsive layout 320/375/390/430/768/1024/1440, all visible values
+PASS 28 B at E only current debt changes to 230000 / 2
+PASS 29 No11 Vue B filtered 3 rows, 150000 due while No14 current due 230000
+PASS 30 B empty month with cumulative 5 and debt 230000, no stale top
+PASS 31 Cancelled-only month, leap day old conversions / zero new, no orders
+PASS 32 200% conversion and top empty, period still active
+PASS 33 Zero-price order stays in top with null share, average zero
+PASS 34 Exactly five, tie for fifth out of six, cancelled-only customer excluded
+PASS 35 10001 orders, exact amounts on one line in 4/2/1 columns without overflow
+PASS 36 Legacy blank name still has a visible No9 link using customer code
+PASS 37 Admin locked account during active session, real report 403 and login
+PASS 38 Unlock does not revive an older session, fresh login succeeds
+PASS 39 No12/13 → No9, No11 & No14, status 2 stable converted_at
+PASS 40 No12/13 → No9, No11 & No14, status 3 stable converted_at
+PASS 41 No12/13 → No9, No11 & No14, status 4 stable converted_at
+PASS 42 No11 Vue DELETE requires CSRF, cross-owner blocked, cancelled row removed without reversing conversion
+PASS 43 No11 Vue DELETE paid 300000, No9/No14 Vue and period SQL reconcile
+PASS 44 Concurrent insert after first SELECT: stable snapshot, next GET includes new order
+PASS 45 Real PHP 500 on missing private DB, no internal data, retry restored
+PASS 46 FIX-01 calendar boundaries, both fields, manual input and Enter
+PASS 47 FIX-02 0 → 0 —
+PASS 48 FIX-02 0 → 100000 —
+PASS 49 FIX-02 100000 → 100000 0%
+PASS 50 FIX-02 100000 → 100001 ▲ 0%
+PASS 51 FIX-02 100001 → 100000 ▼ 0%
+PASS 52 FIX-02 100000 → 0 ▼ -100%
+PASS 53 FIX-02 100000 → 150000 ▲ 50%
+PASS 54 FIX-02 600000 → 500000 ▼ -16,7%
+PASS 55 FIX-02 100000000 → 100049999 ▲ 0%
+PASS 56 FIX-02 100000000 → 100050000 ▲ 0,1%
+PASS 57 FIX-02 100000000 → 99950000 ▼ -0,1%
+PASS 58 FIX-03 101 orders, BigInt = SQL = GET = Vue 3.333.333.333.333.166,7%
+No14 58 groups passed, no browser errors
+Removed No14 instance, API copy, sessions and Vue build
+
+=== Issue #45 Live Charts & Reconciliation (node tests/no45/run.cjs --live) ===
+Wrong PHP database marker rejected before seed
+CLI and PHP match private datadir, empty test47 10.4.32-MariaDB	2027-01-02 23:24:59	+07:00	1	utf8mb4
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Seed [ 1, 4, 48, 96, 48 ]
+Serving http://127.0.0.1:8000/app/controller/ PHP/8.6.0
+PARAMS 13 invalid refused, U1 -> U2 same session
+Chromium 161.0.8219.4 Playwright 1.66.1 2027-01-02
+Guest report {"success":false,"code":403,"message":"Vui lòng đăng nhập lại.","data":null,"errors":{"reason":"session_required"}} session 401
+Admin report {"success":false,"code":403,"message":"Vui lòng đăng nhập bằng tài khoản User.","data":null,"errors":{"reason":"wrong_role"}}
+seed-1 U1 2026-02 2027-01 points 72 No11 rows 48 debt 5400000 No14 5400000
+long-1 U1 2025-02 2027-01 points 144 No11 rows 48 debt 5400000 No14 5400000
+Missing {"success":false,"code":422,"message":"Vui lòng kiểm tra kỳ báo cáo.","data":null,"errors":{"from":"Hãy chọn từ tháng.","to":"Hãy chọn đến tháng."}}
+9 Vue invalid, 0 GET. Wrong month / missing paid, retry OK. Held A,B then valid/invalid C OK.
+seed-2 U2 2026-02 2027-01 points 72 No11 rows 48 debt 5400000 No14 5400000
+long-2 U2 2025-02 2027-01 points 144 No11 rows 48 debt 5400000 No14 5400000
+USER three 5
+three U5 2026-10 2026-12 points 18 No11 rows 3 debt 150000 No14 150000
+debt-only U5 2026-11 2026-11 points 6 No11 rows 0 debt 0 No14 150000
+paid U5 2026-10 2026-12 points 18 No11 rows 3 debt 0 No14 0
+USER outside 6
+outside U6 2026-10 2026-12 points 18 No11 rows 3 debt 150000 No14 230000
+USER edge 7
+empty U7 2023-11 2023-11 points 6 No11 rows 0 debt 0 No14 0
+new U7 2023-12 2023-12 points 6 No11 rows 0 debt 0 No14 0
+cancelled U7 2024-01 2024-01 points 6 No11 rows 1 debt 0 No14 0
+converted U7 2024-02 2024-02 points 6 No11 rows 0 debt 0 No14 0
+zero U7 2024-03 2024-03 points 6 No11 rows 1 debt 0 No14 0
+one-dong U7 2024-04 2024-04 points 6 No11 rows 1 debt 0 No14 0
+balance U7 2024-05 2024-05 points 6 No11 rows 0 debt 0 No14 0
+USER A 8
+USER B 9
+8	64	115	DH000001	2026-12-01	2027-01
+8	64	116	DH000002	2026-12-01	2027-01
+9	65	117	DH000001	2026-12-01	2027-01
+parallel-b U9 2026-12 2026-12 points 6 No11 rows 1 debt 1150000 No14 1150000
+pair-a U8 2026-12 2026-12 points 6 No11 rows 2 debt 1500000 No14 1500000
+pair-b U9 2026-12 2026-12 points 6 No11 rows 1 debt 1150000 No14 1150000
+return-a U8 2026-12 2026-12 points 6 No11 rows 2 debt 1500000 No14 1500000
+A-B-A: No9/Back, cross GET/URL/DELETE, logout, SQL before 8ff3bb6d329b0496ede0bf28b3cd0d2ad2f57d227653babc530b78d4805d23c1 after 8ff3bb6d329b0496ede0bf28b3cd0d2ad2f57d227653babc530b78d4805d23c1
+parallel-b-end U9 2026-12 2026-12 points 6 No11 rows 1 debt 1150000 No14 1150000
+Delayed A GET, second tab Home logout/login B, Home + report B only after release
+Chart asset failed and retried once, no extra report GET, Back reused library
+Late library ignored after leaving route, partial canvas failure destroyed every instance
+USER large 10
+large U10 2026-12 2026-12 points 6 No11 rows 10001 debt 0 No14 0
+OK 21 captures, 570 points, no page errors
+Removed No14 instance, API copy, sessions and Vue build
+
+=== Offline Series Verification (node tests/no45/check-series.cjs --integrated) ===
+Rejected: wrong order
+Rejected: missing entry
+Rejected: one dong
+Rejected: wrong cell
+Rejected: invalid zero
+Rejected: SQL opening
+Rejected: missing Vue
+Rejected: unsafe money converted to Number
+21 cases, 570 points OK
