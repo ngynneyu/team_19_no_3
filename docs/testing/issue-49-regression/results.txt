@@ -1,0 +1,366 @@
+CV-T5-04 #49 | Vinh (B) | 2027-01-02 +07
+Main tested: bd5b78ae7b7787cb6b8057ff044834c1e3639c70
+Selected evidence only. All customers, accounts and record IDs shown are test fixtures.
+The final No48 and No12/13 runs include the two test-only edits in this draft.
+
+=== T2, SQL and consolidated Vue/HTTP/DB, on main ===
+PHP servers 2 8.6.0
+SEED crm50_app 1	4	48	96	48
+BUILD main Vue 3.5.47 node 412/412 build OK
+T2   5 passed (15.6s)
+Chromium 161.0.8219.4 Playwright 1.66.1
+SCHEMA 57 columns; 5 PK, 7 UNIQUE, 5 FK, users 1/1/0/2
+CONSTRAINTS 19 expected errors; NULL x3 allowed by DB, cascade 1/0/1, boundaries OK
+PASS 1 T2 + schema + constraints
+UPGRADE 031_session_version 4 zero versions; legacy values unchanged
+UPGRADE 040_order_edit_version 96 zero versions; legacy values unchanged
+UPGRADE U1 all 05 rows match fresh T4
+UPGRADE U2 all 05 rows match fresh T4
+PASS 2 T2 dd2751b to T4 migrations, every old field preserved, two owners vs fresh 05
+PASS 3 parameters + comparator negative control
+PASS 4 U1 (uid=1) 2026-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 1@8.3,3@8.3,5@8.3,7@8.3,9@8.3
+PASS 5 U1 monthly and KH00001 1 1
+PASS 6 U2 (uid=2) 2026-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 25@8.3,27@8.3,29@8.3,31@8.3,33@8.3
+PASS 7 U2 monthly and KH00001 25 49
+PASS 8 24m (uid=1) 2025-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 36 9360000 3960000 260000 5400000 24 16 16 top 1@8.3,3@8.3,5@8.3,7@8.3,9@8.3
+PASS 9 equal (uid=2) 2027-01..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 48 3 780000 330000 260000 5400000 24 16 16 top 47@100
+PASS 10 A1 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 200000 50000 200000 150000 1 0 0 top 49@100
+PASS 11 A2 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 500000 350000 250000 150000 1 0 0 top 49@100
+PASS 12 A2x (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 350000 250000 230000 2 0 0 top 51@100
+PASS 13 A2x-paid (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 500000 250000 80000 1 0 0 top 51@100
+PASS 14 A2x-restored (uid=7) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 4 2 500000 350000 250000 230000 2 0 0 top 51@100
+PASS 15 A Home -> No14 -> Home -> No13 -> Home -> No14 -> Home, same document, debt 150000 -> 0, revenue 500000
+PASS 16 A3 (uid=5) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 500000 500000 250000 0 0 0 0 top 49@100
+PASS 17 A1..3 other owner unchanged 6
+PASS 18 B1 (uid=6) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 240000 40000 240000 200000 1 0 0 top 50@100
+PASS 19 B2 (uid=6) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 400000 200000 200000 200000 1 0 0 top 50@100
+PASS 20 B Home -> No14 -> Home -> No13 -> Home -> No14 -> Home, same document, debt 200000 -> 0, revenue 400000
+PASS 21 B3 (uid=6) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 3 2 400000 400000 200000 0 0 0 0 top 50@100
+PASS 22 B1..3 other owner unchanged 5
+PASS 23 KT02 Vue switch A2x -> B3, report/Home refreshed
+PASS 24 Calendar (uid=8) 2026-10..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 8 6 660000 660000 110000 0 0 0 0 top 52@27.3,53@22.7,54@18.2,55@13.6,56@9.1
+PASS 25 empty (uid=8) 2026-11..2026-11 rows/valid/rev/paid/avg/debt/count/due/late 8 0 0 0 null 0 0 0 0 top -
+PASS 26 zero (uid=8) 2027-01..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 8 1 0 0 0 0 0 0 0 top 60@null
+PASS 27 old (uid=9) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 0 0 0 0 null 0 0 0 0 top -
+PASS 28 Clock (uid=10) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 0 0 0 0 null 0 0 3 1 top -
+PASS 29 Bulk (uid=11) 2026-02..2027-01 rows/valid/rev/paid/avg/debt/count/due/late 12 12 780000 30000 65000 750000 12 12 0 top 78@15.4,77@14.1,76@12.8,75@11.5,74@10.3
+PASS 31 KT02 U1 cross-owner 404, foreign customer 422, invalid CSRF 403, DB unchanged
+PASS 32 KT02 U2 cross-owner 404, foreign customer 422, invalid CSRF 403, DB unchanged
+PASS 33 KT02 locked 10 HTTP 403 session_required
+PASS 34 KT02 Admin lock/unlock session_version 0->1->1, idle 403, new login 200
+PASS 35 KT02 guest 10 HTTP 403 session_required
+PASS 36 KT02 logout 10 HTTP 403 session_required
+PASS 37 KT02 admin 10 HTTP 403 wrong_role
+PASS 38 KT07 No14 5 invalid periods HTTP 422
+PASS 39 KT05 concurrent No7 KH00001 KH00002 email/phone normalized
+PASS 40 KT05 No7/8 missing contact, duplicates and bad phone rejected; single channels and same Facebook OK
+PASS 41 KT05 partial payment and amount bounds 8x422
+PASS 42 KT05 cancelled-only 409, edit converts once, No13 partial 3x422, cancel/delete 2	2027-01-02 20:12:48
+PASS 43 KT05 No13 edit_version 0->1, stale form 409, retry 200, paid stays 200000
+PASS 44 KT05 concurrent No12 DH000002 DH000001 400000/100000, converted once 2	2027-01-02 20:12:48
+PASS 45 KT05 history-only delete HTTP 200, 0/0
+PASS 56 KT06 10 transitions, invalid appointment 422, unchanged amounts
+PASS 57 LargeDebt (uid=15) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 10001 10001 9990998990009001 0 998999999001 9990998990009001 10001 0 0 top 86@100,85@0
+PASS 58 LargePaid (uid=15) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 10001 10001 9990998990009001 9990998990009001 998999999001 0 0 0 0 top 86@100,85@0
+PASS 59 TinyUp (uid=16) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 100001 100001 100001 0 0 0 0 top 87@100
+PASS 60 TinyDown (uid=16) 2026-12..2026-12 rows/valid/rev/paid/avg/debt/count/due/late 2 1 99999 99999 99999 0 0 0 0 top 87@100
+TOTAL 60/60 groups
+RESTORED counts 1	4	48	96	48
+CLEAN 4 processes stopped, private directory removed
+
+=== No5 accounts and sessions, on main ===
+CLI and PHP verified, rejected mismatched DB, FK enabled 10.4.32-MariaDB
+PASS 2 Two No3 → No4 activations, same customer code
+PASS 3 Admin menu and wrong_role on all three endpoints
+PASS 4 No2 issued a working password via local mailbox
+PASS 5 User header, menu and read-only email
+PASS 6 Owner, protected fields, unchanged save, CSRF and stale markers
+PASS 10 Vietnamese name 50, trimmed and persisted
+PASS 11 Display name rendered as text
+PASS 12 Avatar exactly 2 MiB, ignored remove_avatar, header after refresh
+PASS 13 Rejected file avatar.png (2097153)
+PASS 14 Rejected file mismatch.jpg (1607)
+PASS 15 Rejected file extension.txt (1607)
+PASS 16 Real SQL error after file creation, no orphan, old row and file retained
+PASS 17 Two replacements preserve shared avatar and remove only unreferenced file
+PASS 18 375px viewport, no horizontal overflow, correct persisted avatar
+PASS 20 422 password current empty, unchanged hash and session
+PASS 21 422 password new empty, unchanged hash and session
+PASS 22 422 password confirmation empty, unchanged hash and session
+PASS 23 422 password wrong current, unchanged hash and session
+PASS 24 422 password length 7, unchanged hash and session
+PASS 25 422 password length 33, unchanged hash and session
+PASS 26 422 password no letter, unchanged hash and session
+PASS 27 422 password no digit, unchanged hash and session
+PASS 28 422 password identical, unchanged hash and session
+PASS 29 422 password mismatch, unchanged hash and session
+PASS 30 No2 password to length 8, session rotated, other login revoked, current retained
+PASS 31 Password unknown COMMIT after commit: one POST, safe UI, SQL and login agree
+PASS 32 Password unknown COMMIT rollback: one POST, safe UI, SQL and login agree
+PASS 33 Two PHP servers overlap on shared row lock: one success, one stale session, version +1
+PASS 34 Logout denies all endpoints, previous login rejected, lengths 8 and 32 work
+PASS 35 Failed GET hides forms, retry succeeds
+PASS 36 Slow CSRF and POST lock the form, normalized name matches DB, avatar kept
+PASS 37 Lock with open form, session_required, unchanged SQL
+PASS 38 Switch user in second tab during pending response, no stale form or success, admins unchanged
+PASS 39 Accepted jpg and preserved other account avatar
+PASS 47 Delayed save during focus verification without storage events, switched user without navigation
+Draft matrix 62 / 62 clears 22
+Intermediate avatars checked 8
+PASS 75 F29 unknown COMMIT: committed, rolled back and shared avatar reconciled on next GET
+PASS 76 F30 Vue name rolled back
+PASS 77 F30 Vue name committed
+PASS 78 F30 Vue photo rolled back
+PASS 79 F30 Vue photo committed
+PASS 80 F30 Vue both rolled back
+PASS 81 F30 Vue both committed
+81 groups passed
+Removed private DB, temporary build, API and sessions
+
+=== No1-4 and HTTP integration, GitHub Actions 53299577000 on main ===
+Mailpit received the test email
+ALL 11 ISOLATED INTEGRATION TESTS PASSED!
+ALL 6 HOME & LOGOUT INTEGRATION TESTS PASSED!
+No8 HTTP/SQL suite passed. Run fixtures cleaned.
+ALL PASSED: 90 assertions on DB crm_ci
+ALL PASSED: 90 assertions on DB crm_ci
+ALL PASSED: 53 assertions on DB crm_ci
+[PASS] Mailpit received password reset email
+[PASS] Mailpit received one message from concurrent reset workers
+ALL PASSED: 123 assertions on DB crm_ci
+[PASS] 4. Unauthenticated session (401) and input validation (422)
+[PASS] 10. Mid-session lock immediately invalidates session and blocks user guard (403 session_required)
+[PASS] 11. Server-issued CRM_SID rotated on Admin login and user guard returns 403 (wrong_role)
+OK  Lần 6 ở t0+300 bị chặn HTTP 429
+OK  Gửi mail lỗi (fail) trả 502
+OK  Gửi mail lỗi (throw) trả 502
+OK  Ca hết hạn giữ nguyên DB
+[PASS] Reset mail failure returns 502 (HTTP 502)
+[PASS] Failed mail rolls back reset_requested to 1
+[PASS] Failed mail rolls back password hash to old password
+[PASS] Concurrent reset sends exactly 1 email
+
+=== NO40: No6-9, care, versions, order sums, on main ===
+DB1 FK/table counts 1	1	4	48	96	48 status 1/1/0/2, password 64/255, session_version unsigned 0 ×4
+DB2 orphan/owner/contact/amount/duplicates 0	0	0	0	0	0
+DB3 U1 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 1 CS 2 4/3/780000/330000/450000 IDs 4,3,2,1
+DB3 U2 24	24	48	12	12	12	12	36	9360000	3960000	5400000 KH00001 25 CS 2 4/3/780000/330000/450000 IDs 52,51,50,49
+DB4 old40 dd2751b → 031 + 040 ×1, edit_version 0 ×96, absent → unsigned NOT NULL DEFAULT 0 ×4, original fields and orders schema equal 1	1	4	48	96	48
+19:59:33 PASS MA2 U5/KH00001#49 SQL=HTTP=Vue 2/1/200000/50000/150000 p1/10 [98,97]
+19:59:36 PASS MB2 U6/KH00001#50 SQL=HTTP=Vue 2/1/240000/40000/200000 p1/10 [100,99]
+19:59:40 PASS MAFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/2300000/50000/2250000
+19:59:43 PASS MBFull No11 → No9 → No6, SQL/HTTP/Vue 23/22/1920000/40000/1880000
+19:59:44 PASS B8-1 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 1	NULL
+19:59:45 PASS B8-2 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2027-01-02 19:59:45
+19:59:46 PASS B8-3 No9 → No8 POST/PUT 200, owner/created/appointment/23 orders/history stable 2	2027-01-02 19:59:45
+19:59:51 PASS Edit-tabs No13 #97 200 then 409 order_changed, SQL=60000, offline draft=70000, retry reload 60000, confirm again 200, both F5=70000, B unchanged
+19:59:53 PASS Edit-parallel No13 two sessions / PHP workers, note only, SLEEP + FOR UPDATE, 200 + 409 order_changed, SQL winner only, paid=70000
+19:59:53 PASS Edit-time updated alone changed, validate 409, SQL unchanged, metadata absent from GET
+19:59:55 PASS Edit-ABA A → B → A, identical updated, version +2 including two receipt replays, stale update 409, row unchanged
+19:59:55 PASS Edit-preview stale validate 409, draft visible, no save, row unchanged
+19:59:58 PASS Edit-missing No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+20:00:01 PASS Edit-missing-confirmed No11 DELETE 200, reload after 409 → 404, note and 70000 readable, explicit return to No11
+20:00:07 PASS P-1 KH1 → KH25/order#49/CS#25, wrong customer CS#3 404, selection 422, CSRF 403, DB unchanged
+20:00:08 PASS P-25 KH25 → KH1/order#1/CS#1, wrong customer CS#27 404, selection 422, CSRF 403, DB unchanged
+20:00:09 PASS B6-page Vue 24…1, 10/10/4 + 20/4
+20:00:09 PASS B9-route Missing, invalid, foreign No9/8/CS → No6, logout + F5 + Back → login
+20:00:12 PASS B7-contact Missing 422, duplicate phone + email 422 twice, two owners 201 KH00001, leading 0
+20:00:15 PASS B7-parallel Two PHP workers, two sessions, SLEEP / FOR UPDATE → 201 KH00002, KH00003
+20:00:15 PASS B6-filter types[] + q + created same day Lead=3 Customer=0, No8 duplicate code 422
+20:00:21 PASS B6-delete History only → DELETE 200, customer=0 history=0
+20:00:23 PASS P-lock Admin delete 409, lock 2/1, unlock 1	1, two old sessions 403/401, fresh 200
+20:00:25 PASS J1 No7 201 → No6 name/email/phone/code → No9 U9/KH00001#55 Lead NULL, 0/0
+20:00:26 PASS J2 No12 201 143	DH000001	9	2027-01-02 20:00:26 conversion 2027-01-02 20:00:26, No6/9/11 SQL 1/1/200000/50000/150000
+20:00:27 PASS J3 No13 422 ×2 (50000/40000), 200 same ID/code/owner/created/conversion, No6/9/11 SQL 1/1/200000/75000/125000
+20:00:29 PASS J+A 2027-01-02 20:00:28 POST 200 #55 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:30 PASS J+B 2027-01-02 20:00:29 POST 200 #56 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:30 PASS J+C 2027-01-02 20:00:30 POST 200 #57 BAC 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:31 PASS J-C 2027-01-02 20:00:30 DELETE 200 #57 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:31 PASS J+D 2027-01-02 20:00:31 POST 200 #58 DBA 2027-01-01 16:12:15 → null SQL=Vue+F5 1/200000/75000/125000
+20:00:32 PASS J-D 2027-01-02 20:00:31 DELETE 200 #58 BA 2026-12-30 10:30:17 → 2027-01-02 23:59:59 SQL=Vue+F5 1/200000/75000/125000
+20:00:32 PASS J-B 2027-01-02 20:00:32 DELETE 200 #56 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:33 PASS J+E 2027-01-02 20:00:33 POST 200 #59 EA 2026-12-29 08:15:11 → 2027-01-02 18:30:22 SQL=Vue+F5 1/200000/75000/125000
+20:00:34 PASS J-E 2027-01-02 20:00:34 DELETE 200 #59 A 2026-12-29 08:15:11 → 2026-12-31 09:10:21 SQL=Vue+F5 1/200000/75000/125000
+20:00:34 PASS J-A 2027-01-02 20:00:34 DELETE 200 #55 empty null → null SQL=Vue+F5 1/200000/75000/125000
+20:00:35 PASS J8a No13 cancel → 1/0/0/0/0, No6 DELETE 409, conversion 2027-01-02 20:00:26
+20:00:36 PASS J8b No11 dismiss 0 DELETE, confirm 1 DELETE 200, GET 200 total=0 + notice before Home, SQL=No6/9/11 0/0/0/0/0, conversion 2027-01-02 20:00:26
+NO40 74 passed
+CLEAN 20:00:37 FK + counts 1	1	4	48	96	48
+Removed private instance, sessions and test build
+
+=== No12/13, with the Home navigation wait in this draft ===
+PASS 3 No11 → No12 sidebar, breadcrumb, defaults, required errors, total limit hint
+PASS 4 foreign URL rejected, no fallback
+PASS 9 201 SQL 1	DH000050	2	200000	50000 customer 2	2027-01-02 20:22:38
+PASS 10 replay 201, count=2
+PASS 11 validate 200 count=2 unchanged 2	2027-01-02 20:22:38
+PASS 12 201 SQL 1	DH000051	3	300000	300000 customer 2	2027-01-02 20:22:38
+PASS 43 partial  422 paid_amount
+PASS 44 partial 0 422 form
+PASS 45 partial 1.5 422 paid_amount
+PASS 46 partial 200000 422 form
+PASS 47 partial 200001 422 form
+PASS 48 partial zero total 422 form
+PASS 54 409 changed valid payload, no new row
+PASS 55 403 invalid_csrf
+PASS 56 KT-02 KH00001 and DH000049 isolated, 3 paid 200000
+PASS 57 deleted after validate 422, SQL 0
+PASS 58 conversion failure 500 rollback 1 NULL 0
+PASS 59 insert failure 500 rollback 1 NULL 0
+PASS 60 only the original session can resume the order form
+PROCESSLIST at +505ms 182	User sleep	DO SLEEP(1.5)
+PASS 61 two workers two sessions same user same fields, 1 paid 0
+PASS 80 B sorted choices, fake owner/code/total ignored SQL 52	2027-01-02	<b>No37</b>	2	100000	200000	2	50000	NULL
+PASS 88 B validate/update 422 paid_amount x2
+PASS 91 B paid in full SQL 1000000000
+PASS 96 C stale edit 409, fresh forced conversion error 500 SQL unchanged 52	2027-01-02	<b>No37</b>	2	100000	200000	1	0	NULL target 1	NULL
+PASS 99 D same KH and DH000049 scoped GET/POST 404, wrong form 409 SQL unchanged
+PASS 100 D invalid_csrf 403
+PASS 109 C invalid ID no-store, deleted order 404, saved receipt after customer/order deletion 200, changes 409, CSRF 403, SQL 0
+PASS 114 HTML 404/403/409/422 on validate retains order draft and leaves SQL unchanged
+PASS 115 HTML 404/403/409/422 on CSRF refresh → retry restores draft
+PASS 116 HTML 404/403/409/422 on update retains confirmation → retry writes the expected order
+PASS 117 Mobile DH000049 from DB, 16px both sides at 320/360/390/430/375px
+PASS 118 Real deleted order JSON 404 still redirects to No11
+PASS 119 Back after missing order skips the deleted ID and returns to the previous order
+PASS 120 Back after CSRF refresh 404 skips the deleted ID
+PASS 121 No13 focus without storage event keeps same-session draft and removes previous account form
+PASS 122 No12 focus without storage event clears prior draft and reloads customers for current account
+PASS 123 No12 same session keeps draft on profile change and offline retry
+PASS 124 No12 changed session offline/500 hides draft until retry, only B data, SQL unchanged
+PASS 125 No13 same session keeps draft on profile change and offline retry
+PASS 126 No13 changed session offline/500 hides draft until retry, only B data, SQL unchanged
+PASS 127 No12 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
+PASS 128 No13 Back after 500 blocks stale header and list until retry, B opens own order, SQL unchanged
+PASS 129 No13 Back after 500 with Admin shows local login, Admin session retained, wrong_role 403
+PASS 130 No13 API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
+PASS 131 No12 API wrong_role 403 before late Admin storage keeps login, Admin session retained, SQL unchanged
+PASS 132 No13 lost update response, deleted order, invalid_csrf, refresh 200, identical receipt, SQL count 0
+132/132 passed, Chromium 161.0.8219.4
+Removed private instance, sessions and test build
+
+=== No11, on main ===
+PASS 45 PROGRESS 3 / No6,9 2 / 3,500000,350000,150000
+PASS 46 #40 cùng kỳ, một phần + hủy 2,200000,50000,150000
+PASS 47 Xóa đơn hợp lệ cuối, chặn xóa khách còn đơn hủy 409, xóa đến rỗng giữ phân loại
+PASS 48 11 p2 xóa STT 11 → p1/10 10,1000000,0,1000000
+PASS 49 invalid_csrf 403 giữ màn hình, SQL vẫn 10
+PASS 50 404 khi tab khác đã xóa, GET lại còn 9
+PASS 51 Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn
+PASS 52 offline → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 53 503 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 54 HTML 403 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 55 JSON lỗi → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 56 thiếu totals → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 57 No12 Lead → 2, converted_at có giá trị, 200000/50000/150000
+PASS 58 No13 Sửa 300000/300000/0 → mã đơn hủy 0/0/0, giữ mốc
+PASS 59 Xóa cuối giữ lịch sử + mốc khách, No6/9 số đơn 0
+PASS 80 Ngắt cả danh sách và kiểm phiên → một lần Thử lại tải đúng trang 2 của 12 đơn Trà
+PASS 81 Đăng nhập qua form, mở No11 rồi đổi sang Admin → xóa email và mật khẩu, giữ phiên Admin
+PASS 82 No8 từ chối tên chỉ có U+FEFF, lỗi 422 theo name, SQL giữ nguyên
+PASS 83 No11 tên cũ U+FEFF → mã khách trên link No9 và xác nhận xóa, hủy giữ 48 đơn và ba tổng
+PASS 84 No12 BOM + tab + BOM → 422 product_name, giữ nguyên 48 đơn
+PASS 85 No13 BOM + tab + BOM → 422 product_name, giữ nguyên 48 đơn
+PASS 86 No11 sản phẩm cũ có BOM → 10 dòng, liên kết sửa, chuyển trang và bỏ lọc giữ đúng ba tổng
+PASS 87 No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi
+87/87 passed, Chromium 159.0.8154.113
+Removed private instance, sessions and test build
+
+=== No14, on main ===
+PASS 1 Guest before validation, OPTIONS 204 and writes 405
+PASS 2 Admin no menu, wrong_role and local redirect without logout
+PASS 3 U1 seed 2026-02..2027-01 SQL = full GET with forged owner
+PASS 4 No11 U1 Vue + API all pages 10/20 and unchanged totals
+PASS 5 U1 Home, F5, seven cards and all cells
+PASS 6 U1 five actual No9 links, money, counts and Back
+PASS 7 U1 cross-owner No9 URL, request and DELETE blocked
+PASS 8 U2 seed 2026-02..2027-01 SQL = full GET with forged owner
+PASS 9 No11 U2 Vue + API all pages 10/20 and unchanged totals
+PASS 10 U2 Home, F5, seven cards and all cells
+PASS 11 U2 five actual No9 links, money, counts and Back
+PASS 12 U2 cross-owner No9 URL, request and DELETE blocked
+PASS 13 Vietnamese month picker and localized validation on English Chromium
+PASS 14 14 direct 422 requests, including missing, array, invalid, future and 25 months
+PASS 15 Six Vue field failures, no stale result or GET
+PASS 16 Vue/HTTP/SQL 1 and 24 months, year crossing, leap year, unchanged 0%
+PASS 17 Delayed 200 after a newer successful filter
+PASS 18 Delayed 403 after a newer successful filter
+PASS 19 Same-period retry without headers, invalid filter cancels pending report
+PASS 20 Network failure, 503, HTML 403, malformed JSON, invalid data and five successful retries
+PASS 21 Real 422 from PHP mapped to the Vue field
+PASS 22 Failed session check hides workspace, retry preserves verified filter
+PASS 23 Same code, different owner, name, ID, amounts and series. U1 unchanged
+PASS 24 Actual logout and login U2 in second tab during GET, 403 after logout, literal HTML
+PASS 25 Cookie changed without focus or storage while U2 report was in flight, only U1 rendered
+PASS 26 B exact KPI, comparisons, boundaries, old conversion, 2 activities, 3 rows, No9 & No11
+PASS 27 B responsive layout 320/375/390/430/768/1024/1440, all visible values
+PASS 28 B at E only current debt changes to 230000 / 2
+PASS 29 No11 Vue B filtered 3 rows, 150000 due while No14 current due 230000
+PASS 51 FIX-02 100001 → 100000 ▼ 0%
+PASS 52 FIX-02 100000 → 0 ▼ -100%
+PASS 53 FIX-02 100000 → 150000 ▲ 50%
+PASS 54 FIX-02 600000 → 500000 ▼ -16,7%
+PASS 55 FIX-02 100000000 → 100049999 ▲ 0%
+PASS 56 FIX-02 100000000 → 100050000 ▲ 0,1%
+PASS 57 FIX-02 100000000 → 99950000 ▼ -0,1%
+PASS 58 FIX-03 101 orders, BigInt = SQL = GET = Vue 3.333.333.333.333.166,7%
+No14 58 groups passed, no browser errors
+Removed No14 instance, API copy, sessions and Vue build
+
+=== Home Reminders, with the Profile assertion in this draft ===
+  5 passed (16.4s)
+PASS 3 A U1 No6 16/24 đúng ID toàn tập và GET đầu, menu trả 24
+PASS 4 A U1 No11 24/48, 10+10+4 [47,46,43,42,39,38,35,34,31,30,27,26,23,22,19,18,15,14,11,10,7,6,3,2], 5400000, bỏ lọc 48
+PASS 5 A U1 2027-01-02 SQL=HTTP=Vue 16/16 KH [1,3,4,5,7,8,9,11,12,13]; 24/5400000 [2,3,6,7,10,11,14,15,18,19]
+PASS 6 A U2 2027-01-02 SQL=HTTP=Vue 16/16 KH [25,27,28,29,31,32,33,35,36,37]; 24/5400000 [50,51,54,55,58,59,62,63,66,67]
+PASS 7 B Asia/Ho_Chi_Minh: 2027-01-02 20:12:18, 2027-01-01 23:59:00,2027-01-02 00:00:00,2027-01-02 23:59:59, 3/1, nợ rỗng, rgb(187, 48, 59) / rgb(154, 80, 4)
+PASS 8 B America/Los_Angeles: 2027-01-02 20:12:19, 2027-01-01 23:59:00,2027-01-02 00:00:00,2027-01-02 23:59:59, 3/1, nợ rỗng, rgb(187, 48, 59) / rgb(154, 80, 4)
+PASS 9 C 12/11/12/1500000, 10 đầu 1250000. KH [54,55,56,57,58,59,60,61,62,63] đơn [97,98,99,100,101,102,103,104,105,106]. Trùng giờ, thiếu lịch sử, HTML nguyên văn
+PASS 10 C 1440/1024/768/390/375 không tràn, 100 ô có nhãn trên mobile
+PASS 11 C No6 Enter → GET needs_care=1, mặc định 10 + trang 2 [55,54], 20, bỏ chọn, menu không lọc, Back & F5
+PASS 12 C No11 1+2 ngay GET đầu, SQL=108,107,106,105,104,103,102,101,100,99,98,97, 10/20, Bỏ lọc, menu, Back/F5, tổng 1500000
+PASS 13 C No11 Sửa ID 108 → Back → DELETE CSRF 200, Home/SQL 11 đơn, nợ 1350000
+PASS 14 D +A ID 76 POST 200 → No9/SQL A, mới nhất 2026-12-29 08:15:11, hẹn 2026-12-31 09:10:21; Home 1/1 đến hạn/quá hạn, Gọi điện · Quá hạn 2 ngày, nợ 150000
+PASS 15 D +B ID 77 POST 200 → No9/SQL BA, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 16 D +C ID 78 POST 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 17 D +D ID 79 POST 200 → No9/SQL DBAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-01 14:45:23; Home 1/1 đến hạn/quá hạn, Email · Quá hạn 1 ngày, nợ 150000
+PASS 18 D -D ID 79 DELETE 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 19 D +N ID 80 POST 200 → No9/SQL NBAC, mới nhất 2027-01-01 16:12:15, hẹn NULL; Home 0/0 đến hạn/quá hạn, không hiện khách, nợ 150000
+PASS 20 D -N ID 80 DELETE 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 21 D -B ID 77 DELETE 200 → No9/SQL AC, mới nhất 2026-12-29 08:15:11, hẹn 2026-12-31 09:10:21; Home 1/1 đến hạn/quá hạn, Gọi điện · Quá hạn 2 ngày, nợ 150000
+PASS 22 D -A ID 76 DELETE 200 → No9/SQL C, mới nhất 2026-12-28 07:20:13, hẹn 2027-01-02 23:59:59; Home 1/0 đến hạn/quá hạn, Nhắn tin · Hôm nay, nợ 150000
+PASS 23 D -C ID 78 DELETE 200 → No9/SQL rỗng, mới nhất NULL, hẹn NULL; Home 0/0 đến hạn/quá hạn, không hiện khách, nợ 150000
+PASS 24 E DH000001 ngày 2025-10-02, tạo 2027-01-02 · No9/SQL doanh thu 500000, thu 350000, Home chỉ 1 đơn nợ 150000
+PASS 25 E #orders/edit?id=109 GET + POST validate 200 · đã thu 200000 trên xác nhận, SQL vẫn 50000
+PASS 26 E POST update 200 DH000001 · Home 0 đơn/0 đ, No6/No9/SQL 2 đơn, doanh thu 500000, đã thu 500000
+PASS 27 C+ Nhiều chủ khác tổng: 10002 đơn trạng thái 1, kể cả giá 0, SQL=HTTP=Vue 9990998990009001
+PASS 28 F Guest: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 29 F Admin: GET 403 wrong_role, data=null, SQL U1/U2 không đổi
+PASS 30 F Sau logout: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 31 F Khóa U1 giữa phiên: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 32 F U1: chủ giả bị bỏ qua, KH00001/1, DH000002/2; GET/POST chéo 404, CSRF thiếu/sai No9+13 403, SQL không đổi
+PASS 33 F U1: No9/25 → No6, No13/50 → No11 sau 404; SQL U1/U2 không đổi
+PASS 34 F U2: chủ giả bị bỏ qua, KH00001/25, DH000002/50; GET/POST chéo 404, CSRF thiếu/sai No9+13 403, SQL không đổi
+PASS 35 F U2: No9/1 → No6, No13/2 → No11 sau 404; SQL U1/U2 không đổi
+PASS 36 F Login, Admin, No9/13 → No6/11, profile, reports, route lạ: 0 GET nhắc việc
+PASS 37 F Home mặc định, F5, visibilitychange: mỗi lần nhận HTTP 200 và đúng 10+10 ID U1
+PASS 38 F Menu tài khoản → Logout: gỡ bảng trước khi gửi POST, focus không phát GET, phiên 401
+PASS 39 F Mất mạng: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 44 F Rời Home khi tải (hủy request) → profile sạch → Back GET 200 U1
+PASS 45 F Cookie U1 → U2 không storage, focus lỗi: gỡ dữ liệu + header → Thử lại GET 200 đúng U2
+PASS 46 F Đổi cookie U2 → U1 trước Thử lại: đồng bộ header và bảng U1 theo phiên mới
+PASS 47 F GET thật 403 wrong_role: về đăng nhập, xóa dữ liệu, giữ phiên Admin
+PASS 48 F GET thật 403 session_required: về đăng nhập, xóa dữ liệu
+PASS 49 F Hai tab: giữ HTTP 200 thật từ màn U1 → đăng nhập U2 → thả (hủy request), chỉ còn U2 → Logout cả hai, phiên 401
+PASS 50 F Hai tab: giữ HTTP 403 thật từ màn U1 → đăng nhập U2 → thả (hủy request), chỉ còn U2 → Logout cả hai, phiên 401
+PASS 51 F Storage User → Admin → Logout: hai tab, 0 GET nhắc việc mới, SQL U1/U2 không đổi, không lỗi JS
+OK 51 checks; No11 T4
+Removed private DB, temporary build, API and sessions
+
+=== Static checks on main plus the two JS runner edits ===
+PHP 8.6.0 syntax: 62/62 passed
+PHP tests/php/helpers.php : exit 0, OK lines 116
+PHP tests/php/customer_activity.php : exit 0, OK lines 1
+PHP tests/php/customer_activity_model.php : exit 0, OK lines 1
+PHP tests/php/report.php : exit 0, OK lines 0
+Edited runner JS syntax: 2/2 passed
