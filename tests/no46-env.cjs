@@ -96,9 +96,9 @@ module.exports = async function isolated(test) {
     assert.deepEqual(row.slice(1, 4).map(String), [name, '1', '+07:00'])
     if (name === 'test46') assert.ok(row[4] === dbMarker, 'Wrong DB marker')
   }
-  async function verify(name = 'test46') {
+  async function verify(name = 'test46', port = 8000) {
     match(mysql(name, name === 'test46' ? marked : marker).split('\t'), name)
-    const response = await fetch(`http://${host}:8000/${tag}.php`, { signal: AbortSignal.timeout(2000) })
+    const response = await fetch(`http://${host}:${port}/${tag}.php`, { signal: AbortSignal.timeout(2000) })
     assert.equal(response.status, 200)
     match(await response.json(), name)
     for (const child of workers) assert.ok(child.pid && child.exitCode === null && !child.signalCode)
@@ -162,14 +162,17 @@ module.exports = async function isolated(test) {
       APP_API_BASE_URL: 'http://' + host + ':8001', APP_FRONTEND_URL: web,
     })
     const api2 = `http://${host}:8001/app/controller`
-    await ready(() => verify('information_schema'))
-    await ready(async () => assert.equal((await fetch(api2 + '/csrf.php')).status, 200))
+    await ready(async () => {
+      await verify('information_schema', 8000)
+      await verify('information_schema', 8001)
+    })
     mysql('information_schema', 'CREATE DATABASE test46 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
     sql(`CREATE TABLE crm_test_marker (id INT PRIMARY KEY, marker VARCHAR(64));
          INSERT INTO crm_test_marker VALUES (1, '${dbMarker}')`)
     await assert.rejects(verify(), assert.AssertionError)
     configure('test46')
-    await verify()
+    await verify('test46', 8000)
+    await verify('test46', 8001)
     for (const file of ['01_admins_users', '02_customers', '03_orders_activities']) {
       sql(fs.readFileSync('database/' + file + '.sql', 'utf8'))
     }
@@ -270,7 +273,7 @@ module.exports = async function isolated(test) {
         .flatMap(dir => fs.readdirSync(path.join(parent, dir))).sort()
     }
     await test({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue,
-      withCommitFault, withPasswordCommitFault, api2, tmp, pendingAvatars })
+      withCommitFault, withPasswordCommitFault, api2, tmp, verify, pendingAvatars })
     await verify()
   } finally {
     sink.close()

@@ -8,7 +8,7 @@ const { expect } = require('@playwright/test')
 const { request: playwrightRequest } = require('playwright')
 const isolated = require('./no46-env.cjs')
 
-async function acceptance({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue, withCommitFault, withPasswordCommitFault, api2, tmp, pendingAvatars }) {
+async function acceptance({ browser, web, api, sql, messages, avatars, sessionExists, withUnavailableQueue, withCommitFault, withPasswordCommitFault, api2, tmp, verify, pendingAvatars }) {
   let count = 0
   const pass = title => console.log('PASS', ++count, title)
   const shot = async name => {
@@ -354,36 +354,56 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
   pass('No2 password to length 8, session rotated, other login revoked, current retained')
 
   async function uncertainPassword(oldPassword, newPassword, committed) {
-    await signIn(page, email, oldPassword)
-    await page.goto(profileURL)
-    const before = sql('SELECT password,session_version FROM users WHERE id=' + id)
-    await fillPasswords([oldPassword, newPassword, newPassword])
-    let posts = 0
-    const observed = response => {
-      if (response.url() === api + '/profile-password.php' && response.request().method() === 'POST') posts++
-    }
-    page.on('response', observed)
-    let failure
+    const faultContext = await browser.newContext()
     try {
-      failure = await withPasswordCommitFault(committed, () => submit(change, 'profile-password.php', 500))
+      const faultPage = await faultContext.newPage()
+      faultPage.setDefaultTimeout(8000)
+      await signIn(faultPage, email, oldPassword)
+      await faultPage.goto(profileURL)
+      const faultProfile = faultPage.locator('.profile-page')
+      const faultChange = faultProfile.getByRole('button', { name: 'Đổi mật khẩu' })
+      const faultInputs = ['current-password', 'new-password', 'password-confirm'].map(id => faultPage.locator('#' + id))
+      const before = sql('SELECT password,session_version FROM users WHERE id=' + id)
+      for (const [i, input] of faultInputs.entries()) await input.fill([oldPassword, newPassword, newPassword][i])
+      let posts = 0
+      const observed = response => {
+        if (response.url() === api + '/profile-password.php' && response.request().method() === 'POST') posts++
+      }
+      faultPage.on('response', observed)
+      let failure
+      try {
+        const pending = faultPage.waitForResponse(response => response.url() === api + '/profile-password.php' &&
+          response.request().method() === 'POST')
+        await withPasswordCommitFault(committed, async () => {
+          await faultChange.click()
+          failure = await json(await pending, 500)
+        })
+      } finally {
+        faultPage.off('response', observed)
+      }
+      assert.equal(failure.errors.reason, 'password_commit_unknown')
+      assert.doesNotMatch(JSON.stringify(failure), /no46-password-commit-unknown|PDOException|SQLSTATE/)
+      await expect(faultProfile.locator('.banner--error')).toContainText('đăng nhập lại để kiểm tra')
+      await expect(faultChange).toBeDisabled()
+      for (const input of faultInputs) await expect(input).toBeDisabled()
+      for (const input of faultInputs) await expect(input).toHaveValue('')
+      assert.equal(posts, 1)
+      await faultChange.click({ force: true }).catch(() => {})
+      assert.equal(posts, 1)
+      const after = sql('SELECT password,session_version FROM users WHERE id=' + id)
+      assert.equal(after.split('\t')[1], String(Number(before.split('\t')[1]) + Number(committed)))
+      assert.equal(after.split('\t')[0] !== before.split('\t')[0], committed)
+      const check = await playwrightRequest.newContext()
+      try {
+        assert.equal((await login(check, email, newPassword, committed ? 200 : 401)).success, committed)
+        assert.equal((await login(check, email, oldPassword, committed ? 401 : 200)).success, !committed)
+      } finally {
+        await check.dispose()
+      }
+      pass('Password unknown COMMIT ' + (committed ? 'after commit' : 'rollback') + ': one POST, safe UI, SQL and login agree')
     } finally {
-      page.off('response', observed)
+      await faultContext.close()
     }
-    assert.equal(failure.errors.reason, 'password_commit_unknown')
-    assert.doesNotMatch(JSON.stringify(failure), /no46-password-commit-unknown|PDOException|SQLSTATE/)
-    await expect(profile.locator('.banner--error')).toContainText('đăng nhập lại để kiểm tra')
-    await expect(change).toBeDisabled()
-    for (const input of inputs) await expect(input).toBeDisabled()
-    for (const input of inputs) await expect(input).toHaveValue('')
-    assert.equal(posts, 1)
-    await change.click({ force: true }).catch(() => {})
-    assert.equal(posts, 1)
-    const after = sql('SELECT password,session_version FROM users WHERE id=' + id)
-    assert.equal(after.split('\t')[1], String(Number(before.split('\t')[1]) + Number(committed)))
-    assert.equal(after.split('\t')[0] !== before.split('\t')[0], committed)
-    assert.equal((await login(req, email, newPassword, committed ? 200 : 401)).success, committed)
-    assert.equal((await login(req, email, oldPassword, committed ? 401 : 200)).success, !committed)
-    pass('Password unknown COMMIT ' + (committed ? 'after commit' : 'rollback') + ': one POST, safe UI, SQL and login agree')
   }
   const passA = 'PassA1234'
   const passB = 'PassB1234'
@@ -399,6 +419,8 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
   assert.equal(originalModel.split(executeLine).length, 2)
   assert.equal(originalModel.split(rowBlock).length, 2)
   try {
+    await verify('test46', 8000)
+    await verify('test46', 8001)
     fs.writeFileSync(modelPath, originalModel.replace(executeLine,
       `        file_put_contents('${lockLog.replaceAll('\\', '/')}', 'enter ' . getmypid() . ' ' . sprintf('%.9f', microtime(true)) . PHP_EOL, FILE_APPEND | LOCK_EX);\n${executeLine}`)
       .replace(rowBlock,
@@ -468,6 +490,8 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
     fs.writeFileSync(modelPath, originalModel)
     if (fs.existsSync(lockLog)) fs.unlinkSync(lockLog)
   }
+  await page.goto(web)
+  await page.locator('#identifier').waitFor()
   await signIn(page, email, concurrencyWinner)
   if (concurrencyWinner !== passA) {
     await page.goto(profileURL)
