@@ -159,7 +159,13 @@ module.exports = async function ({ browser, web, api, sql, check, shot, password
     await login(user(1))
     for (const hash of ['profile', 'reports', 'unknown-48']) {
       await page.goto(web + '#' + hash)
-      if (hash === 'reports') {
+      if (hash === 'profile') {
+        const profile = page.locator('.profile-page')
+        await expect(profile.getByRole('heading', { name: 'Hồ sơ cá nhân' })).toBeVisible()
+        await expect(profile.locator('dd')).toHaveText(user(1))
+        await expect(profile.locator('#profile-name')).toHaveValue(seed[1].name)
+        await noData()
+      } else if (hash === 'reports') {
         // No14 has its own debt card and customer links for this same User.
         await expect(section).toHaveCount(0)
         await expect(page.locator('[data-kpi="debt"] dd').first()).toHaveText('5.400.000 đ')
