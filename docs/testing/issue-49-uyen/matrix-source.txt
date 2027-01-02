@@ -6,7 +6,7 @@ KT-02|U|#49 #78 #79|integrated-sql05-fixed|PASS 23 KT02|Đổi User ở Home/No1
 KT-02|U|#49 #81|profile|PASS 6 Owner|No5/Hồ sơ: đối chiếu hồ sơ riêng, cột bảo vệ, marker, CSRF và thiếu phiên|Profile chỉ đọc/ghi hồ sơ của phiên mình|No5 L526–580
 KT-02|U|#49 #69|no40|PASS J1|No7 nhập ghi chú HTML; mở No9; thử trường liên hệ sai|Ghi chú là văn bản; 422 đúng trường trong ca không hợp lệ|No7 §1.1; No9 §1.1
 KT-02|U|#49 #78 #79|integrated-sql05-fixed|KT02 admin|Admin/khách/logout GET tài nguyên CRM; so với hai User|403 theo đúng lý do, SQL giữ nguyên|API T2 §Sử dụng helper phiên
-KT-03|H|#49 #40 #81|github|~|Hai email thật, kích hoạt sai/hết hạn/dùng rồi, giới hạn quên mật khẩu, đồng thời reset và lỗi gửi|Có hai thư thật và DB trước/sau; Vinh xác nhận bằng chứng|No2–No4; #49 KT-03
+KT-03|D|#49 #40 #81|gmail|2/2 thư Gmail|Uyên kiểm hộ Hưng hai thư thật; CI kiểm token, giới hạn, reset đồng thời và rollback|Hai thư ngoài tại T4; nhánh SMTP nội bộ đạt trên SHA nghiệm thu|No2–No4; #49 KT-03
 KT-03|H|#49 #81|profile|~|Hưng bàn giao kết quả No5 đổi ảnh, mật khẩu, phiên cũ và đăng nhập lại|Bằng chứng và review Vinh trên SHA thống nhất|No5 L526–580
 KT-04|U|#49 #67|no40|PASS B6-page|No6 mặc định 10, đổi 20, kiểm thứ tự và trang của 24 khách|10/10/4 và 20/4; ID theo thứ tự|No6 §1.2–1.3
 KT-04|U|#49 #67|no40|PASS B6-filter|No6 tìm bốn trường J1; kết hợp q, loại, ngày tạo|Tập ID đúng chủ, 3 Lead và 0 Khách hàng|No6 §1.1–1.2

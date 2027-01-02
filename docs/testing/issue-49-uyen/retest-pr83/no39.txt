@@ -1,0 +1,100 @@
+PASS 1 CLI + both PHP workers match random datadir and test35, 10.4.32-MariaDB
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+
+(!) outDir C:\Users\THINKB~1\AppData\Local\Temp\no35-LaPvHr\vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+PASS 2 T2 1/4/48/96/48, FK bật
+PASS 3 U1 seed 48 / 10 toàn bộ ID, STT, tiền 9360000,3960000,5400000
+PASS 4 U1 seed 48 / 20 toàn bộ ID, STT, tiền 9360000,3960000,5400000
+PASS 5 U1 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 6 U1 KH00001 + Cà phê ID 1
+PASS 7 U1 KH00001 + Trà ID 2
+PASS 8 U1 mã một phần, tên có dấu, khoảng trắng, không tìm theo mã đơn
+PASS 9 U2 seed 48 / 10 toàn bộ ID, STT, tiền 9360000,3960000,5400000
+PASS 10 U2 seed 48 / 20 toàn bộ ID, STT, tiền 9360000,3960000,5400000
+PASS 11 U2 1+2 p2/20 = 4, nháp tách biệt 24,6480000,1080000,5400000
+PASS 12 U2 KH00001 + Cà phê ID 49
+PASS 13 U2 KH00001 + Trà ID 50
+PASS 14 U2 mã một phần, tên có dấu, khoảng trắng, không tìm theo mã đơn
+PASS 15 logout GET/DELETE 403 session_required
+PASS 16 guest GET/DELETE 403 session_required
+PASS 17 admin GET/DELETE 403 wrong_role
+PASS 18 Khóa giữa phiên GET 403 session_required
+PASS 19 Khóa giữa phiên DELETE 403 session_required
+PASS 20 U1 giả chủ, No9/13 đổi ID, DELETE khác chủ = 404, cả hai giữ nguyên
+PASS 21 U2 giả chủ, No9/13 đổi ID, DELETE khác chủ = 404, cả hai giữ nguyên
+PASS 22 CSRF thiếu/sai, 405, 415, 400, 413
+PASS 23 422 customer ×3
+PASS 24 422 product ×3
+PASS 25 422 payment_status ×5
+PASS 26 422 order_date_from ×3
+PASS 27 422 order_date_to ×2
+PASS 28 422 page ×4
+PASS 29 422 per_page ×3
+PASS 30 422 id ×9, trạng thái lặp, trang 1000000 → 3
+PASS 31 14 SQL/HTTP/Vue 14,1600000,350000,1250000 No6/9 13, No9 14 dòng, Back
+PASS 32 14 p2/10 = 4 STT 11, p1/20 = 14, HTML là text
+PASS 33 Hủy 90000 → 1/0/0/0, bỏ lọc
+PASS 34 LIKE ! % _ !%_ đúng nghĩa, rỗng 0/0/0/0
+PASS 35 order_date 2025-03-02 →  3,500000,350000,150000
+PASS 36 order_date  → 2025-03-02 12,1400000,300000,1100000
+PASS 37 order_date 2025-03-03 → 2025-03-03 2,200000,50000,150000
+PASS 38 order_date 2025-03-01 → 2025-03-02 12,1400000,300000,1100000
+PASS 39 order_date 2099-01-01 →  0,0,0,0
+PASS 40 Tất cả nhóm AND, ngày đặt khác ngày tạo
+PASS 41 Vue chặn 2 từ khóa dài + khoảng đảo, không GET
+PASS 42 Cancel 0 CSRF 0 DELETE, giữ 14,1600000,350000,1250000
+PASS 43 Mobile DELETE 200 ID 108 → 13,1400000,300000,1100000 No6/9 12, No9 13 dòng
+PASS 44 Xóa lại 404, No13 đã mất về No11
+PASS 45 PROGRESS 3 / No6,9 2 / 3,500000,350000,150000
+PASS 46 #40 cùng kỳ, một phần + hủy 2,200000,50000,150000
+PASS 47 Xóa đơn hợp lệ cuối, chặn xóa khách còn đơn hủy 409, xóa đến rỗng giữ phân loại
+PASS 48 11 p2 xóa STT 11 → p1/10 10,1000000,0,1000000
+PASS 49 invalid_csrf 403 giữ màn hình, SQL vẫn 10
+PASS 50 404 khi tab khác đã xóa, GET lại còn 9
+PASS 51 Mất phản hồi sau DELETE 200 + GET lỗi → ẩn số cũ → thử lại chỉ GET, 8 đơn
+PASS 52 offline → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 53 503 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 54 HTML 403 → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 55 JSON lỗi → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 56 thiếu totals → session 200 cùng phiên → Thử lại No11 → GET 200 với bộ lọc đã áp dụng
+PASS 57 No12 Lead → 2, converted_at có giá trị, 200000/50000/150000
+PASS 58 No13 Sửa 300000/300000/0 → mã đơn hủy 0/0/0, giữ mốc
+PASS 59 Xóa cuối giữ lịch sử + mốc khách, No6/9 số đơn 0
+PASS 60 10.001 đơn cùng ngày 9990998990009001, xóa giữ p2, STT 21, bỏ qua chủ giả
+PASS 61 Tab B đăng nhập → GET A đến muộn bị bỏ qua, B chỉ thấy ID 96…87
+PASS 62 Logout ở tab khác, không còn bảng và tổng
+PASS 63 GET thật 403 session_required về đăng nhập
+PASS 64 DELETE thật 403 wrong_role, Admin giữ phiên, U1/2 giữ tiền
+PASS 65 Admin F5 #orders về đăng nhập cục bộ và giữ nguyên phiên máy chủ
+PASS 66 Hai chủ cùng tên, không có storage, focus mất mạng → thử lại theo session_marker → B
+PASS 67 Home B → đổi cookie A, lỗi kiểm phiên khi mở No11 → không gọi orders.php tới khi thử lại
+PASS 68 Tìm kiếm sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
+PASS 69 Sau sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
+PASS 70 Xóa sau đổi cookie ngay trên No11 → đổi header, xóa lọc cũ, trang 1 đúng chủ, không xóa đơn
+PASS 71 Đổi B → A lúc chờ CSRF, DELETE 403 → xác minh lại, chỉ thấy A, không lặp DELETE
+PASS 72 GET HTTP 403 có code JSON 401 → về đăng nhập, ẩn danh sách
+PASS 73 Marker sai định dạng → dừng sau 1 GET, thử lại thủ công đúng chủ
+PASS 74 Marker liên tục khác phiên → dừng sau 2 GET, thử lại thủ công đúng chủ
+PASS 75 Giữ GET trang 2 của A, đổi cookie B qua API rồi thả → trang 1 của B
+PASS 76 B → A, mất mạng khi lấy CSRF và kiểm phiên → ẩn bảng, thử lại đúng A, 0 DELETE
+PASS 77 Mất kết nối khi kiểm phiên sau GET → cùng phiên giữ lọc Trà, trang 2, 12 đơn
+PASS 78 CSRF chỉ có khoảng trắng → 0 DELETE, giữ đúng bộ lọc
+PASS 79 Đổi A sang B sau DELETE 200 rồi ngắt GET → ẩn biên nhận và lọc A, 1 DELETE, SQL 47/48
+PASS 80 Ngắt cả danh sách và kiểm phiên → một lần Thử lại tải đúng trang 2 của 12 đơn Trà
+PASS 81 Đăng nhập qua form, mở No11 rồi đổi sang Admin → xóa email và mật khẩu, giữ phiên Admin
+PASS 82 No8 từ chối tên chỉ có U+FEFF, lỗi 422 theo name, SQL giữ nguyên
+PASS 83 No11 tên cũ U+FEFF → mã khách trên link No9 và xác nhận xóa, hủy giữ 48 đơn và ba tổng
+PASS 84 No12 BOM + tab + BOM → 422 product_name, giữ nguyên 48 đơn
+PASS 85 No13 BOM + tab + BOM → 422 product_name, giữ nguyên 48 đơn
+PASS 86 No11 sản phẩm cũ có BOM → 10 dòng, liên kết sửa, chuyển trang và bỏ lọc giữ đúng ba tổng
+PASS 87 No6/11 dùng chung kiểm tra ID xóa → 6 lỗi 422 đúng thông báo, SQL không đổi
+87/87 passed, Chromium 161.0.8219.4
+Removed private instance, sessions and test build
+finished exit=0

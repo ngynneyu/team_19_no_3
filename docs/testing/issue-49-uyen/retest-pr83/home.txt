@@ -1,0 +1,82 @@
+Verified CLI/PHP, rejected wrong marker, empty test48: 10.4.32-MariaDB	2027-01-02 21:56:39	+07:00	1	utf8mb4
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Seed [ 1, 4, 48, 96, 48 ]
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 61 modules transformed.
+
+(!) outDir C:\Users\THINKB~1\AppData\Local\Temp\no48-7bxoXY\vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/orders.html                                                       0.34 kB │ gzip:  0.26 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/index.html                                                        0.59 kB │ gzip:  0.38 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2    8.35 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2    21.72 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2        27.34 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/assets/index-DCk3ic8j.css                                        51.18 kB │ gzip: 11.87 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-7bxoXY/vue/assets/index-Bv_qoNTT.js                                        223.32 kB │ gzip: 70.36 kB
+
+✓ built in 976ms
+http://127.0.0.1:18149/ http://127.0.0.1:18449/app/controller
+Chromium 161.0.8219.4
+PASS 1 HTTP OPTIONS 204, CORS + credentials; POST 405 Allow GET
+PASS 2 HTTP 500 từ PHP thật khi thiếu schema: JSON chung, không thông tin nội bộ; phục hồi và kiểm lại dấu
+PASS 3 A U1 No6 16/24 đúng ID toàn tập và GET đầu, menu trả 24
+PASS 4 A U1 No11 24/48, 10+10+4 [47,46,43,42,39,38,35,34,31,30,27,26,23,22,19,18,15,14,11,10,7,6,3,2], 5400000, bỏ lọc 48
+PASS 5 A U1 2027-01-02 SQL=HTTP=Vue 16/16 KH [1,3,4,5,7,8,9,11,12,13]; 24/5400000 [2,3,6,7,10,11,14,15,18,19]
+PASS 6 A U2 2027-01-02 SQL=HTTP=Vue 16/16 KH [25,27,28,29,31,32,33,35,36,37]; 24/5400000 [50,51,54,55,58,59,62,63,66,67]
+PASS 7 B Asia/Ho_Chi_Minh: 2027-01-02 21:56:56, 2027-01-01 23:59:00,2027-01-02 00:00:00,2027-01-02 23:59:59, 3/1, nợ rỗng, rgb(187, 48, 59) / rgb(154, 80, 4)
+PASS 8 B America/Los_Angeles: 2027-01-02 21:56:58, 2027-01-01 23:59:00,2027-01-02 00:00:00,2027-01-02 23:59:59, 3/1, nợ rỗng, rgb(187, 48, 59) / rgb(154, 80, 4)
+PASS 9 C 12/11/12/1500000, 10 đầu 1250000. KH [54,55,56,57,58,59,60,61,62,63] đơn [97,98,99,100,101,102,103,104,105,106]. Trùng giờ, thiếu lịch sử, HTML nguyên văn
+PASS 10 C 1440/1024/768/390/375 không tràn, 100 ô có nhãn trên mobile
+PASS 11 C No6 Enter → GET needs_care=1, mặc định 10 + trang 2 [55,54], 20, bỏ chọn, menu không lọc, Back & F5
+PASS 12 C No11 1+2 ngay GET đầu, SQL=108,107,106,105,104,103,102,101,100,99,98,97, 10/20, Bỏ lọc, menu, Back/F5, tổng 1500000
+PASS 13 C No11 Sửa ID 108 → Back → DELETE CSRF 200, Home/SQL 11 đơn, nợ 1350000
+PASS 14 D +A ID 76 POST 200 → No9/SQL A, mới nhất 2026-12-29 08:15:11, hẹn 2026-12-31 09:10:21; Home 1/1 đến hạn/quá hạn, Gọi điện · Quá hạn 2 ngày, nợ 150000
+PASS 15 D +B ID 77 POST 200 → No9/SQL BA, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 16 D +C ID 78 POST 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 17 D +D ID 79 POST 200 → No9/SQL DBAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-01 14:45:23; Home 1/1 đến hạn/quá hạn, Email · Quá hạn 1 ngày, nợ 150000
+PASS 18 D -D ID 79 DELETE 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 19 D +N ID 80 POST 200 → No9/SQL NBAC, mới nhất 2027-01-01 16:12:15, hẹn NULL; Home 0/0 đến hạn/quá hạn, không hiện khách, nợ 150000
+PASS 20 D -N ID 80 DELETE 200 → No9/SQL BAC, mới nhất 2026-12-30 10:30:17, hẹn 2027-01-02 18:30:22; Home 1/0 đến hạn/quá hạn, Gặp mặt · Hôm nay, nợ 150000
+PASS 21 D -B ID 77 DELETE 200 → No9/SQL AC, mới nhất 2026-12-29 08:15:11, hẹn 2026-12-31 09:10:21; Home 1/1 đến hạn/quá hạn, Gọi điện · Quá hạn 2 ngày, nợ 150000
+PASS 22 D -A ID 76 DELETE 200 → No9/SQL C, mới nhất 2026-12-28 07:20:13, hẹn 2027-01-02 23:59:59; Home 1/0 đến hạn/quá hạn, Nhắn tin · Hôm nay, nợ 150000
+PASS 23 D -C ID 78 DELETE 200 → No9/SQL rỗng, mới nhất NULL, hẹn NULL; Home 0/0 đến hạn/quá hạn, không hiện khách, nợ 150000
+PASS 24 E DH000001 ngày 2025-10-02, tạo 2027-01-02 · No9/SQL doanh thu 500000, thu 350000, Home chỉ 1 đơn nợ 150000
+PASS 25 E #orders/edit?id=109 GET + POST validate 200 · đã thu 200000 trên xác nhận, SQL vẫn 50000
+PASS 26 E POST update 200 DH000001 · Home 0 đơn/0 đ, No6/No9/SQL 2 đơn, doanh thu 500000, đã thu 500000
+PASS 27 C+ Nhiều chủ khác tổng: 10002 đơn trạng thái 1, kể cả giá 0, SQL=HTTP=Vue 9990998990009001
+PASS 28 F Guest: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 29 F Admin: GET 403 wrong_role, data=null, SQL U1/U2 không đổi
+PASS 30 F Sau logout: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 31 F Khóa U1 giữa phiên: GET 403 session_required, data=null, SQL U1/U2 không đổi
+PASS 32 F U1: chủ giả bị bỏ qua, KH00001/1, DH000002/2; GET/POST chéo 404, CSRF thiếu/sai No9+13 403, SQL không đổi
+PASS 33 F U1: No9/25 → No6, No13/50 → No11 sau 404; SQL U1/U2 không đổi
+PASS 34 F U2: chủ giả bị bỏ qua, KH00001/25, DH000002/50; GET/POST chéo 404, CSRF thiếu/sai No9+13 403, SQL không đổi
+PASS 35 F U2: No9/1 → No6, No13/2 → No11 sau 404; SQL U1/U2 không đổi
+PASS 36 F Login, Admin, No9/13 → No6/11, profile, reports, route lạ: 0 GET nhắc việc
+PASS 37 F Home mặc định, F5, visibilitychange: mỗi lần nhận HTTP 200 và đúng 10+10 ID U1
+PASS 38 F Menu tài khoản → Logout: gỡ bảng trước khi gửi POST, focus không phát GET, phiên 401
+PASS 39 F Mất mạng: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 40 F 503: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 41 F HTML 403: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 42 F JSON hỏng: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 43 F Thiếu orders: cảnh báo riêng, còn menu, không bảng/0 giả → Thử lại 200, đúng ID U1
+PASS 44 F Rời Home khi tải (hủy request) → profile sạch → Back GET 200 U1
+PASS 45 F Cookie U1 → U2 không storage, focus lỗi: gỡ dữ liệu + header → Thử lại GET 200 đúng U2
+PASS 46 F Đổi cookie U2 → U1 trước Thử lại: đồng bộ header và bảng U1 theo phiên mới
+PASS 47 F GET thật 403 wrong_role: về đăng nhập, xóa dữ liệu, giữ phiên Admin
+PASS 48 F GET thật 403 session_required: về đăng nhập, xóa dữ liệu
+PASS 49 F Hai tab: giữ HTTP 200 thật từ màn U1 → đăng nhập U2 → thả (hủy request), chỉ còn U2 → Logout cả hai, phiên 401
+PASS 50 F Hai tab: giữ HTTP 403 thật từ màn U1 → đăng nhập U2 → thả (hủy request), chỉ còn U2 → Logout cả hai, phiên 401
+PASS 51 F Storage User → Admin → Logout: hai tab, 0 GET nhắc việc mới, SQL U1/U2 không đổi, không lỗi JS
+OK 51 checks; No11 T4
+Removed private DB, temporary build, API and sessions
+finished exit=0

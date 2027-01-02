@@ -1,0 +1,39 @@
+Verified CLI/PHP, rejected wrong marker, empty test48: 10.4.32-MariaDB	2027-01-02 21:54:11	+07:00	1	utf8mb4
+SQL OK 01_admins_users
+SQL OK 02_customers
+SQL OK tests/02_customers.test 3	2	1	3	0
+SQL OK 03_orders_activities
+SQL OK tests/03_orders_activities.test PASS	6	1	5	1	15
+SQL OK tests/04_integration.test PASS	12	5	14	8
+Seed [ 1, 4, 48, 96, 48 ]
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 61 modules transformed.
+
+(!) outDir C:\Users\THINKB~1\AppData\Local\Temp\no48-l2dESK\vue is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/orders.html                                                       0.34 kB │ gzip:  0.26 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/index.html                                                        0.59 kB │ gzip:  0.38 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2    8.35 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2    21.72 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2        27.34 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/assets/index-DCk3ic8j.css                                        51.18 kB │ gzip: 11.87 kB
+C:/Users/THINKB~1/AppData/Local/Temp/no48-l2dESK/vue/assets/index-DNfMdIq0.js                                        223.32 kB │ gzip: 70.35 kB
+
+✓ built in 951ms
+Removed private DB, temporary build, API and sessions
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'no35-jaaaGS'
+- 'no48-l2dESK'
+     ^
+
+    at D:\xampp\htdocs\crm49-uyen\tests\no48-env.cjs:114:36
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ready (D:\xampp\htdocs\crm49-uyen\tests\no48-env.cjs:24:18)
+    at async isolated (D:\xampp\htdocs\crm49-uyen\tests\no48-env.cjs:114:5)
+finished exit=1

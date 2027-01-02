@@ -47,3 +47,11 @@ CRM / e2e success
 Vue / API client and build success
 https://github.com/ngynneyu/team_19_no_3/commit/bd5b78ae7b7787cb6b8057ff044834c1e3639c70/checks
 git ls-remote origin refs/pull/*/head: highest PR number 82
+
+Kiểm lại #49 ngày 02/01/2027 (+07):
+#49 open, 0 comments.
+PR #83 open, author huyvinh005, head bf46cafa0a3b6e257350551a8f22ffb6472a41e4.
+PR #83 lists acceptance baseline bd5b78ae7b7787cb6b8057ff044834c1e3639c70, also origin/main after fetch.
+PR #83 conversation, reviews and review comments empty at check time.
+https://github.com/ngynneyu/team_19_no_3/pull/83
+CI completed/success at baseline SHA: https://github.com/ngynneyu/team_19_no_3/actions/runs/53299577000

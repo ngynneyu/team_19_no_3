@@ -1,6 +1,6 @@
 # CV-T5-04 · #49 · Hồi quy Uyên và kiểm chéo Vinh
 
-Ngày chạy **02/01/2027**, hạn nội bộ **08/01/2027**. SHA mã ứng dụng **`bd5b78ae7b7787cb6b8057ff044834c1e3639c70`**, đầu `origin/main` sau fetch, worktree `D:/xampp/htdocs/crm49-uyen`, nhánh `test/49-uyen`. SHA chứa hồ sơ là commit cục bộ gần nhất sửa thư mục này, xem `git log -1 --format=%H -- docs/testing/issue-49-uyen`. Kết quả tạm đến khi Vinh chốt SHA chung. Phạm vi là BB T2–T5 của #49. Các kịch bản #50 được chạy lại làm đối soát độc lập ở #49. [Issue #49](https://github.com/ngynneyu/team_19_no_3/issues/49)
+Ngày chạy **02/01/2027**, hạn nội bộ **08/01/2027**. SHA mã ứng dụng **`bd5b78ae7b7787cb6b8057ff044834c1e3639c70`**, đầu `origin/main` sau fetch, worktree `D:/xampp/htdocs/crm49-uyen`, nhánh `test/49-uyen`. SHA chứa hồ sơ là commit cục bộ gần nhất sửa thư mục này, xem `git log -1 --format=%H -- docs/testing/issue-49-uyen`. Vinh ghi cùng SHA làm mốc nghiệm thu trong [PR #83](https://github.com/ngynneyu/team_19_no_3/pull/83). Xem [lượt chạy lại và đối chiếu phần Hưng](pr83-review.md). Phạm vi là BB T2–T5 của #49. Các kịch bản #50 được chạy lại làm đối soát độc lập ở #49. [Issue #49](https://github.com/ngynneyu/team_19_no_3/issues/49)
 
 ## Trạng thái nguồn
 
@@ -10,7 +10,7 @@ Ngày chạy **02/01/2027**, hạn nội bộ **08/01/2027**. SHA mã ứng dụ
 | #46 | Đóng; #81 ghép tại `bd5b78a`, hồ sơ No5 và mật khẩu. |
 | #47 | Đóng; #78 ghép tại `fb79289`, xử lý thêm góp ý No14 ở #80, `4554989`. |
 | #48 | Đóng; #79 ghép tại `7d6117f`. |
-| #49 | Mở, 0 bình luận thời điểm kiểm. Danh sách PR và refs đến #82 chưa có PR tổng hợp của Vinh. |
+| #49 | Mở, 0 bình luận thời điểm kiểm lại. Vinh đã mở PR #83, SHA nền bd5b78a. Còn chờ xác nhận tại #49. |
 | #50 | #80 đã ghép bộ đối soát; #82 tại `2bd0727` cập nhật hồ sơ và checklist. |
 
 Đọc kết quả theo [đặc tả](../../requirements/No3_quan_ly_khach_hang_crm.md), [phân công](../../requirements/assigne_list.md), [yêu cầu giảng viên](../../requirements/lecturer-note.md), [checkpoint](../../planning/checkpoint-plan.md), [kế hoạch kiểm](../testing.md), [hợp đồng API](../../design/api-t2.md), [SQL](../../../database/README.md) và [quy trình review](../../../CONTRIBUTING.md). No5 cũ trong kịch bản #48 chờ menu placeholder. Sau #81, trang có heading Hồ sơ cá nhân và không gọi nhắc việc. Đã cập nhật điểm kiểm trong [bản sửa test riêng](defects.md). No8 L814 còn ghép ghi chú tự sinh mã của No7 vào mô tả cột; áp dụng quy tắc bắt buộc mã khi sửa ngay tại cùng dòng. Home No1 và No6 dùng cách tô nhãn riêng, Home tính “Hôm nay” theo ngày VN, No6 tô đỏ hẹn ≤ hôm nay. No14 24 tháng gồm cả hai đầu, xử lý mẫu số 0 theo thỏa thuận hiện có. [Phân tích thiết kế](../../design/analysis.md)
@@ -55,7 +55,7 @@ Nạp 01 → 02 → test 02 → 03 → test 03 → test 04 vào schema mới. Se
 
 ## Bằng chứng
 
-- [Ma trận KT](cases.tsv) liên kết log và script đang chạy. Mỗi dòng là một nhóm mục có chung bằng chứng, số nhóm khác với số assertion của runner. Các dòng của Hưng để riêng theo phân công. Đồng kiểm trực tiếp việc Admin xóa User có khách ở `P-lock`; kết quả của Hưng còn chờ liên kết.
+- [Ma trận KT](cases.tsv) liên kết log và script đang chạy. Mỗi dòng là một nhóm mục có chung bằng chứng, số nhóm khác với số assertion của runner. Các dòng của Hưng để riêng theo phân công. KT-03 dùng hai thư Gmail thật Uyên kiểm hộ Hưng tại T4, cùng CI SMTP nội bộ trên SHA nền. Đồng kiểm trực tiếp việc Admin xóa User có khách ở `P-lock`; kết quả của Hưng còn chờ liên kết.
 - [No40, No6–9, phiên và chăm sóc](no40.txt), [No12, đồng thời và rollback](orders.txt), [Home, No6/No11 và chăm sóc](home.txt), [Home chạy lại](home-retest.txt), [No14](report.txt), [No5](profile.txt), [tích hợp SQL 05 sau sửa runner](integrated-sql05-fixed.txt) và [điều tra lỗi thu stdout](sql05-investigation.md). Hai lượt dừng ban đầu được giữ tại [lượt đầu](integrated.txt) và [lượt chạy lại cũ](integrated-retry.txt).
 - [Truy vấn SQL](snapshot.sql), [kết quả SQL trước/sau](sql-before-after.txt) và [HTTP mẫu tiền](money.txt). Nhánh U1 chọn 100.000 chưa thu, 200.000 thu 50.000, 300.000 thu đủ, 900.000 hủy. Mong đợi 3 / 600.000 / 350.000 / 250.000 dù có hai lần chăm sóc. U2 cùng KH00001, ID khác và mẫu một đơn 410.000 thu 60.000. SQL tách tổng đơn/chăm sóc trước khi JOIN; [05](../../../database/tests/05_reconcile.sql) đối chiếu cùng chủ/kỳ ở các runner tích hợp. Mẫu tiền in JSON GET đã bỏ trường phiên/form/token.
 - Ảnh [Lead](lead.png), [No9 sau chăm sóc lùi ngày](care-addC.png), [No13 sau sửa](edited.png), [xung đột No13](order-conflict.png), [hủy đơn](cancelled.png), [U1 bốn đơn](money-U1.png), [U2 một đơn](money-U2.png), [No9 thông tin liên hệ](customer-detail.png) và [No8 hoàn tất](customer-edit-complete.png).
@@ -69,16 +69,16 @@ No40 74/74, No12 73/73, No14 58/58, No5 81/81 và ma trận bổ sung 62/62, Hom
 |---|---:|---:|---:|---:|
 | KT-01 | 2/3 | 0 | 1 | 0 |
 | KT-02 | 5/5 | 0 | 0 | 0 |
-| KT-03 | 0/2 | 0 | 2 | 0 |
+| KT-03 | 1/2 | 0 | 1 | 0 |
 | KT-04 | 14/14 | 0 | 0 | 0 |
 | KT-05 | 4/4 | 0 | 0 | 0 |
 | KT-06 | 2/2 | 0 | 0 | 0 |
 | KT-07 | 2/2 | 0 | 0 | 0 |
 | KT-08 | 3/4 | 0 | 1 | 0 |
 | Uyên | 32/32 | 0 | 0 | 0 |
-| Tổng | 32/36 | 0 | 4 | 0 |
+| Tổng | 33/36 | 0 | 3 | 0 |
 
-Xem [nhật ký lỗi và ca chờ](defects.md), [nháp review và nội dung dán vào PR](review.md). Vinh chốt SHA, ghép bảng ba người, đính kèm review, xác nhận phản hồi góp ý. Hưng bổ sung KT-01/03, đồng kiểm KT-08 và review phần chăm sóc/đơn/báo cáo/Home của Uyên. Ca bắt buộc còn thiếu xác nhận nên trạng thái BB vẫn mở.
+Xem [nhật ký lỗi và ca chờ](defects.md), [nháp review và nội dung dán vào PR](review.md). Vinh đã ghi SHA nền và bảng tổng hợp ở #83. Vòng xác nhận ba người đang chờ, gồm bằng chứng Hưng và review PR của Uyên. Hưng còn xác nhận KT-01, No5 trong KT-03 và đồng kiểm KT-08 và review phần chăm sóc/đơn/báo cáo/Home của Uyên. Ca bắt buộc còn thiếu xác nhận nên trạng thái BB vẫn mở.
 
 ## Đường dẫn UI và HTTP
 
