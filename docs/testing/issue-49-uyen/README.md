@@ -56,14 +56,14 @@ Nạp 01 → 02 → test 02 → 03 → test 03 → test 04 vào schema mới. Se
 ## Bằng chứng
 
 - [Ma trận KT](cases.tsv) liên kết log và script đang chạy. Mỗi dòng là một nhóm mục có chung bằng chứng, số nhóm khác với số assertion của runner. Các dòng của Hưng để riêng theo phân công. Đồng kiểm trực tiếp việc Admin xóa User có khách ở `P-lock`; kết quả của Hưng còn chờ liên kết.
-- [No40, No6–9, phiên và chăm sóc](no40.txt), [No12, đồng thời và rollback](orders.txt), [Home, No6/No11 và chăm sóc](home.txt), [Home chạy lại](home-retest.txt), [No14](report.txt), [No5](profile.txt), [tích hợp 05](integrated.txt), [lần chạy lại tích hợp](integrated-retry.txt).
+- [No40, No6–9, phiên và chăm sóc](no40.txt), [No12, đồng thời và rollback](orders.txt), [Home, No6/No11 và chăm sóc](home.txt), [Home chạy lại](home-retest.txt), [No14](report.txt), [No5](profile.txt), [tích hợp SQL 05 sau sửa runner](integrated-sql05-fixed.txt) và [điều tra lỗi thu stdout](sql05-investigation.md). Hai lượt dừng ban đầu được giữ tại [lượt đầu](integrated.txt) và [lượt chạy lại cũ](integrated-retry.txt).
 - [Truy vấn SQL](snapshot.sql), [kết quả SQL trước/sau](sql-before-after.txt) và [HTTP mẫu tiền](money.txt). Nhánh U1 chọn 100.000 chưa thu, 200.000 thu 50.000, 300.000 thu đủ, 900.000 hủy. Mong đợi 3 / 600.000 / 350.000 / 250.000 dù có hai lần chăm sóc. U2 cùng KH00001, ID khác và mẫu một đơn 410.000 thu 60.000. SQL tách tổng đơn/chăm sóc trước khi JOIN; [05](../../../database/tests/05_reconcile.sql) đối chiếu cùng chủ/kỳ ở các runner tích hợp. Mẫu tiền in JSON GET đã bỏ trường phiên/form/token.
 - Ảnh [Lead](lead.png), [No9 sau chăm sóc lùi ngày](care-addC.png), [No13 sau sửa](edited.png), [xung đột No13](order-conflict.png), [hủy đơn](cancelled.png), [U1 bốn đơn](money-U1.png), [U2 một đơn](money-U2.png), [No9 thông tin liên hệ](customer-detail.png) và [No8 hoàn tất](customer-edit-complete.png).
 - [PHP](php.txt) lint 62/62 và helpers exit 0. [Vue](frontend.txt) npm ci exit 0, node 412/412 exit 0, build exit 0. Đây là kết quả tự động riêng. GitHub API trả 5/5 check success trên đúng SHA gồm PHP, Vue, database, integration và e2e. [CI cùng SHA](https://github.com/ngynneyu/team_19_no_3/commit/bd5b78ae7b7787cb6b8057ff044834c1e3639c70/checks)
 
 ## Kết quả và bàn giao
 
-No40 74/74, No12 73/73, No14 58/58, No5 81/81 và ma trận bổ sung 62/62, Home 51/51 sau sửa kịch bản (ca 36), mẫu tiền và ca biên exit 0. T2 5/5. Hai lượt tích hợp 05 dừng tại lớp kiểm SQL, xem log và điều tra trong U49-E01; KT-06/07/08 có kết quả độc lập ở các runner chuyên biệt.
+No40 74/74, No12 73/73, No14 58/58, No5 81/81 và ma trận bổ sung 62/62, Home 51/51 sau sửa kịch bản (ca 36), mẫu tiền và ca biên exit 0. T2 5/5. Tích hợp SQL 05 sau sửa runner đạt 60/60 nhóm, thoát 0, đi qua đủ 10 chuyển tiếp KT-06 và khôi phục 1 Admin, 4 User, 48 khách, 96 đơn, 48 chăm sóc. SQL CLI riêng đạt 31/31 nhóm. [Kết quả đối soát JSONL](sql05-samples.jsonl) · [Log tích hợp](integrated-sql05-fixed.txt) · [Log SQL riêng](sql05-cli-fixed.txt).
 
 | Phạm vi | Đạt/tổng | Lỗi | Chưa chạy | Bị chặn |
 |---|---:|---:|---:|---:|

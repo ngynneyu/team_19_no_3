@@ -2,10 +2,10 @@ KT-01|U|#49 #79|home-retest|Hai tab: giữ HTTP|Home User, F5/logout, đổi phi
 KT-01|U|#49 #70|no40|PASS P-lock|Admin khóa/mở User đang ở CRM, GET session.php và customers.php|Phiên cũ 401, nghiệp vụ 403; status và session_version đúng|No1; API T2 §Sử dụng helper phiên
 KT-01|H|#49 #81|profile|~|Hưng xác nhận đăng nhập hai vai trò, Home Admin, F5, logout và đổi phiên trên SHA chung|Hai Home và vòng review Hưng → Vinh có liên kết|No1; #49 KT-01
 KT-02|U|#49 #67 #69|no40|PASS P-25|Hai owner độc lập; GET/POST/PUT/DELETE khách, đơn, chọn khách và chăm sóc; so DB|ID khác chủ như không tồn tại, CSRF 403; hai tập SQL giữ nguyên|Quy tắc chung; No6–9, No11–13
-KT-02|U|#49 #78 #79|integrated|PASS 23 KT02|Đổi User ở Home/No14, so bộ lọc/tổng/top và dữ liệu cũ|Vue theo phiên mới, tổng đúng chủ|No14 §1.2; Home §1.4
+KT-02|U|#49 #78 #79|integrated-sql05-fixed|PASS 23 KT02|Đổi User ở Home/No14, so bộ lọc/tổng/top và dữ liệu cũ|Vue theo phiên mới, tổng đúng chủ|No14 §1.2; Home §1.4
 KT-02|U|#49 #81|profile|PASS 6 Owner|No5/Hồ sơ: đối chiếu hồ sơ riêng, cột bảo vệ, marker, CSRF và thiếu phiên|Profile chỉ đọc/ghi hồ sơ của phiên mình|No5 L526–580
 KT-02|U|#49 #69|no40|PASS J1|No7 nhập ghi chú HTML; mở No9; thử trường liên hệ sai|Ghi chú là văn bản; 422 đúng trường trong ca không hợp lệ|No7 §1.1; No9 §1.1
-KT-02|U|#49 #78 #79|integrated|KT02 admin|Admin/khách/logout GET tài nguyên CRM; so với hai User|403 theo đúng lý do, SQL giữ nguyên|API T2 §Sử dụng helper phiên
+KT-02|U|#49 #78 #79|integrated-sql05-fixed|KT02 admin|Admin/khách/logout GET tài nguyên CRM; so với hai User|403 theo đúng lý do, SQL giữ nguyên|API T2 §Sử dụng helper phiên
 KT-03|H|#49 #40 #81|github|~|Hai email thật, kích hoạt sai/hết hạn/dùng rồi, giới hạn quên mật khẩu, đồng thời reset và lỗi gửi|Có hai thư thật và DB trước/sau; Vinh xác nhận bằng chứng|No2–No4; #49 KT-03
 KT-03|H|#49 #81|profile|~|Hưng bàn giao kết quả No5 đổi ảnh, mật khẩu, phiên cũ và đăng nhập lại|Bằng chứng và review Vinh trên SHA thống nhất|No5 L526–580
 KT-04|U|#49 #67|no40|PASS B6-page|No6 mặc định 10, đổi 20, kiểm thứ tự và trang của 24 khách|10/10/4 và 20/4; ID theo thứ tự|No6 §1.2–1.3
@@ -24,13 +24,13 @@ KT-04|U|#49 #67 #70|no40|PASS P-lock|Admin thử xóa User có khách; J8a thử
 KT-04|U|#49 #67|money|PASS No6 delete empty|No6 hủy xác nhận xóa khách và xóa khách hoàn toàn rỗng qua Vue|Không gửi DELETE khi hủy; DELETE 200 khi đủ điều kiện|No6 §2.1
 KT-05|U|#49 #59|no40|PASS B7-parallel|Hai phiên cùng chủ, hai PHP worker, quan sát PROCESSLIST|Đồng thời thực tế, 201 và hai mã khác nhau|No7 §2.1
 KT-05|U|#49 #61|orders|@|Bộ kiểm tạo đơn No12 có hai phiên và PHP worker, khóa đồng thời; lỗi ép rollback|Hai mã DH + 6 số, kiểm trạng thái/chờ khóa và hậu quả DB|No12 §1.1–2.1
-KT-05|U|#49 #61 #64|integrated|KT05 partial payment and amount bounds|No12 sửa tổng gửi lên, thử đủ trạng thái và thu một phần bằng 0/bằng tổng|PHP tính lại tiền; 422 dữ liệu biên; DB đúng|No12 §1.2; No13 §1.2
-KT-05|U|#49 #61 #64 #72|integrated|KT05 cancelled-only|Tạo đơn hủy, sửa sang không hủy, hủy lại và xóa|Lead chỉ đổi một lần; hủy/xóa giữ mốc; khách có đơn hủy 409|No12 L1226; No13 L1331
+KT-05|U|#49 #61 #64|integrated-sql05-fixed|KT05 partial payment and amount bounds|No12 sửa tổng gửi lên, thử đủ trạng thái và thu một phần bằng 0/bằng tổng|PHP tính lại tiền; 422 dữ liệu biên; DB đúng|No12 §1.2; No13 §1.2
+KT-05|U|#49 #61 #64 #72|integrated-sql05-fixed|KT05 cancelled-only|Tạo đơn hủy, sửa sang không hủy, hủy lại và xóa|Lead chỉ đổi một lần; hủy/xóa giữ mốc; khách có đơn hủy 409|No12 L1226; No13 L1331
 KT-06|U|#49 #56 #79|home|D -C ID|Tạo khác hẹn, lùi ngày, hẹn NULL, xóa mới nhất và xóa hết; so No9/6/Home|Lần mới nhất quyết định hẹn, NULL giữ đúng, xóa khôi phục|No9 §2.3–2.4; Home §1.4
 KT-06|U|#49 #56|no40|PASS C-rollback|Ép lỗi cập nhật hẹn trong lần thêm/xóa chăm sóc|500, rollback cả lịch sử lẫn hẹn, thử lại 200|No9 §2.3–2.4
 KT-07|U|#49 #72|no40|PASS MAFull|No11 hơn 10 dòng, 10/20, lọc và dòng tổng SQL toàn tập|Đúng tổng khi đổi trang; đơn hủy chỉ có ở danh sách|No11 §1.2–2.0
 KT-07|U|#49 #78|report|No14 58 groups passed|No14 ngày đặt, biên, 24/25 tháng, tháng trống, kỳ trước, khách mới/chuyển, top 5, nợ ngoài kỳ cho 2 chủ|JSON/SQL/Vue khớp; 25 tháng 422; công nợ không giới hạn kỳ|No14 L1356–1407
-KT-08|U|#49 #79|integrated|Bulk (uid=|Kiểm mốc hẹn, bảng Home quá 10 và hai Xem tất cả; Clock và Bulk|3 đến hạn/1 quá hạn; 12/12 tổng, 10+10; hai lọc đúng|Home L236–267
+KT-08|U|#49 #79|integrated-sql05-fixed|Bulk (uid=|Kiểm mốc hẹn, bảng Home quá 10 và hai Xem tất cả; Clock và Bulk|3 đến hạn/1 quá hạn; 12/12 tổng, 10+10; hai lọc đúng|Home L236–267
 KT-08|U|#49 #79|home|C No11 1+2|Kiểm Home giới hạn và rỗng, đổi thanh toán, nút Xem tất cả/lọc No6/11, link từng dòng|Thứ tự hẹn/ngày đặt tăng, loại 3/4, tổng toàn tập, liên kết đúng|Home L236–267
 KT-08|H|#49 #79|github|~|Chờ Hưng đồng kiểm Home và link đã đăng|Có review riêng trên SHA chung|#49 KT-08
 

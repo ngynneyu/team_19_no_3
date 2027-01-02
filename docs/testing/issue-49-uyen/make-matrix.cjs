@@ -6,7 +6,7 @@ const environment = 'Windows XAMPP; PHP 8.6.0; MariaDB 10.4.32; Chromium 161 / P
 const sources = {
   no40: ['tests/no35.cjs + tests/no40/*.cjs', 'docs/testing/issue-40-uyen/reconcile.sql + SQL trong tests/no40'],
   orders: ['tests/no35.cjs', 'SELECT orders/customers + PROCESSLIST trong tests/no35.cjs'],
-  integrated: ['tests/no50.cjs', 'database/tests/05_reconcile.sql + tests/no50/write.cjs'],
+  'integrated-sql05-fixed': ['tests/no50.cjs', 'database/tests/05_reconcile.sql + tests/no50/write.cjs'],
   report: ['tests/no47.cjs', 'docs/testing/issue-47-no14/reconcile.sql'],
   home: ['tests/no48.cjs + tests/no48-*.cjs', 'docs/testing/issue-48-home/reconcile.sql + SQL trong kịch bản'],
   'home-retest': ['tests/no48.cjs + tests/no48-session.cjs (66bbd20)', 'docs/testing/issue-48-home/reconcile.sql + SQL trong kịch bản'],

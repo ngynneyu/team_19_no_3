@@ -1,0 +1,31 @@
+DB loopback 127.0.0.1 33550
+CLI mysql.exe  Ver 15.1 Distrib 10.4.32-MariaDB, for Win64 (AMD64), source revision c4143f909528e3fab0677a28631d10389354c491 v26.14.0
+EMPTY, wrong marker rejected crm50_repeat	10.4.32-MariaDB	utf8mb4	utf8mb4_unicode_ci	+07:00	2027-01-02 20:17:08	2027-01-02	1	STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+SOURCE 01_admins_users OK
+SOURCE 02_customers OK
+SOURCE tests/02_customers.test 3	2	1	3	0
+SOURCE 03_orders_activities OK
+SOURCE tests/03_orders_activities.test PASS	6	1	5	1	15
+SOURCE tests/04_integration.test PASS	12	5	14	8
+SEED crm50_repeat 1	4	48	96	48
+EMPTY, wrong marker rejected crm50_app	10.4.32-MariaDB	utf8mb4	utf8mb4_unicode_ci	+07:00	2027-01-02 20:17:12	2027-01-02	1	STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+SOURCE 01_admins_users OK
+SOURCE 02_customers OK
+SOURCE tests/02_customers.test 3	2	1	3	0
+SOURCE 03_orders_activities OK
+SOURCE tests/03_orders_activities.test PASS	6	1	5	1	15
+SOURCE tests/04_integration.test PASS	12	5	14	8
+SEED crm50_app 1	4	48	96	48
+EMPTY pipe input bytes 46 status 0 stderr bytes 0 signal null error undefined
+EMPTY file input bytes 61 status 0 stderr bytes 0 signal null error undefined
+MISSING CASE 100 committed row 1 status 0
+PROGRESS 100
+PROGRESS 200
+EMPTY pipe input bytes 52 status 0 stderr bytes 0 signal null error undefined
+MISSING CASE 229 committed row 1 status 0
+PROGRESS 300
+PROGRESS 400
+SUMMARY pipe 2 of 220 file 1 of 220
+EMPTY pipe input bytes 23 status 0 stderr bytes 0 signal null error undefined
+RESTORED counts 1	4	48	96	48
+CLEAN 1 processes stopped, private directory removed
