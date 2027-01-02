@@ -29,7 +29,7 @@ function refreshLimit() {
   const [y, m] = limit.value.split('-').map(Number)
   // Midnight on the first of next month in Vietnam (+07). Cap at the browser timer limit.
   const delay = Date.UTC(y, m, 1, -7) - now.getTime()
-  rollover = setTimeout(refreshLimit, Math.min(delay, 2147483647))
+  rollover = setTimeout(refreshLimit, Math.min(Math.max(50, delay), 2147483647))
 }
 
 // Native month controls follow the browser locale even on a Vietnamese page.

@@ -5,7 +5,7 @@ const monthIndex = month => Number(month.slice(0, 4)) * 12 + Number(month.slice(
 const monthAt = i => Math.floor(i / 12) + '-' + String(i % 12 + 1).padStart(2, '0')
 
 export const displayMonth = (ym, separator = '/') => ym.replace(/^(\d{4})-(\d{2})$/, '$2' + separator + '$1')
-export const apiMonth = text => text.replace(/^(\d{2})\/(\d{4})$/, '$2-$1')
+export const apiMonth = text => text.trim().replace(/^(\d{2})\/(\d{4})$/, '$2-$1')
 
 export function defaultPeriod(now = new Date()) {
   const parts = monthFormat.formatToParts(now)
