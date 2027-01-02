@@ -374,6 +374,7 @@ async function test() {
     pass('replay 201, count=' + count())
     await page.getByText('Trở về trang chủ', { exact: true }).click()
     await page.waitForURL('**/#home')
+    await page.getByRole('heading', { name: 'Trang chủ Nhân viên', exact: true }).waitFor()
   }
   await goto('orders')
   await get('input[type=search]').first().fill('Lead No35')
