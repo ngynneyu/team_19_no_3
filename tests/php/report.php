@@ -49,6 +49,10 @@ same([
 same(null, ReportModel::average(0, 0));
 same(250000, ReportModel::average(500000, 2));
 same(11, ReportModel::average(21, 2));
+// Half of an odd divisor lies between these consecutive remainders.
+$half = intdiv(PHP_INT_MAX, 2);
+same(0, ReportModel::average($half, PHP_INT_MAX));
+same(1, ReportModel::average($half + 1, PHP_INT_MAX));
 same(998999999001, ReportModel::average(9990998990009001, 10001));
 same(null, ReportModel::percent(5, 0));
 same(-16.7, ReportModel::percent(-100000, 600000));

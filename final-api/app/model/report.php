@@ -145,7 +145,8 @@ final class ReportModel
         if (!$orders) {
             return null;
         }
-        return intdiv($revenue, $orders) + (int) (2 * ($revenue % $orders) >= $orders);
+        $rem = $revenue % $orders;
+        return intdiv($revenue, $orders) + (int) ($rem >= $orders - $rem);
     }
 
     public static function percent(int $value, int $base): float|string|null
