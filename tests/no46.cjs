@@ -511,11 +511,12 @@ async function acceptance({ browser, web, api, sql, messages, avatars, sessionEx
   await page.goto(profileURL)
   await expect(name).toHaveValue('Nguyễn An')
   const finalPassword = secret() + secret() + '1234'
-  await fillPasswords([next, finalPassword, finalPassword])
+  await fillPasswords([passA, finalPassword, finalPassword])
   await submit(change, 'profile-password.php', 200)
   await expect(profile.locator('.banner--success')).toHaveText('Đã đổi mật khẩu.')
   await logout(page)
   await login(req, email, next, 401)
+  await login(req, email, passA, 401)
   await signIn(page, email, finalPassword)
   pass('Logout denies all endpoints, previous login rejected, lengths 8 and 32 work')
 
