@@ -153,6 +153,7 @@ module.exports = async function isolated(options, test) {
   const stamp = path.join(tmp, 'owner')
   fs.writeFileSync(stamp, tag, { flag: 'wx' })
   const datadir = path.join(tmp, 'data')
+  const sqlInput = path.join(tmp, 'mysql-stdin.sql')
   const sqlOutput = path.join(tmp, 'mysql-stdout.tsv')
   const children = []
   const apps = []
@@ -167,17 +168,23 @@ module.exports = async function isolated(options, test) {
     const args = ['--no-defaults', ...(mysql84 ? ['--no-login-paths'] : ['--abort-source-on-error']), '--protocol=tcp', '-h' + host, '-P' + port, '-uroot',
       '--default-character-set=utf8mb4', '-B', ...(headers ? [] : ['-N']), name]
     const maxBuffer = 8 * 1024 * 1024
-    // On Windows the stdout pipe can be empty even after mysql exits 0 and commits.
-    // Each synchronous call truncates the private file before mysql writes to it.
-    const fd = fs.openSync(sqlOutput, 'w')
+    // Keep multi-statement input and evidence on files within the private runner directory.
+    // Windows pipe calls can complete without returning all expected results.
+    fs.writeFileSync(sqlInput, input + '\n')
+    const source = fs.openSync(sqlInput, 'r')
     let r
     try {
-      r = spawnSync(path.join(bin, 'mysql.exe'), args, {
-        input: input + '\n', encoding: 'utf8', maxBuffer, windowsHide: true,
-        stdio: ['pipe', fd, 'pipe'],
-      })
+      const output = fs.openSync(sqlOutput, 'w')
+      try {
+        r = spawnSync(path.join(bin, 'mysql.exe'), args, {
+          encoding: 'utf8', maxBuffer, windowsHide: true,
+          stdio: [source, output, 'pipe'],
+        })
+      } finally {
+        fs.closeSync(output)
+      }
     } finally {
-      fs.closeSync(fd)
+      fs.closeSync(source)
     }
     if (r.error) throw r.error
     assert.ok(fs.statSync(sqlOutput).size <= maxBuffer, 'mysql stdout exceeds the evidence limit')
