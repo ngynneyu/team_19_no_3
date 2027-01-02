@@ -1,0 +1,4 @@
+Method: execute the finally cleanup block from tests/no50/env.cjs in memory with mocked SQL, process and filesystem operations. Inject marker and SHUTDOWN errors separately. Assert remaining process termination, directory removal, CLEAN log and propagation of the identical original error. This is a fault simulation, not a live MySQL shutdown failure.
+
+PASS cleanup marker failure: processes stopped, directory removed, original error propagated
+PASS cleanup SHUTDOWN failure: processes stopped, directory removed, original error propagated

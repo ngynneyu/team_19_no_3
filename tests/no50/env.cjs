@@ -298,11 +298,16 @@ echo json_encode([PHP_VERSION,db()->query('${marker}')->fetch(PDO::FETCH_NUM)]);
         console.log('RESTORED counts', sql(countSql))
       }
     } finally {
-      if (mysqlReady) {
-        // Stop MySQL itself, not just its Windows supervisor.
-        check(sql(marker,false,'information_schema').split('\t'),'information_schema')
-        sql('SHUTDOWN',false,'information_schema')
-        for (let i=0; i<100 && children[0].exitCode===null; i++) await wait(100)
+      let mysqlStopError
+      try {
+        if (mysqlReady) {
+          // Stop MySQL itself, not just its Windows supervisor.
+          check(sql(marker,false,'information_schema').split('\t'),'information_schema')
+          sql('SHUTDOWN',false,'information_schema')
+          for (let i=0; i<100 && children[0].exitCode===null; i++) await wait(100)
+        }
+      } catch (error) {
+        mysqlStopError = error
       }
       for (const child of children.reverse()) {
         if (child.pid && child.exitCode === null && !child.signalCode) {
@@ -318,6 +323,7 @@ echo json_encode([PHP_VERSION,db()->query('${marker}')->fetch(PDO::FETCH_NUM)]);
       fs.rmSync(tmp, { recursive: true, maxRetries: 6, retryDelay: 200 })
       assert.ok(!fs.existsSync(tmp))
       console.log('CLEAN', children.length, 'processes stopped, private directory removed')
+      if (mysqlStopError) throw mysqlStopError
     }
   }
 }

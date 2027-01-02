@@ -113,6 +113,13 @@ async function run(env) {
       a.copy = copy
       const s = await check(copy,'A2x',{total:4,orders:2,revenue:500000,paid:350000,debt:230000,debt_count:2,outstanding:230000},period,period,true)
       assert.equal(s.kpi.revenue-s.kpi.paid,150000)
+      await verify()
+      sql(`UPDATE orders SET payment_status=3,paid_amount=total_amount WHERE user_id=${copy.id} AND order_code='DH000001'`)
+      await check(copy,'A2x-paid',{total:4,orders:2,revenue:500000,paid:500000,debt:80000,debt_count:1,outstanding:80000},period,period,true)
+      // Restore the separate fixture for the later account-switch regression.
+      await verify()
+      sql(`UPDATE orders SET payment_status=2,paid_amount=50000 WHERE user_id=${copy.id} AND order_code='DH000001'`)
+      await check(copy,'A2x-restored',{revenue:500000,paid:350000,debt:230000,debt_count:2},period,period)
     }
     if (apps.length) {
       await vue.settle(env,u,s2)
