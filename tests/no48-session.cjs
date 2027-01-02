@@ -165,6 +165,9 @@ module.exports = async function ({ browser, web, api, sql, check, shot, password
         await expect(page.locator('[data-kpi="debt"] dd').first()).toHaveText('5.400.000 đ')
         await expect(page.locator('table[aria-labelledby="ranking"] a')).toHaveCount(5)
         await expect(page.locator('a[href^="#orders/edit?id="]')).toHaveCount(0)
+      } else if (hash === 'profile') {
+        await expect(page.getByRole('heading', { name: 'Hồ sơ cá nhân' })).toBeVisible()
+        await noData()
       } else {
         await expect(page.locator('.menu-grid')).toBeVisible()
         await noData()
