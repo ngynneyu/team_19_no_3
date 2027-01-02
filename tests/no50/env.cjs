@@ -153,6 +153,7 @@ module.exports = async function isolated(options, test) {
   const stamp = path.join(tmp, 'owner')
   fs.writeFileSync(stamp, tag, { flag: 'wx' })
   const datadir = path.join(tmp, 'data')
+  const sqlOutput = path.join(tmp, 'mysql-stdout.tsv')
   const children = []
   const apps = []
   const endpoints = []
@@ -165,14 +166,30 @@ module.exports = async function isolated(options, test) {
   function sql(input, headers = false, name = 'crm50_app') {
     const args = ['--no-defaults', ...(mysql84 ? ['--no-login-paths'] : ['--abort-source-on-error']), '--protocol=tcp', '-h' + host, '-P' + port, '-uroot',
       '--default-character-set=utf8mb4', '-B', ...(headers ? [] : ['-N']), name]
-    const r = spawnSync(path.join(bin, 'mysql.exe'), args, { input: input + '\n', encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, windowsHide: true })
-    if (r.error) throw r.error
-    if (r.status || /\bERROR\b/.test(r.stderr + r.stdout)) {
-      throw Error((r.stderr + r.stdout).match(/ERROR [^\r\n]+/)?.[0] || 'mysql failed ' + r.status)
+    const maxBuffer = 8 * 1024 * 1024
+    // On Windows the stdout pipe can be empty even after mysql exits 0 and commits.
+    // Each synchronous call truncates the private file before mysql writes to it.
+    const fd = fs.openSync(sqlOutput, 'w')
+    let r
+    try {
+      r = spawnSync(path.join(bin, 'mysql.exe'), args, {
+        input: input + '\n', encoding: 'utf8', maxBuffer, windowsHide: true,
+        stdio: ['pipe', fd, 'pipe'],
+      })
+    } finally {
+      fs.closeSync(fd)
     }
-    return r.stdout.replaceAll('\r\n', '\n').replace(/\n$/, '')
+    if (r.error) throw r.error
+    assert.ok(fs.statSync(sqlOutput).size <= maxBuffer, 'mysql stdout exceeds the evidence limit')
+    const stdout = read(sqlOutput)
+    const diagnostic = r.stderr + stdout
+    if (r.status !== 0 || /\bERROR\b/.test(diagnostic)) {
+      throw Error(diagnostic.match(/ERROR [^\r\n]+/)?.[0] || 'mysql failed ' + (r.signal || r.status))
+    }
+    return stdout.replaceAll('\r\n', '\n').replace(/\n$/, '')
   }
   function check(row, name) {
+    assert.equal(row.length, 7, 'Incomplete private DB identity from SQL or PHP')
     assert.equal(fs.realpathSync(row[0]), datadir, 'datadir')
     assert.deepEqual(row.slice(1, 6).map(String), [name, '1', '+07:00', today, String(port)])
   }
